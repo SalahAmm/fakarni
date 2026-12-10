@@ -1,0 +1,36 @@
+name: cron
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fakarni-cron
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Fakarni automation
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_URL}" ]; then
+            echo "APP_URL repository variable is missing" >&2
+            exit 1
+          fi
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "CRON_SECRET repository secret is missing" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 55 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}/api/cron/run"

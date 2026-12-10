@@ -1,0 +1,9 @@
+.next
+.next-*
+node_modules
+coverage
+playwright-report
+test-results
+docs/screenshots/qa-*.png
+.vercel
+pnpm-lock.yaml

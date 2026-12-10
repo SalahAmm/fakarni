@@ -1,0 +1,555 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+
+export type Bilingual = { ar: string; fr: string };
+export type SettingsTemplates = Record<string, Bilingual>;
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+};
+
+export const settings = pgTable(
+  "settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    shopNameAr: text("shop_name_ar").notNull(),
+    shopNameFr: text("shop_name_fr").notNull(),
+    addressAr: text("address_ar").notNull(),
+    addressFr: text("address_fr").notNull(),
+    wilaya: text("wilaya").notNull(),
+    phoneE164: text("phone_e164").notNull(),
+    whatsappE164: text("whatsapp_e164").notNull(),
+    mapUrl: text("map_url"),
+    proofRating: text("proof_rating"),
+    proofCustomers: integer("proof_customers"),
+    proofConfirmed: boolean("proof_confirmed").notNull().default(false),
+    deliveryNoteAr: text("delivery_note_ar"),
+    deliveryNoteFr: text("delivery_note_fr"),
+    depositNoteAr: text("deposit_note_ar"),
+    depositNoteFr: text("deposit_note_fr"),
+    offerTitleAr: text("offer_title_ar").notNull(),
+    offerTitleFr: text("offer_title_fr").notNull(),
+    offerSubtitleAr: text("offer_subtitle_ar").notNull(),
+    offerSubtitleFr: text("offer_subtitle_fr").notNull(),
+    offerTermsAr: text("offer_terms_ar").notNull(),
+    offerTermsFr: text("offer_terms_fr").notNull(),
+    offerBullets: jsonb("offer_bullets").$type<Bilingual[]>().notNull(),
+    giftNameAr: text("gift_name_ar").notNull(),
+    giftNameFr: text("gift_name_fr").notNull(),
+    giftValueDa: integer("gift_value_da"),
+    voucherHours: integer("voucher_hours").notNull().default(48),
+    pointsPer100Da: integer("points_per_100_da").notNull().default(1),
+    referralPoints: integer("referral_points").notNull().default(500),
+    birthdayOfferAr: text("birthday_offer_ar").notNull(),
+    birthdayOfferFr: text("birthday_offer_fr").notNull(),
+    birthdayVoucherDays: integer("birthday_voucher_days")
+      .notNull()
+      .default(14),
+    quietStart: integer("quiet_start").notNull().default(21),
+    quietEnd: integer("quiet_end").notNull().default(9),
+    templates: jsonb("templates").$type<SettingsTemplates>().notNull(),
+    pinHash: text("pin_hash").notNull(),
+    pinVersion: integer("pin_version").notNull().default(1),
+    sessionVersion: integer("session_version").notNull().default(1),
+    setupCompleteAt: timestamp("setup_complete_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    ...timestamps,
+  },
+  (table) => [
+    check("settings_singleton", sql`${table.id} = 1`),
+    check("settings_voucher_hours", sql`${table.voucherHours} > 0`),
+    check("settings_points_rate", sql`${table.pointsPer100Da} >= 0`),
+    check(
+      "settings_quiet_hours",
+      sql`${table.quietStart} >= 0 AND ${table.quietStart} <= 23 AND ${table.quietEnd} >= 0 AND ${table.quietEnd} <= 23`,
+    ),
+  ],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    nameAr: text("name_ar").notNull(),
+    nameFr: text("name_fr").notNull(),
+    sort: integer("sort").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [index("categories_sort_idx").on(table.sort)],
+);
+
+export const products = pgTable(
+  "products",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    publicId: text("public_id").notNull().unique(),
+    slug: text("slug").notNull().unique(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "restrict" }),
+    nameAr: text("name_ar").notNull(),
+    nameFr: text("name_fr").notNull(),
+    shortAr: text("short_ar").notNull().default(""),
+    shortFr: text("short_fr").notNull().default(""),
+    descriptionAr: text("description_ar").notNull().default(""),
+    descriptionFr: text("description_fr").notNull().default(""),
+    family: text("family").notNull().default("matelas"),
+    madeToOrder: boolean("made_to_order").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    featured: boolean("featured").notNull().default(false),
+    sort: integer("sort").notNull().default(0),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("products_category_idx").on(table.categoryId),
+    index("products_active_sort_idx").on(table.active, table.sort),
+    check(
+      "products_family",
+      sql`${table.family} IN ('matelas','lit','accessoire')`,
+    ),
+  ],
+);
+
+export const productVariants = pgTable(
+  "product_variants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    labelAr: text("label_ar").notNull().default(""),
+    labelFr: text("label_fr").notNull().default(""),
+    size: text("size").notNull().default(""),
+    priceDa: integer("price_da"),
+    available: boolean("available").notNull().default(true),
+    sort: integer("sort").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("product_variants_product_idx").on(table.productId, table.sort),
+    check(
+      "product_variants_price",
+      sql`${table.priceDa} IS NULL OR ${table.priceDa} >= 0`,
+    ),
+  ],
+);
+
+export const productImages = pgTable(
+  "product_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" })
+      .unique(),
+    thumbData: text("thumb_data").notNull(),
+    fullData: text("full_data").notNull(),
+    mime: text("mime").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: integer("bytes").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);
+
+export const customers = pgTable(
+  "customers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    publicToken: text("public_token").notNull().unique(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull().unique(),
+    locale: text("locale").notNull().default("ar"),
+    birthMonth: integer("birth_month"),
+    birthDay: integer("birth_day"),
+    referralCode: text("referral_code").notNull().unique(),
+    referredById: uuid("referred_by_id").references(
+      (): AnyPgColumn => customers.id,
+      { onDelete: "set null" },
+    ),
+    stage: text("stage").notNull().default("visitor"),
+    points: integer("points").notNull().default(0),
+    firstPurchaseAt: timestamp("first_purchase_at", { withTimezone: true }),
+    lastPurchaseAt: timestamp("last_purchase_at", { withTimezone: true }),
+    whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
+    consentAt: timestamp("consent_at", { withTimezone: true }),
+    notes: text("notes"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("customers_stage_idx").on(table.stage),
+    index("customers_created_idx").on(table.createdAt),
+    index("customers_name_idx").on(table.name),
+    check("customers_stage", sql`${table.stage} IN ('visitor','buyer')`),
+    check("customers_points", sql`${table.points} >= 0`),
+    check(
+      "customers_birth",
+      sql`(${table.birthMonth} IS NULL AND ${table.birthDay} IS NULL) OR (${table.birthMonth} BETWEEN 1 AND 12 AND ${table.birthDay} BETWEEN 1 AND 31)`,
+    ),
+  ],
+);
+
+export const vouchers = pgTable(
+  "vouchers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull().unique(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull().default("visitor"),
+    sourceProductId: uuid("source_product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
+    titleAr: text("title_ar").notNull(),
+    titleFr: text("title_fr").notNull(),
+    descriptionAr: text("description_ar").notNull(),
+    descriptionFr: text("description_fr").notNull(),
+    issuedAt: timestamp("issued_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedNote: text("used_note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("vouchers_customer_idx").on(table.customerId, table.expiresAt),
+    index("vouchers_expiry_idx").on(table.expiresAt, table.usedAt),
+    check(
+      "vouchers_kind",
+      sql`${table.kind} IN ('visitor','birthday','manual')`,
+    ),
+    check("vouchers_expiry", sql`${table.expiresAt} > ${table.issuedAt}`),
+  ],
+);
+
+export const purchases = pgTable(
+  "purchases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    totalDa: integer("total_da").notNull(),
+    paidDa: integer("paid_da").notNull(),
+    note: text("note"),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("purchases_customer_idx").on(table.customerId, table.createdAt),
+    check("purchases_total", sql`${table.totalDa} > 0`),
+    check(
+      "purchases_paid",
+      sql`${table.paidDa} >= 0 AND ${table.paidDa} <= ${table.totalDa}`,
+    ),
+  ],
+);
+
+export const pointsLedger = pgTable(
+  "points_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").notNull(),
+    refType: text("ref_type"),
+    refId: text("ref_id"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("points_ledger_customer_idx").on(table.customerId, table.createdAt),
+    check(
+      "points_ledger_reason",
+      sql`${table.reason} IN ('purchase','referral','redeem','adjust')`,
+    ),
+  ],
+);
+
+export const referrals = pgTable(
+  "referrals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    referrerId: uuid("referrer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    referredId: uuid("referred_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" })
+      .unique(),
+    code: text("code").notNull(),
+    status: text("status").notNull().default("pending"),
+    rewardPoints: integer("reward_points").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    rewardedAt: timestamp("rewarded_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("referrals_referrer_idx").on(table.referrerId),
+    check(
+      "referrals_status",
+      sql`${table.status} IN ('pending','rewarded')`,
+    ),
+    check("referrals_self", sql`${table.referrerId} <> ${table.referredId}`),
+  ],
+);
+
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    lastFailureAt: timestamp("last_failure_at", { withTimezone: true }),
+    failureCount: integer("failure_count").notNull().default(0),
+  },
+  (table) => [index("push_subscriptions_customer_idx").on(table.customerId)],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    subjectKey: text("subject_key").notNull().unique(),
+    channel: text("channel").notNull().default("push"),
+    status: text("status").notNull().default("pending"),
+    titleAr: text("title_ar").notNull(),
+    titleFr: text("title_fr").notNull(),
+    bodyAr: text("body_ar").notNull(),
+    bodyFr: text("body_fr").notNull(),
+    url: text("url"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("notifications_status_idx").on(table.status, table.kind),
+    index("notifications_customer_idx").on(table.customerId, table.createdAt),
+    check(
+      "notifications_channel",
+      sql`${table.channel} IN ('push','whatsapp')`,
+    ),
+    check(
+      "notifications_status",
+      sql`${table.status} IN ('pending','sent','failed','queued_whatsapp','handled','skipped')`,
+    ),
+  ],
+);
+
+export const outreach = pgTable(
+  "outreach",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    notificationId: uuid("notification_id").references(() => notifications.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind").notNull().default("whatsapp"),
+    message: text("message"),
+    sentAt: timestamp("sent_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    note: text("note"),
+  },
+  (table) => [
+    index("outreach_customer_idx").on(table.customerId, table.sentAt),
+  ],
+);
+
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    titleAr: text("title_ar").notNull(),
+    titleFr: text("title_fr").notNull(),
+    bodyAr: text("body_ar").notNull(),
+    bodyFr: text("body_fr").notNull(),
+    url: text("url"),
+    segment: text("segment").notNull().default("all"),
+    status: text("status").notNull().default("draft"),
+    total: integer("total").notNull().default(0),
+    sent: integer("sent").notNull().default(0),
+    failed: integer("failed").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("campaigns_status_idx").on(table.status, table.createdAt),
+    check(
+      "campaigns_segment",
+      sql`${table.segment} IN ('all','visitors','buyers')`,
+    ),
+    check(
+      "campaigns_status",
+      sql`${table.status} IN ('draft','sending','sent','failed')`,
+    ),
+  ],
+);
+
+export const campaignDeliveries = pgTable(
+  "campaign_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    subscriptionId: uuid("subscription_id")
+      .notNull()
+      .references(() => pushSubscriptions.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    error: text("error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("campaign_deliveries_unique").on(
+      table.campaignId,
+      table.subscriptionId,
+    ),
+    index("campaign_deliveries_status_idx").on(table.campaignId, table.status),
+  ],
+);
+
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: text("type").notNull(),
+    productId: uuid("product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
+    customerId: uuid("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
+    meta: jsonb("meta").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("events_created_idx").on(table.createdAt),
+    index("events_type_idx").on(table.type, table.createdAt),
+    index("events_product_idx").on(table.productId, table.createdAt),
+  ],
+);
+
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  windowStart: timestamp("window_start", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  blockedUntil: timestamp("blocked_until", { withTimezone: true }),
+});
+
+export const cronRuns = pgTable("cron_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  startedAt: timestamp("started_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  status: text("status").notNull().default("running"),
+  stats: jsonb("stats").$type<Record<string, unknown>>(),
+  error: text("error"),
+});
+
+export const cronLock = pgTable("cron_lock", {
+  id: integer("id").primaryKey().default(1),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    action: text("action").notNull(),
+    entity: text("entity").notNull(),
+    entityId: text("entity_id"),
+    meta: jsonb("meta").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("audit_log_created_idx").on(table.createdAt)],
+);
+
+export type Settings = typeof settings.$inferSelect;
+export type Category = typeof categories.$inferSelect;
+export type Product = typeof products.$inferSelect;
+export type ProductVariant = typeof productVariants.$inferSelect;
+export type ProductImage = typeof productImages.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
+export type Voucher = typeof vouchers.$inferSelect;
+export type Purchase = typeof purchases.$inferSelect;
+export type PointEntry = typeof pointsLedger.$inferSelect;
+export type Referral = typeof referrals.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
+export type Outreach = typeof outreach.$inferSelect;
+export type Campaign = typeof campaigns.$inferSelect;
+export type CampaignDelivery = typeof campaignDeliveries.$inferSelect;
+export type EventRow = typeof events.$inferSelect;

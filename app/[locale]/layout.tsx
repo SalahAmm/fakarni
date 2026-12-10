@@ -1,0 +1,96 @@
+import type { Metadata, Viewport } from "next";
+import { Alexandria } from "next/font/google";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { defaultLocale, dirFor, isLocale, locales, type Locale } from "@/lib/domain/locales";
+import { getAppUrl } from "@/lib/env";
+import { getDictionary } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import "../globals.css";
+
+const alexandria = Alexandria({
+  subsets: ["arabic", "latin"],
+  display: "swap",
+  variable: "--font-alexandria",
+});
+
+export function generateStaticParams(): Array<{ locale: Locale }> {
+  return locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const dict = getDictionary(locale);
+  const appUrl = getAppUrl();
+  return {
+    metadataBase: new URL(appUrl),
+    title: {
+      default: `${dict.brand.name} — ${dict.brand.fallbackShop}`,
+      template: `%s | ${dict.brand.name}`,
+    },
+    description: dict.home.subtitle,
+    applicationName: dict.brand.name,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: dict.brand.name,
+    },
+    formatDetection: { telephone: false },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    openGraph: {
+      type: "website",
+      locale: locale === "ar" ? "ar_DZ" : "fr_DZ",
+      siteName: dict.brand.name,
+      title: `${dict.brand.name} — ${dict.home.title}`,
+      description: dict.home.subtitle,
+      url: `${appUrl}/${locale}`,
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#faf6f0",
+  colorScheme: "light",
+};
+
+export default async function RootLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale: rawLocale } = await params;
+  if (!isLocale(rawLocale)) notFound();
+  const locale = rawLocale;
+  return (
+    <html
+      lang={locale}
+      dir={dirFor(locale)}
+      className={cn("h-full", alexandria.variable)}
+    >
+      <body className="flex min-h-full flex-col bg-background text-foreground">
+        <ServiceWorkerRegister />
+        {children}
+      </body>
+    </html>
+  );
+}
