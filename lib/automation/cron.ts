@@ -213,7 +213,7 @@ export async function runAutomation(): Promise<{
         AND c.birth_month = ${parts.month}
         AND c.birth_day = ${parts.day}
         AND NOT EXISTS (
-          SELECT 1 FROM notifications n WHERE n.subject_key = 'birthday:' || c.id || ':${year}'
+          SELECT 1 FROM notifications n WHERE n.subject_key = 'birthday:' || c.id || ${":" + String(year)}
         )
       LIMIT 30
     `);

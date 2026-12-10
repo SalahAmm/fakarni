@@ -76,6 +76,17 @@ export async function dispatchNotification(notificationId: string): Promise<"sen
     .where(eq(pushSubscriptions.customerId, row.customer.id));
 
   if (subscriptions.length === 0) {
+    if (!row.customer.whatsappOptIn) {
+      await db
+        .update(notifications)
+        .set({
+          status: "skipped",
+          lastError: "no_consent_and_no_push",
+          attempts: row.notification.attempts + 1,
+        })
+        .where(eq(notifications.id, notificationId));
+      return "skipped";
+    }
     await db
       .update(notifications)
       .set({
@@ -147,13 +158,13 @@ export async function dispatchNotification(notificationId: string): Promise<"sen
   await db
     .update(notifications)
     .set({
-      status: "queued_whatsapp",
+      status: row.customer.whatsappOptIn ? "queued_whatsapp" : "skipped",
       channel: "whatsapp",
       attempts: row.notification.attempts + 1,
-      lastError,
+      lastError: row.customer.whatsappOptIn ? lastError : "push_failed_no_consent",
     })
     .where(eq(notifications.id, notificationId));
-  return "queued";
+  return row.customer.whatsappOptIn ? "queued" : "skipped";
 }
 
 export async function dispatchPendingNotifications(limit = 30): Promise<number> {

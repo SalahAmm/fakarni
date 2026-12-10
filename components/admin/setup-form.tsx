@@ -10,7 +10,6 @@ import {
   publicInputClass,
   publicLabelClass,
   publicPrimaryButtonClass,
-  publicSecondaryButtonClass,
 } from "@/lib/ui/public-styles";
 
 export type SetupDefaults = {

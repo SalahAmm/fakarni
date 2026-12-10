@@ -9,10 +9,7 @@ export type BroadcastSegment = "all" | "visitors" | "buyers";
 
 export async function getBroadcastRecipients(segment: BroadcastSegment) {
   const db = getReadDb();
-  const filters = [
-    isNull(customers.deletedAt),
-    eq(customers.whatsappOptIn, true),
-  ];
+  const filters = [isNull(customers.deletedAt)];
   if (segment !== "all") filters.push(eq(customers.stage, segment === "visitors" ? "visitor" : "buyer"));
   const rows = await db
     .select({
@@ -37,7 +34,7 @@ export async function getBroadcastCounts() {
       count(DISTINCT s.customer_id)::int AS customers
     FROM push_subscriptions s
     JOIN customers c ON c.id = s.customer_id
-    WHERE c.deleted_at IS NULL AND c.whatsapp_opt_in = true
+    WHERE c.deleted_at IS NULL
   `);
   return (result.rows[0] ?? { subscriptions: 0, customers: 0 }) as {
     subscriptions: number | string;

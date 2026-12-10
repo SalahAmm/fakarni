@@ -5,13 +5,12 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth/guard";
-import { getSettingsRow } from "@/lib/db/queries/public";
 import { getWriteDb } from "@/lib/db/write";
 import { settings } from "@/lib/db/schema";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { parseAmountDa } from "@/lib/domain/money";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
-import { getTemplate, type TemplateKey } from "@/lib/domain/templates";
+import type { TemplateKey } from "@/lib/domain/templates";
 
 export type SettingsState = {
   error?: string;

@@ -98,3 +98,5 @@ Vercel Hobby is not a commercial SLA. The app is deliberately small and cached, 
 - [docs/agents/](docs/agents/) — issue tracker and domain-doc setup for the engineering skills
 
 © MyLifeMattress · Powered by Fakarni
+
+See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the measured Lighthouse audit.

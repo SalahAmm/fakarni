@@ -87,7 +87,7 @@ export function VisitBlock({
   return (
     <div className="grid gap-5 rounded-[1.75rem] border border-border bg-primary p-6 text-primary-foreground sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e9cfa9]">
           {dict.home.visitTitle}
         </p>
         <h2 className="text-balance text-2xl font-bold sm:text-3xl">

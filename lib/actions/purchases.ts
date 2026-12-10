@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth/guard";
 import { getSettingsRow } from "@/lib/db/queries/public";
@@ -14,7 +13,6 @@ import {
   pointsLedger,
   purchases,
   referrals,
-  settings,
   vouchers,
 } from "@/lib/db/schema";
 import { createVoucherCode } from "@/lib/domain/codes";
@@ -22,7 +20,7 @@ import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { parseAmountDa } from "@/lib/domain/money";
 import { pointsForPurchase } from "@/lib/domain/points";
 import { getTemplate, renderTemplate } from "@/lib/domain/templates";
-import { addDays, formatDate } from "@/lib/domain/time";
+import { addDays } from "@/lib/domain/time";
 import { cardUrl } from "@/lib/domain/urls";
 import { dispatchNotification } from "@/lib/notifications/deliver";
 
@@ -69,7 +67,6 @@ export async function logPurchaseAction(
   const db = getWriteDb();
   let notificationId: string | null = null;
   let referralRewarded = false;
-  let newBalance = 0;
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -226,7 +223,6 @@ export async function logPurchaseAction(
       return { pointsEarned: points, balance, duplicate: false, referralRewarded };
     });
 
-    newBalance = result.balance;
     referralRewarded = result.referralRewarded;
     if (notificationId) await dispatchNotification(notificationId);
     refresh();

@@ -36,13 +36,3 @@ export async function getValidAdminSettings(): Promise<Settings | null> {
   }
   return settings;
 }
-
-export async function requireSetupAccess(
-  locale: Locale,
-  setupKey: string | null,
-): Promise<void> {
-  const settings = await getSettingsRow();
-  if (settings) {
-    redirect(`/${locale}/admin`);
-  }
-}
