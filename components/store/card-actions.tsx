@@ -123,6 +123,16 @@ export function CardActions({
         onSubmit={(event) => {
           if (!window.confirm(copy.clearDeviceConfirm)) {
             event.preventDefault();
+            return;
+          }
+          try {
+            window.localStorage.removeItem("fakarni_card_code");
+            window.localStorage.removeItem("fakarni_card_token");
+          } catch {
+            // ignore
+          }
+          if ("caches" in window) {
+            void caches.delete("fakarni-v1-cards");
           }
         }}
       >

@@ -7,11 +7,10 @@ import { getWriteDb } from "@/lib/db/write";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { campaigns } from "@/lib/db/schema";
 import { createVoucherCode } from "@/lib/domain/codes";
-import { localParts } from "@/lib/domain/time";
 import { getTemplate, renderTemplate } from "@/lib/domain/templates";
 import { cardUrl } from "@/lib/domain/urls";
 import type { Locale } from "@/lib/domain/locales";
-import { formatDate, isQuietHour } from "@/lib/domain/time";
+import { formatDate, isLeapYear, isQuietHour, localParts } from "@/lib/domain/time";
 import { processCampaign } from "@/lib/automation/campaign";
 
 type CronStats = Record<string, number>;
@@ -180,6 +179,11 @@ export async function runAutomation(): Promise<{
       SELECT p.id AS purchase_id, c.id AS customer_id, c.public_token, c.name, c.locale
       FROM purchases p
       JOIN customers c ON c.id = p.customer_id
+      JOIN (
+        SELECT customer_id, max(created_at) AS last_at
+        FROM purchases
+        GROUP BY customer_id
+      ) latest ON latest.customer_id = p.customer_id AND latest.last_at = p.created_at
       WHERE p.created_at <= now() - interval '180 days'
         AND c.stage = 'buyer' AND c.deleted_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.subject_key = 'care:' || p.id)
@@ -210,8 +214,14 @@ export async function runAutomation(): Promise<{
       SELECT c.id AS customer_id, c.public_token, c.name, c.locale, c.birth_month, c.birth_day
       FROM customers c
       WHERE c.deleted_at IS NULL
-        AND c.birth_month = ${parts.month}
-        AND c.birth_day = ${parts.day}
+        AND (
+          (c.birth_month = ${parts.month} AND c.birth_day = ${parts.day})
+          OR (
+            ${parts.month} = 3 AND ${parts.day} = 1
+            AND c.birth_month = 2 AND c.birth_day = 29
+            AND ${!isLeapYear(year)}
+          )
+        )
         AND NOT EXISTS (
           SELECT 1 FROM notifications n WHERE n.subject_key = 'birthday:' || c.id || ${":" + String(year)}
         )
