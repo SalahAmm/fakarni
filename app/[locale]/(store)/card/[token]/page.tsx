@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, CalendarDays, Gift, QrCode, Sparkles, Star } from "lucide-react";
+import { QrCode } from "lucide-react";
 
-import { CardActions } from "@/components/store/card-actions";
-import { Countdown } from "@/components/store/countdown";
-import { EventTracker } from "@/components/store/event-tracker";
+import { AppCardActions } from "@/components/app/app-card-actions";
+import { PassTape } from "@/components/app/pass-tape";
 import { InstallGuide } from "@/components/store/install-guide";
-import { PushOptIn } from "@/components/store/push-opt-in";
-import { getPublicSettings } from "@/lib/db/queries/public";
 import { getCustomerByToken } from "@/lib/db/queries/customers";
+import { getPublicSettings } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { formatPoints } from "@/lib/domain/money";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { remainingHoursLabel } from "@/lib/domain/time";
-import { shopUrl } from "@/lib/domain/urls";
-import { getDictionary } from "@/lib/i18n";
+import { cardUrl } from "@/lib/domain/urls";
+import { getOwnerCopy } from "@/lib/i18n/owner";
 import { qrSvg } from "@/lib/qr";
 
 export const metadata: Metadata = {
@@ -30,212 +26,124 @@ export default async function CardPage({
 }) {
   const { locale: rawLocale, token } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const dict = getDictionary(locale);
+  const copy = getOwnerCopy(locale);
   const settings = await getPublicSettings();
   if (!settings) return null;
-
   const customer = await getCustomerByToken(token);
   if (!customer) notFound();
 
-  const activeVouchers = customer.vouchers.filter((voucher) => voucher.state === "active");
-  const cardLink = shopUrl(locale).replace(/\/$/, "") + `/card/${customer.publicToken}`;
-  const qr = await qrSvg(cardLink, 220, "#1d1915", "#fffdf9");
-  const referralUrl = `${shopUrl(locale).replace(/\/$/, "")}/claim?ref=${encodeURIComponent(customer.referralCode)}`;
-  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
-  const backHref = `/${locale}`;
+  const activeVoucher = customer.vouchers.find((voucher) => voucher.state === "active") ?? null;
+  const lastVoucher = activeVoucher ?? customer.vouchers[0] ?? null;
+  const link = cardUrl(locale, customer.publicToken);
+  const qr = await qrSvg(link, 240, "#232840", "#ffffff");
+  const localPhone = formatAlgerianPhoneLocal(customer.phone);
+  const expiredOrUsed = lastVoucher && lastVoucher.state !== "active";
 
   return (
-    <div className="container-page py-6 sm:py-10">
-      <EventTracker type="card_view" />
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <Link href={backHref} className="text-sm font-medium text-muted-foreground hover:text-foreground">
-            {dict.card.backHome}
-          </Link>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-            {dict.brand.name}
+    <div className="space-y-4">
+      <section className="overflow-hidden rounded-[4px] border border-border bg-card">
+        <div className="h-[3px] w-full bg-tape" />
+        <div className="flex h-9 items-center justify-between px-3">
+          <img
+            src="/brand/plaque.webp"
+            width={640}
+            height={224}
+            alt={settings.shopName[locale]}
+            className="h-7 w-20 object-contain object-left"
+            loading="eager"
+            decoding="async"
+          />
+          <span className="text-[11px] leading-4 text-muted-foreground">
+            {customer.stage === "buyer" ? copy.card.buyer : copy.card.visitor} VIP
           </span>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-          <section className="relative overflow-hidden rounded-[1.75rem] bg-primary p-5 text-primary-foreground shadow-sm sm:p-7">
-            <div className="pointer-events-none absolute -end-16 -top-16 size-48 rounded-full bg-gold/15 blur-2xl" />
-            <div className="relative flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
-                  {settings.shopName[locale]}
-                </p>
-                <p className="mt-1 text-xs text-primary-foreground/65">{dict.card.title}</p>
-              </div>
-              <span className="rounded-full border border-gold/40 px-2.5 py-1 text-[10px] font-semibold text-gold">
-                {customer.stage === "buyer" ? dict.card.buyer : dict.card.visitor}
-              </span>
-            </div>
-
-            <div className="relative mt-6 flex items-start justify-between gap-5">
+        <div className="px-3">
+          <div className="border border-dashed border-thread px-3 py-3">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">
+                <p className="text-[11px] leading-4 text-muted-foreground">{copy.card.title}</p>
+                <h1 className="mt-1 break-words text-[30px] font-semibold leading-[38px] text-foreground">
                   {customer.name}
                 </h1>
-                <p className="mt-1 text-xs text-primary-foreground/60" dir="ltr">
-                  {formatAlgerianPhoneLocal(customer.phone)}
+                <p className="mt-1 text-[15px] leading-[22px] tabular text-foreground/75" dir="ltr">
+                  {localPhone}
                 </p>
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-primary-foreground/8 px-3 py-2.5">
-                    <p className="text-[10px] font-medium text-primary-foreground/60">
-                      {dict.card.points}
-                    </p>
-                    <p className="mt-0.5 text-xl font-bold tabular text-gold">
-                      {formatPoints(customer.points, locale)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-primary-foreground/8 px-3 py-2.5">
-                    <p className="text-[10px] font-medium text-primary-foreground/60">
-                      {dict.card.referral}
-                    </p>
-                    <p className="mt-0.5 text-xl font-bold tracking-[0.16em] text-primary-foreground">
-                      {customer.referralCode}
-                    </p>
-                  </div>
-                </div>
               </div>
-              <div className="shrink-0 rounded-2xl bg-[#fffdf9] p-2 shadow-sm">
-                <div
-                  className="size-24 [&_svg]:size-full sm:size-32"
-                  dangerouslySetInnerHTML={{ __html: qr }}
-                />
-              </div>
-            </div>
-
-            <div className="relative mt-5 flex items-center justify-between gap-3 border-t border-primary-foreground/15 pt-3 text-[10px] text-primary-foreground/55">
-              <span>
-                {dict.card.memberSince}{" "}
-                {new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ-u-nu-latn" : "fr-DZ", {
-                  dateStyle: "medium",
-                  timeZone: "Africa/Algiers",
-                }).format(new Date(customer.createdAt))}
-              </span>
-              <span dir="ltr">#{customer.publicToken.slice(0, 6)}</span>
-            </div>
-          </section>
-
-          <div className="space-y-4">
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-                  <Gift className="size-4 text-brand" aria-hidden="true" />
-                  {dict.card.vouchers}
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {activeVouchers.length > 0
-                    ? `${activeVouchers.length} ${dict.common.active}`
-                    : dict.card.noVouchers}
-                </span>
-              </div>
-              <div className="mt-4 space-y-3">
-                {activeVouchers.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-border bg-muted/40 px-4 py-5 text-center text-sm leading-6 text-muted-foreground">
-                    {dict.card.noVouchers}
-                  </p>
-                ) : (
-                  activeVouchers.map((voucher) => (
-                    <div key={voucher.id} className="rounded-xl border border-gold/30 bg-[#fff8eb] p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-bold text-foreground">{voucher.title[locale]}</p>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                            {voucher.description[locale]}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-md bg-brand px-2 py-1 text-[10px] font-bold text-brand-foreground">
-                          {voucher.code}
-                        </span>
-                      </div>
-                      <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-brand">
-                        <CalendarDays className="size-3.5" aria-hidden="true" />
-                        <Countdown
-                          expiresAt={voucher.expiresAt}
-                          locale={locale}
-                          prefix={dict.card.expiresIn}
-                          initialLabel={remainingHoursLabel(voucher.expiresAt, locale)}
-                        />
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] leading-5 text-muted-foreground">
-                <QrCode className="size-3.5" aria-hidden="true" />
-                {dict.card.scanHint}
-              </p>
-            </section>
-
-            <PushOptIn
-              token={customer.publicToken}
-              vapidPublicKey={vapidPublicKey}
-              copy={{
-                pushTitle: dict.card.pushTitle,
-                pushBody: dict.card.pushBody,
-                pushCta: dict.card.pushCta,
-                pushEnabled: dict.card.pushEnabled,
-                pushBlocked: dict.card.pushBlocked,
-                pushDeniedHelp: dict.card.pushDeniedHelp,
-                iosTitle: dict.card.iosTitle,
-                iosBody: dict.card.iosBody,
-                iosStep1: dict.card.iosStep1,
-                iosStep2: dict.card.iosStep2,
-                iosStep3: dict.card.iosStep3,
-              }}
-            />
-
-            <InstallGuide
-              locale={locale}
-              copy={{
-                installTitle: dict.card.installTitle,
-                installBody: dict.card.installBody,
-                installCta: dict.card.installCta,
-                close: dict.common.close,
-              }}
-            />
-
-            <CardActions
-              locale={locale}
-              token={customer.publicToken}
-              referralCode={customer.referralCode}
-              referralUrl={referralUrl}
-              shopName={settings.shopName[locale]}
-              shopPhone={settings.whatsappE164}
-              shopWhatsApp={settings.whatsappE164}
-              copy={{
-                referral: dict.card.referral,
-                referralHint: dict.card.referralHint,
-                shareWhatsapp: dict.card.shareWhatsapp,
-                shopWhatsapp: dict.card.shopWhatsapp,
-                copyCode: dict.card.copyCode,
-                copied: dict.common.copied,
-                clearDevice: dict.card.clearDevice,
-                clearDeviceConfirm: dict.card.clearDeviceConfirm,
-                logout: dict.card.logout,
-              }}
-            />
-
-            <div className="rounded-2xl border border-border bg-muted/40 p-4 text-xs leading-5 text-muted-foreground">
-              <p className="flex items-center gap-1.5 font-medium text-foreground">
-                <Sparkles className="size-3.5 text-gold" aria-hidden="true" />
-                {dict.card.offlineNote}
-              </p>
-              <p className="mt-2 flex items-center gap-1.5">
-                <Star className="size-3.5 text-gold" aria-hidden="true" />
-                {dict.card.pointsHint}
-              </p>
-              <p className="mt-2 flex items-center gap-1.5">
-                <BadgeCheck className="size-3.5 text-primary" aria-hidden="true" />
-                {dict.card.qrHint}
-              </p>
+              <span className="mt-1 inline-block size-1.5 shrink-0 bg-thread" aria-hidden="true" />
             </div>
           </div>
         </div>
-      </div>
+
+        <div className="mt-4 flex flex-col items-center px-3">
+          <div className="relative rounded-none border border-[#d8d9d8] bg-white p-3">
+            <span className="absolute -left-1 -top-1 size-3 border-l border-t border-foreground/45" />
+            <span className="absolute -right-1 -top-1 size-3 border-r border-t border-foreground/45" />
+            <span className="absolute -bottom-1 -left-1 size-3 border-b border-l border-foreground/45" />
+            <span className="absolute -bottom-1 -right-1 size-3 border-b border-r border-foreground/45" />
+            <div className="size-[176px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
+          </div>
+          <p className="mt-2 flex items-center gap-1.5 text-center text-[12px] leading-5 text-muted-foreground">
+            <QrCode className="size-3.5 shrink-0" aria-hidden="true" />
+            {copy.card.showQr}
+          </p>
+        </div>
+
+        {activeVoucher ? (
+          <PassTape
+            expiresAt={activeVoucher.expiresAt}
+            hours={settings.voucherHours}
+            locale={locale}
+            initialLabel={remainingHoursLabel(activeVoucher.expiresAt, locale)}
+          />
+        ) : (
+          <div className="border-t border-foreground/15 px-3 py-4 text-center">
+            <p className="text-[13px] font-semibold text-muted-foreground">
+              {lastVoucher?.state === "used" ? copy.card.used : copy.card.expired}
+            </p>
+          </div>
+        )}
+
+        <div className="border-t border-dashed border-foreground/30 px-3 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] leading-4 text-muted-foreground">{copy.card.gift}</p>
+              <p className="mt-0.5 text-[16px] font-semibold leading-6 text-foreground">
+                {lastVoucher ? lastVoucher.title[locale] : copy.card.noGift}
+              </p>
+              {lastVoucher ? (
+                <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
+                  {lastVoucher.code}
+                </p>
+              ) : null}
+            </div>
+            {expiredOrUsed ? (
+              <span className="-rotate-[4deg] whitespace-nowrap border-[1.5px] border-stamp px-2 py-1 text-[12px] font-semibold leading-4 text-stamp">
+                {lastVoucher?.state === "used" ? copy.card.used : copy.card.expired}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <InstallGuide
+        locale={locale}
+        copy={{
+          installTitle: copy.card.install,
+          installBody: copy.card.installBody,
+          installCta: copy.card.install,
+          close: copy.common.close,
+        }}
+      />
+
+      <AppCardActions
+        locale={locale}
+        token={customer.publicToken}
+        shopPhone={settings.whatsappE164}
+        cardUrl={link}
+      />
+
+      <p className="px-1 text-[12px] leading-5 text-muted-foreground">{copy.card.offline}</p>
     </div>
   );
 }

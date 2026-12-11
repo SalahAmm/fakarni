@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Alexandria } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -10,10 +10,12 @@ import { getDictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import "../globals.css";
 
-const alexandria = Alexandria({
+const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
+  weight: ["400", "600"],
   display: "swap",
-  variable: "--font-alexandria",
+  variable: "--font-plex",
+  preload: true,
 });
 
 export function generateStaticParams(): Array<{ locale: Locale }> {
@@ -67,7 +69,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#faf6f0",
+  themeColor: "#1428a1",
   colorScheme: "light",
 };
 
@@ -85,7 +87,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dirFor(locale)}
-      className={cn("h-full", alexandria.variable)}
+      className={cn("h-full", plex.variable)}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ServiceWorkerRegister />

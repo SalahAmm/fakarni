@@ -1,94 +1,79 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { sql } from "drizzle-orm";
 
 import { getValidAdminSettings } from "@/lib/auth/guard";
 import { getReadDb } from "@/lib/db/read";
-import { customers, pushSubscriptions } from "@/lib/db/schema";
-import { buildCsv, buildVCard } from "@/lib/domain/exports";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { formatDateTime } from "@/lib/domain/time";
 
 export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
 
-type Filter = "all" | "visitors" | "buyers" | "push" | "no_push";
+function csvCell(value: unknown): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
 
-export async function GET(request: Request) {
-  const settings = await getValidAdminSettings();
-  if (!settings) return new Response("Unauthorized", { status: 401 });
+export async function GET() {
+  const admin = await getValidAdminSettings();
+  if (!admin) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
 
-  const url = new URL(request.url);
-  const filter = (url.searchParams.get("filter") ?? "all") as Filter;
-  const localeParam = url.searchParams.get("locale");
-  const locale: Locale = localeParam && isLocale(localeParam) ? localeParam : defaultLocale;
-  const extension = url.searchParams.get("format") === "vcf" ? "vcf" : "csv";
+  const result = await getReadDb().execute(sql`
+    SELECT c.name, c.phone, c.locale, c.whatsapp_opt_in, c.stage,
+           c.created_at,
+           v.code AS voucher_code, v.title_ar, v.title_fr,
+           v.expires_at, v.used_at,
+           (SELECT o.kind FROM outcomes o
+            WHERE o.customer_id = c.id
+            ORDER BY o.created_at DESC LIMIT 1) AS last_outcome
+    FROM customers c
+    LEFT JOIN LATERAL (
+      SELECT * FROM vouchers WHERE customer_id = c.id ORDER BY issued_at DESC LIMIT 1
+    ) v ON true
+    WHERE c.deleted_at IS NULL
+    ORDER BY c.created_at DESC
+  `);
 
-  const db = getReadDb();
-  const filters = [isNull(customers.deletedAt)];
-  if (filter === "visitors") filters.push(eq(customers.stage, "visitor"));
-  if (filter === "buyers") filters.push(eq(customers.stage, "buyer"));
-  let rows = await db
-    .select()
-    .from(customers)
-    .where(and(...filters))
-    .orderBy(desc(customers.createdAt))
-    .limit(5000);
+  const header = [
+    "name",
+    "phone",
+    "locale",
+    "whatsapp_opt_in",
+    "stage",
+    "created_at",
+    "voucher_code",
+    "voucher_title",
+    "voucher_expires_at",
+    "voucher_used_at",
+    "last_outcome",
+  ];
 
-  if (filter === "push" || filter === "no_push") {
-    const subscriptions = await db
-      .select({ customerId: pushSubscriptions.customerId })
-      .from(pushSubscriptions);
-    const ids = new Set(subscriptions.map((subscription) => subscription.customerId));
-    rows = rows.filter((customer) =>
-      filter === "push" ? ids.has(customer.id) : !ids.has(customer.id),
+  const lines = [header.join(",")];
+  for (const row of result.rows as Array<Record<string, unknown>>) {
+    lines.push(
+      [
+        row.name,
+        row.phone,
+        row.locale,
+        row.whatsapp_opt_in,
+        row.stage,
+        row.created_at,
+        row.voucher_code,
+        row.title_ar ?? row.title_fr,
+        row.expires_at,
+        row.used_at,
+        row.last_outcome,
+      ]
+        .map(csvCell)
+        .join(","),
     );
   }
 
-  const visible = rows.filter((customer) => !customer.deletedAt);
-  const filename = `fakarni-contacts-${filter}-${new Date().toISOString().slice(0, 10)}.${extension}`;
-
-  if (extension === "vcf") {
-    const content = buildVCard(
-      visible.map((customer) => ({
-        name: customer.name,
-        phone: customer.phone,
-        organization: locale === "ar" ? settings.shopNameAr : settings.shopNameFr,
-        note: [
-          customer.stage === "buyer" ? "Buyer" : "Visitor",
-          `${customer.points} points`,
-          `VIP: ${customer.referralCode}`,
-          `Since: ${formatDateTime(customer.createdAt, locale, { dateStyle: "short" })}`,
-        ].join(" · "),
-      })),
-    );
-    return new Response(content, {
-      headers: {
-        "Content-Type": "text/vcard; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": "no-store",
-      },
-    });
-  }
-
-  const headers =
-    locale === "ar"
-      ? ["الاسم", "الهاتف", "الحالة", "النقاط", "كود الإحالة", "تاريخ التسجيل"]
-      : ["Nom", "Téléphone", "Statut", "Points", "Code parrainage", "Inscription"];
-  const csv = buildCsv(
-    headers,
-    visible.map((customer) => [
-      customer.name,
-      customer.phone,
-      customer.stage === "buyer" ? (locale === "ar" ? "عميل" : "Client") : locale === "ar" ? "زائر" : "Visiteur",
-      customer.points,
-      customer.referralCode,
-      formatDateTime(customer.createdAt, locale, { dateStyle: "short" }),
-    ]),
-  );
-  return new Response(csv, {
+  return new NextResponse(`\uFEFF${lines.join("\r\n")}`, {
     headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "no-store",
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="fakarni-visitors-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "cache-control": "no-store",
     },
   });
 }

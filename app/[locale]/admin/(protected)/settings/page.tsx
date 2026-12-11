@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Printer } from "lucide-react";
 
-/* eslint-disable @next/next/no-html-link-for-pages -- Download endpoints must stay real anchors. */
-
-import { PinForm } from "@/components/admin/pin-form";
-import { SettingsForm, type SettingsValues } from "@/components/admin/settings-form";
+import { AppPinForm } from "@/components/admin/app-pin-form";
+import { AppSettingsForm } from "@/components/admin/app-settings-form";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { DEFAULT_TEMPLATES, type TemplateKey } from "@/lib/domain/templates";
-import { getDictionary } from "@/lib/i18n";
+import { getOwnerCopy } from "@/lib/i18n/owner";
 
 export const metadata: Metadata = { title: "Réglages", robots: { index: false } };
 
@@ -20,97 +18,62 @@ export default async function SettingsPage({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const dict = getDictionary(locale);
+  const copy = getOwnerCopy(locale);
   await requireAdmin(locale);
   const settings = await getSettingsRow();
   if (!settings) return null;
 
-  const templates: Record<string, { ar: string; fr: string }> = {};
-  for (const key of Object.keys(DEFAULT_TEMPLATES) as TemplateKey[]) {
-    templates[key] = settings.templates[key] ?? DEFAULT_TEMPLATES[key];
-  }
-
-  const values: SettingsValues = {
-    shopNameAr: settings.shopNameAr,
-    shopNameFr: settings.shopNameFr,
-    addressAr: settings.addressAr,
-    addressFr: settings.addressFr,
-    wilaya: settings.wilaya,
-    phoneE164: settings.phoneE164,
-    whatsappE164: settings.whatsappE164,
-    mapUrl: settings.mapUrl ?? "",
-    proofRating: settings.proofRating ?? "",
-    proofCustomers: settings.proofCustomers ? String(settings.proofCustomers) : "",
-    proofConfirmed: settings.proofConfirmed,
-    deliveryNoteAr: settings.deliveryNoteAr ?? "",
-    deliveryNoteFr: settings.deliveryNoteFr ?? "",
-    depositNoteAr: settings.depositNoteAr ?? "",
-    depositNoteFr: settings.depositNoteFr ?? "",
-    offerTitleAr: settings.offerTitleAr,
-    offerTitleFr: settings.offerTitleFr,
-    offerSubtitleAr: settings.offerSubtitleAr,
-    offerSubtitleFr: settings.offerSubtitleFr,
-    offerTermsAr: settings.offerTermsAr,
-    offerTermsFr: settings.offerTermsFr,
-    offerBulletsAr: settings.offerBullets.map((bullet) => bullet.ar).join("\n"),
-    offerBulletsFr: settings.offerBullets.map((bullet) => bullet.fr).join("\n"),
-    giftNameAr: settings.giftNameAr,
-    giftNameFr: settings.giftNameFr,
-    giftValue: settings.giftValueDa ? String(settings.giftValueDa) : "",
-    voucherHours: String(settings.voucherHours),
-    pointsPer100Da: String(settings.pointsPer100Da),
-    referralPoints: String(settings.referralPoints),
-    birthdayOfferAr: settings.birthdayOfferAr,
-    birthdayOfferFr: settings.birthdayOfferFr,
-    quietStart: String(settings.quietStart),
-    quietEnd: String(settings.quietEnd),
-    templates,
-  };
-
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {dict.admin.settings.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{dict.admin.setup.subtitle}</p>
+    <div className="space-y-4">
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">{copy.settings.title}</h1>
+        <Link href={`/${locale}/admin/poster`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground active:bg-secondary">
+          <Printer className="size-3.5" aria-hidden="true" />
+          {copy.settings.poster}
+        </Link>
       </div>
 
-      <SettingsForm locale={locale} values={values} dict={dict} />
-
-      <PinForm
+      <AppSettingsForm
         locale={locale}
-        copy={{
-          currentPin: dict.admin.settings.currentPin,
-          newPin: dict.admin.settings.newPin,
-          confirmPin: dict.admin.settings.confirmPin,
-          changePin: dict.admin.settings.changePin,
-          saved: dict.admin.settings.pinChanged,
-          errors: dict.errors,
+        values={{
+          shopNameAr: settings.shopNameAr,
+          shopNameFr: settings.shopNameFr,
+          addressAr: settings.addressAr,
+          addressFr: settings.addressFr,
+          wilaya: settings.wilaya,
+          phone: settings.phoneE164,
+          whatsapp: settings.whatsappE164,
+          offerTitleAr: settings.offerTitleAr,
+          offerTitleFr: settings.offerTitleFr,
+          offerSubtitleAr: settings.offerSubtitleAr,
+          offerSubtitleFr: settings.offerSubtitleFr,
+          offerTermsAr: settings.offerTermsAr,
+          offerTermsFr: settings.offerTermsFr,
+          giftNameAr: settings.giftNameAr,
+          giftNameFr: settings.giftNameFr,
+          voucherHours: String(settings.voucherHours),
         }}
       />
 
-      <section className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-base font-bold text-foreground">{dict.admin.settings.dataSection}</h2>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">{dict.admin.settings.exportHint}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <a href="/api/export/contacts?filter=all&format=vcf" className="inline-flex h-10 items-center rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent">
-            {dict.admin.settings.exportVcard}
-          </a>
-          <a href="/api/export/contacts?filter=all&format=csv" className="inline-flex h-10 items-center rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent">
-            {dict.admin.settings.exportCsv}
-          </a>
-          <a href="/api/export/backup" className="inline-flex h-10 items-center rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent">
-            {dict.admin.settings.backup}
-          </a>
-        </div>
-      </section>
+      <AppPinForm locale={locale} />
 
-      <p className="text-sm">
-        <Link href={`/${locale}/admin`} className="font-semibold text-brand hover:underline">
-          {dict.admin.nav.dashboard}
-        </Link>
-      </p>
+      <section className="rounded-[4px] border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold text-foreground">
+          {locale === "ar" ? "بيانات الزوار" : "Données visiteurs"}
+        </h2>
+        <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+          {locale === "ar"
+            ? "صدّر نسخة CSV من قائمة الزوار. الحذف يتم من شاشة الزائر."
+            : "Exportez une copie CSV. La suppression se fait depuis la fiche visiteur."}
+        </p>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a
+          href="/api/export/contacts"
+          className="mt-3 inline-flex h-11 items-center rounded-none border border-tape px-3 text-[13px] font-semibold text-tape active:bg-tape/5"
+        >
+          {locale === "ar" ? "تحميل CSV" : "Télécharger le CSV"}
+        </a>
+      </section>
     </div>
   );
 }

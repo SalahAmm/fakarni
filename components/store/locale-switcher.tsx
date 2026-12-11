@@ -18,8 +18,9 @@ export function LocaleSwitcher({
     <Link
       href={switchLocalePath(pathname, next)}
       hrefLang={next}
+      prefetch={false}
       aria-label={labels[next]}
-      className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent"
+      className="inline-flex h-11 items-center rounded-none border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground/80 active:bg-muted"
     >
       {labels[next]}
     </Link>

@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/", destination: "/ar", permanent: false },
+      { source: "/ar", destination: "/ar/claim", permanent: false },
+      { source: "/fr", destination: "/fr/claim", permanent: false },
       { source: "/admin", destination: "/ar/admin", permanent: false },
       { source: "/setup", destination: "/ar/setup", permanent: false },
       { source: "/card", destination: "/ar/card", permanent: false },
@@ -61,6 +63,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/brand/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [

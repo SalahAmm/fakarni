@@ -1,0 +1,3341 @@
+{
+  "live-home-ar-390x844": {
+    "title": "نوم أهدأ يبدأ من مقاسك. | MyLife VIP",
+    "url": "/ar",
+    "docHeight": 5062,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "نوم أهدأ يبدأ من مقاسك.",
+      "fontSize": "36px",
+      "top": 158
+    },
+    "linkCount": 31,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 58,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "شوف الكل",
+        "w": 69,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 14,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "letterSpacing": "-0.72px",
+        "size": "36px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      },
+      {
+        "text": "الأكثر طلباً",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "كيفاش تحجز هديتك؟",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "زورنا في المعرض",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "top": 158
+      },
+      {
+        "tag": "a",
+        "text": "احجز هدية 48 ساعة",
+        "top": 367
+      },
+      {
+        "tag": "a",
+        "text": "شوف المراتب والأسرّة",
+        "top": 425
+      },
+      {
+        "tag": "h2",
+        "text": "ليلة هنية VIP",
+        "top": 755
+      }
+    ],
+    "footerTop": 4468
+  },
+  "live-home-ar-full": {
+    "title": "نوم أهدأ يبدأ من مقاسك. | MyLife VIP",
+    "url": "/ar",
+    "docHeight": 5062,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "نوم أهدأ يبدأ من مقاسك.",
+      "fontSize": "36px",
+      "top": 158
+    },
+    "linkCount": 31,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 58,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "شوف الكل",
+        "w": 69,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 14,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "letterSpacing": "-0.72px",
+        "size": "36px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      },
+      {
+        "text": "الأكثر طلباً",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "كيفاش تحجز هديتك؟",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "زورنا في المعرض",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "top": 158
+      },
+      {
+        "tag": "a",
+        "text": "احجز هدية 48 ساعة",
+        "top": 367
+      },
+      {
+        "tag": "a",
+        "text": "شوف المراتب والأسرّة",
+        "top": 425
+      },
+      {
+        "tag": "h2",
+        "text": "ليلة هنية VIP",
+        "top": 755
+      }
+    ],
+    "footerTop": 4468
+  },
+  "live-claim-ar-390x844": {
+    "title": "Carte VIP | MyLife VIP",
+    "url": "/ar/claim",
+    "docHeight": 2113,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "خذ بطاقتك VIP في 10 ثواني",
+      "fontSize": "30px",
+      "top": 121
+    },
+    "linkCount": 20,
+    "buttonCount": 1,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "input",
+        "label": "on",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "شروط الهدية",
+        "w": 67,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "سياسة الخصوصية",
+        "w": 98,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "استرجع بطاقتي",
+        "w": 101,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "label": "رجوع للمتجر",
+        "w": 63,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 17,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "خذ بطاقتك VIP في 10 ثواني",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "tel",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "date",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "checkbox",
+        "fontSize": "14px",
+        "h": 20
+      }
+    ],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "خذ بطاقتك VIP في 10 ثواني",
+        "top": 121
+      },
+      {
+        "tag": "h2",
+        "text": "شروط الهدية",
+        "top": 682
+      }
+    ],
+    "footerTop": 1519
+  },
+  "live-claim-ar-full": {
+    "title": "Carte VIP | MyLife VIP",
+    "url": "/ar/claim",
+    "docHeight": 2113,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "خذ بطاقتك VIP في 10 ثواني",
+      "fontSize": "30px",
+      "top": 121
+    },
+    "linkCount": 20,
+    "buttonCount": 1,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "input",
+        "label": "on",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "شروط الهدية",
+        "w": 67,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "سياسة الخصوصية",
+        "w": 98,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "استرجع بطاقتي",
+        "w": 101,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "label": "رجوع للمتجر",
+        "w": 63,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 17,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "خذ بطاقتك VIP في 10 ثواني",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "tel",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "date",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "checkbox",
+        "fontSize": "14px",
+        "h": 20
+      }
+    ],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "خذ بطاقتك VIP في 10 ثواني",
+        "top": 121
+      },
+      {
+        "tag": "h2",
+        "text": "شروط الهدية",
+        "top": 682
+      }
+    ],
+    "footerTop": 1519
+  },
+  "live-card-recover-ar-390x844": {
+    "title": "Carte VIP | MyLife VIP",
+    "url": "/ar/card",
+    "docHeight": 1191,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "استرجع بطاقتك",
+      "fontSize": "30px",
+      "top": 154
+    },
+    "linkCount": 17,
+    "buttonCount": 1,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتي VIP",
+        "w": 110,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 13,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "استرجع بطاقتك",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "tel",
+        "fontSize": "16px",
+        "h": 48
+      }
+    ],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "استرجع بطاقتك",
+        "top": 154
+      },
+      {
+        "tag": "button",
+        "text": "دخل لبطاقتي",
+        "top": 364
+      },
+      {
+        "tag": "a",
+        "text": "احجز بطاقتي VIP",
+        "top": 433
+      },
+      {
+        "tag": "a",
+        "text": "راسلنا على واتساب",
+        "top": 758
+      },
+      {
+        "tag": "a",
+        "text": "05 50 66 87 93",
+        "top": 786
+      },
+      {
+        "tag": "a",
+        "text": "افتح الخريطة",
+        "top": 814
+      }
+    ],
+    "footerTop": 597
+  },
+  "live-product-ar-390x844": {
+    "title": "ماجيستر | MyLife VIP",
+    "url": "/ar/p/WA9T4Q9Z",
+    "docHeight": 3238,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "ماجيستر",
+      "fontSize": "30px",
+      "top": 453
+    },
+    "linkCount": 25,
+    "buttonCount": 5,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 42,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 80,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "مراتب",
+        "w": 31,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "اسأل عن مقاس خاص",
+        "w": 123,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 16,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "ماجيستر",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "a",
+        "text": "الرئيسية",
+        "top": 85
+      },
+      {
+        "tag": "a",
+        "text": "المراتب والأسرّة",
+        "top": 85
+      },
+      {
+        "tag": "a",
+        "text": "مراتب",
+        "top": 85
+      },
+      {
+        "tag": "h1",
+        "text": "ماجيستر",
+        "top": 453
+      },
+      {
+        "tag": "button",
+        "text": "90×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "120×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "140×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "160×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "180×200",
+        "top": 717
+      },
+      {
+        "tag": "a",
+        "text": "اسأل على واتساب",
+        "top": 825
+      }
+    ],
+    "footerTop": 2644
+  },
+  "live-product-ar-full": {
+    "title": "ماجيستر | MyLife VIP",
+    "url": "/ar/p/WA9T4Q9Z",
+    "docHeight": 3238,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "ماجيستر",
+      "fontSize": "30px",
+      "top": 453
+    },
+    "linkCount": 25,
+    "buttonCount": 5,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 42,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 80,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "مراتب",
+        "w": 31,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "اسأل عن مقاس خاص",
+        "w": 123,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 16,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "ماجيستر",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "a",
+        "text": "الرئيسية",
+        "top": 85
+      },
+      {
+        "tag": "a",
+        "text": "المراتب والأسرّة",
+        "top": 85
+      },
+      {
+        "tag": "a",
+        "text": "مراتب",
+        "top": 85
+      },
+      {
+        "tag": "h1",
+        "text": "ماجيستر",
+        "top": 453
+      },
+      {
+        "tag": "button",
+        "text": "90×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "120×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "140×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "160×190",
+        "top": 665
+      },
+      {
+        "tag": "button",
+        "text": "180×200",
+        "top": 717
+      },
+      {
+        "tag": "a",
+        "text": "اسأل على واتساب",
+        "top": 825
+      }
+    ],
+    "footerTop": 2644
+  },
+  "live-catalog-ar-390x844": {
+    "title": "المراتب والأسرّة | MyLife VIP",
+    "url": "/ar/catalog",
+    "docHeight": 17449,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "المراتب والأسرّة",
+      "fontSize": "30px",
+      "top": 97
+    },
+    "linkCount": 58,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "الكل",
+        "w": 59,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "مراتب",
+        "w": 68,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "أسرّة",
+        "w": 60,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "مستلزمات النوم",
+        "w": 136,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 16,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "المراتب والأسرّة",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "المراتب والأسرّة",
+        "top": 97
+      },
+      {
+        "tag": "a",
+        "text": "الكل",
+        "top": 213
+      },
+      {
+        "tag": "a",
+        "text": "مراتب",
+        "top": 213
+      },
+      {
+        "tag": "a",
+        "text": "أسرّة",
+        "top": 213
+      },
+      {
+        "tag": "a",
+        "text": "مستلزمات النوم",
+        "top": 213
+      },
+      {
+        "tag": "a",
+        "text": "Litنيُصنع حسب الطلبنيفا87 000 دجسرير يُصنع حسب الط",
+        "top": 281
+      },
+      {
+        "tag": "a",
+        "text": "Accessoireوموسادة مريحةاسأل عن السعرمن مستلزمات ال",
+        "top": 718
+      }
+    ],
+    "footerTop": 16855
+  },
+  "live-admin-login-ar-390x844": {
+    "title": "Connexion équipe | MyLife VIP",
+    "url": "/ar/admin/login",
+    "docHeight": 844,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": null,
+    "h1": {
+      "text": "دخول فريق المتجر",
+      "fontSize": "30px",
+      "top": 295
+    },
+    "linkCount": 1,
+    "buttonCount": 1,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "رجوع للمتجر",
+        "w": 75,
+        "h": 18
+      }
+    ],
+    "smallTargetsCount": 1,
+    "trackedArabic": [
+      {
+        "text": "ماي لايف ماتريس",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      },
+      {
+        "text": "دخول فريق المتجر",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "password",
+        "fontSize": "16px",
+        "h": 48
+      }
+    ],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 0,
+    "firstFold": [
+      {
+        "tag": "h1",
+        "text": "دخول فريق المتجر",
+        "top": 295
+      },
+      {
+        "tag": "button",
+        "text": "دخول",
+        "top": 481
+      },
+      {
+        "tag": "a",
+        "text": "رجوع للمتجر",
+        "top": 554
+      }
+    ],
+    "footerTop": null
+  },
+  "live-privacy-ar-390x844": {
+    "title": "Confidentialité | MyLife VIP",
+    "url": "/ar/privacy",
+    "docHeight": 1757,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "سياسة الخصوصية",
+      "fontSize": "30px",
+      "top": 129
+    },
+    "linkCount": 18,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 174,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "رجوع للمتجر",
+        "w": 78,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 13,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "سياسة الخصوصية",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "سياسة الخصوصية",
+        "top": 129
+      },
+      {
+        "tag": "h2",
+        "text": "واش نجمعو؟",
+        "top": 297
+      },
+      {
+        "tag": "h2",
+        "text": "كيفاش نستعملو المعلومات؟",
+        "top": 505
+      },
+      {
+        "tag": "h2",
+        "text": "حقوقك",
+        "top": 657
+      },
+      {
+        "tag": "h2",
+        "text": "التواصل",
+        "top": 773
+      }
+    ],
+    "footerTop": 1163
+  },
+  "live-notfound-ar-390x844": {
+    "title": "404: This page could not be found.",
+    "url": "/ar/does-not-exist",
+    "docHeight": 844,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": null,
+    "h1": {
+      "text": "404",
+      "fontSize": "24px",
+      "top": 398
+    },
+    "linkCount": 0,
+    "buttonCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0,
+    "trackedArabic": [],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(51, 181, 229, 0.4)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 0,
+    "firstFold": [
+      {
+        "tag": "h1",
+        "text": "404",
+        "top": 398
+      },
+      {
+        "tag": "h2",
+        "text": "This page could not be found.",
+        "top": 398
+      }
+    ],
+    "footerTop": null
+  },
+  "live-offline-ar-390x844": {
+    "title": "Hors ligne | MyLife VIP",
+    "url": "/ar/offline",
+    "docHeight": 844,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": null,
+    "h1": {
+      "text": "أنت بلا شبكة",
+      "fontSize": "30px",
+      "top": 187
+    },
+    "linkCount": 1,
+    "buttonCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0,
+    "trackedArabic": [],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 0,
+    "firstFold": [
+      {
+        "tag": "h1",
+        "text": "أنت بلا شبكة",
+        "top": 187
+      },
+      {
+        "tag": "a",
+        "text": "رجوع للمتجر",
+        "top": 303
+      }
+    ],
+    "footerTop": null
+  },
+  "live-home-fr-390x844": {
+    "title": "Un sommeil plus serein commence par la bonne taille. | MyLife VIP",
+    "url": "/fr",
+    "docHeight": 5229,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "Un sommeil plus serein commence par la bonne taille.",
+      "fontSize": "36px",
+      "top": 156
+    },
+    "linkCount": 31,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "Accueil",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "MyLifeMattress",
+        "w": 162,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "العربية",
+        "w": 65,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "Ma carte",
+        "w": 87,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "Confidentialité",
+        "w": 89,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "Tout voir",
+        "w": 62,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Écrire sur WhatsApp",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Ouvrir la carte",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Matelas & lits",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Ma carte",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Réserver ma carte VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Confidentialité",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Accès équipe",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 14,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "MyLifeMattressMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "العربية",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "Ma carte",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "Un sommeil plus serein commence par la bonne taill",
+        "top": 156
+      },
+      {
+        "tag": "a",
+        "text": "Réserver le cadeau 48 h",
+        "top": 432
+      },
+      {
+        "tag": "a",
+        "text": "Voir les matelas et lits",
+        "top": 490
+      },
+      {
+        "tag": "h2",
+        "text": "Nuit Sereine VIP",
+        "top": 818
+      }
+    ],
+    "footerTop": 4635
+  },
+  "live-claim-fr-390x844": {
+    "title": "Carte VIP | MyLife VIP",
+    "url": "/fr/claim",
+    "docHeight": 2273,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "headerHeight": 65,
+    "h1": {
+      "text": "Votre carte VIP en 10 secondes",
+      "fontSize": "30px",
+      "top": 121
+    },
+    "linkCount": 20,
+    "buttonCount": 1,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "Accueil",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "MyLifeMattress",
+        "w": 162,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "العربية",
+        "w": 65,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "Ma carte",
+        "w": 87,
+        "h": 38
+      },
+      {
+        "tag": "input",
+        "label": "on",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "les conditions du cadeau",
+        "w": 280,
+        "h": 35
+      },
+      {
+        "tag": "a",
+        "label": "la politique de confidentialité",
+        "w": 176,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "Récupérer ma carte",
+        "w": 140,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "label": "Retour à la boutique",
+        "w": 123,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "Écrire sur WhatsApp",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Ouvrir la carte",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Matelas & lits",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Ma carte",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Réserver ma carte VIP",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Confidentialité",
+        "w": 358,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "Accès équipe",
+        "w": 358,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 17,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      }
+    ],
+    "inputs": [
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "tel",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "date",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "checkbox",
+        "fontSize": "14px",
+        "h": 20
+      }
+    ],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "MyLifeMattressMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "العربية",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "Ma carte",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "Votre carte VIP en 10 secondes",
+        "top": 121
+      },
+      {
+        "tag": "h2",
+        "text": "les conditions du cadeau",
+        "top": 754
+      }
+    ],
+    "footerTop": 1679
+  },
+  "live-home-ar-320x844": {
+    "title": "نوم أهدأ يبدأ من مقاسك. | MyLife VIP",
+    "url": "/ar",
+    "docHeight": 5065,
+    "viewport": {
+      "w": 320,
+      "h": 844
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 320,
+    "headerHeight": 65,
+    "h1": {
+      "text": "نوم أهدأ يبدأ من مقاسك.",
+      "fontSize": "36px",
+      "top": 158
+    },
+    "linkCount": 31,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 113,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 75,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 58,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "شوف الكل",
+        "w": 69,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 288,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 288,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 14,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "letterSpacing": "-0.72px",
+        "size": "36px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      },
+      {
+        "text": "الأكثر طلباً",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "كيفاش تحجز هديتك؟",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "-0.6px",
+        "size": "24px"
+      },
+      {
+        "text": "زورنا في المعرض",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 13
+      },
+      {
+        "tag": "h1",
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "top": 158
+      },
+      {
+        "tag": "a",
+        "text": "احجز هدية 48 ساعة",
+        "top": 395
+      },
+      {
+        "tag": "a",
+        "text": "شوف المراتب والأسرّة",
+        "top": 453
+      },
+      {
+        "tag": "h2",
+        "text": "ليلة هنية VIP",
+        "top": 783
+      }
+    ],
+    "footerTop": 4471
+  },
+  "live-home-ar-1440x900": {
+    "title": "نوم أهدأ يبدأ من مقاسك. | MyLife VIP",
+    "url": "/ar",
+    "docHeight": 2673,
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 1440,
+    "headerHeight": 65,
+    "h1": {
+      "text": "نوم أهدأ يبدأ من مقاسك.",
+      "fontSize": "60px",
+      "top": 198
+    },
+    "linkCount": 31,
+    "buttonCount": 0,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 209,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 121,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 140,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 144,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 58,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "شوف الكل",
+        "w": 69,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 248,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 17,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "letterSpacing": "-1.2px",
+        "size": "60px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      },
+      {
+        "text": "الأكثر طلباً",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      },
+      {
+        "text": "كيفاش تحجز هديتك؟",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      },
+      {
+        "text": "التشكيلة",
+        "letterSpacing": "-0.75px",
+        "size": "30px"
+      },
+      {
+        "text": "زورنا في المعرض",
+        "letterSpacing": "2.16px",
+        "size": "12px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 11
+      },
+      {
+        "tag": "a",
+        "text": "المراتب والأسرّة",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "راسلنا على واتساب",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "احجز بطاقتك VIP",
+        "top": 12
+      },
+      {
+        "tag": "h1",
+        "text": "نوم أهدأ يبدأ من مقاسك.",
+        "top": 198
+      },
+      {
+        "tag": "a",
+        "text": "احجز هدية 48 ساعة",
+        "top": 439
+      },
+      {
+        "tag": "a",
+        "text": "شوف المراتب والأسرّة",
+        "top": 439
+      },
+      {
+        "tag": "h2",
+        "text": "ليلة هنية VIP",
+        "top": 216
+      },
+      {
+        "tag": "a",
+        "text": "احجز بطاقتك الآن",
+        "top": 445
+      },
+      {
+        "tag": "a",
+        "text": "راسلنا على واتساب",
+        "top": 445
+      },
+      {
+        "tag": "a",
+        "text": "الخصوصية",
+        "top": 531
+      },
+      {
+        "tag": "h2",
+        "text": "الأكثر طلباً",
+        "top": 750
+      },
+      {
+        "tag": "a",
+        "text": "شوف الكل",
+        "top": 766
+      },
+      {
+        "tag": "a",
+        "text": "Matelasمماجيستر47 000 دجمرتبة من مجموعة MyLifeMatt",
+        "top": 810
+      },
+      {
+        "tag": "a",
+        "text": "Litببيُصنع حسب الطلببيانو بلس54 000 دجسرير يُصنع ح",
+        "top": 810
+      },
+      {
+        "tag": "a",
+        "text": "Matelasاالفخامة68 000 دجمرتبة من مجموعة MyLifeMatt",
+        "top": 810
+      }
+    ],
+    "footerTop": 2439
+  },
+  "live-product-ar-1440x900": {
+    "title": "ماجيستر | MyLife VIP",
+    "url": "/ar/p/WA9T4Q9Z",
+    "docHeight": 1566,
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 1440,
+    "headerHeight": 65,
+    "h1": {
+      "text": "ماجيستر",
+      "fontSize": "36px",
+      "top": 160
+    },
+    "linkCount": 25,
+    "buttonCount": 5,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 209,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 121,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 140,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 144,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 42,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 80,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "مراتب",
+        "w": 31,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "label": "اسأل عن مقاس خاص",
+        "w": 123,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 248,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 19,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "ماجيستر",
+        "letterSpacing": "-0.9px",
+        "size": "36px"
+      }
+    ],
+    "inputs": [],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 11
+      },
+      {
+        "tag": "a",
+        "text": "المراتب والأسرّة",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "راسلنا على واتساب",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "احجز بطاقتك VIP",
+        "top": 12
+      },
+      {
+        "tag": "a",
+        "text": "الرئيسية",
+        "top": 85
+      },
+      {
+        "tag": "a",
+        "text": "المراتب والأسرّة",
+        "top": 85
+      },
+      {
+        "tag": "a",
+        "text": "مراتب",
+        "top": 85
+      },
+      {
+        "tag": "h1",
+        "text": "ماجيستر",
+        "top": 160
+      },
+      {
+        "tag": "button",
+        "text": "90×190",
+        "top": 348
+      },
+      {
+        "tag": "button",
+        "text": "120×190",
+        "top": 348
+      },
+      {
+        "tag": "button",
+        "text": "140×190",
+        "top": 348
+      },
+      {
+        "tag": "button",
+        "text": "160×190",
+        "top": 348
+      },
+      {
+        "tag": "button",
+        "text": "180×200",
+        "top": 348
+      },
+      {
+        "tag": "a",
+        "text": "اسأل على واتساب",
+        "top": 456
+      },
+      {
+        "tag": "a",
+        "text": "احجز بطاقتك VIP",
+        "top": 514
+      },
+      {
+        "tag": "a",
+        "text": "اسأل عن مقاس خاص",
+        "top": 602
+      },
+      {
+        "tag": "h2",
+        "text": "شوف أيضاً",
+        "top": 756
+      },
+      {
+        "tag": "a",
+        "text": "Matelasففيتاليتي14 800 دجمرتبة من مجموعة MyLifeMat",
+        "top": 804
+      },
+      {
+        "tag": "a",
+        "text": "Matelasللومبوستات39 000 دجمرتبة من مجموعة MyLifeMa",
+        "top": 804
+      },
+      {
+        "tag": "a",
+        "text": "Matelasدديناميك44 000 دجمرتبة من مجموعة MyLifeMatt",
+        "top": 804
+      }
+    ],
+    "footerTop": 1332
+  },
+  "live-claim-ar-1440x900": {
+    "title": "Carte VIP | MyLife VIP",
+    "url": "/ar/claim",
+    "docHeight": 1093,
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "horizontalOverflow": false,
+    "scrollWidth": 1440,
+    "headerHeight": 65,
+    "h1": {
+      "text": "خذ بطاقتك VIP في 10 ثواني",
+      "fontSize": "36px",
+      "top": 137
+    },
+    "linkCount": 20,
+    "buttonCount": 1,
+    "smallTargets": [
+      {
+        "tag": "a",
+        "label": "الرئيسية",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "label": "ماي لايف ماتريس",
+        "w": 209,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 121,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 140,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "Français",
+        "w": 80,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 144,
+        "h": 40
+      },
+      {
+        "tag": "input",
+        "label": "on",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "شروط الهدية",
+        "w": 67,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "سياسة الخصوصية",
+        "w": 98,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "استرجع بطاقتي",
+        "w": 101,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "label": "رجوع للمتجر",
+        "w": 63,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "label": "راسلنا على واتساب",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "05 50 66 87 93",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "افتح الخريطة",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "المراتب والأسرّة",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "بطاقتي",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "احجز بطاقتك VIP",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "الخصوصية",
+        "w": 248,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "label": "دخول الفريق",
+        "w": 248,
+        "h": 20
+      }
+    ],
+    "smallTargetsCount": 20,
+    "trackedArabic": [
+      {
+        "text": "MyLife VIP · الجزائر",
+        "letterSpacing": "0.275px",
+        "size": "11px"
+      },
+      {
+        "text": "خذ بطاقتك VIP في 10 ثواني",
+        "letterSpacing": "-0.9px",
+        "size": "36px"
+      }
+    ],
+    "inputs": [
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "hidden",
+        "fontSize": "16px",
+        "h": 0
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "tel",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "date",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "input",
+        "fontSize": "16px",
+        "h": 48
+      },
+      {
+        "type": "checkbox",
+        "fontSize": "14px",
+        "h": 20
+      }
+    ],
+    "bodyTapHighlight": "rgba(0, 0, 0, 0)",
+    "htmlOverscroll": "auto",
+    "bodyOverscroll": "auto",
+    "stickyCount": 1,
+    "firstFold": [
+      {
+        "tag": "a",
+        "text": "ماي لايف ماتريسMyLife VIP · الجزائر",
+        "top": 11
+      },
+      {
+        "tag": "a",
+        "text": "المراتب والأسرّة",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "بطاقتي",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "راسلنا على واتساب",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "Français",
+        "top": 14
+      },
+      {
+        "tag": "a",
+        "text": "احجز بطاقتك VIP",
+        "top": 12
+      },
+      {
+        "tag": "h1",
+        "text": "خذ بطاقتك VIP في 10 ثواني",
+        "top": 137
+      },
+      {
+        "tag": "h2",
+        "text": "شروط الهدية",
+        "top": 634
+      },
+      {
+        "tag": "a",
+        "text": "شروط الهدية",
+        "top": 518
+      },
+      {
+        "tag": "a",
+        "text": "سياسة الخصوصية",
+        "top": 518
+      },
+      {
+        "tag": "button",
+        "text": "احجز بطاقتي VIP",
+        "top": 556
+      },
+      {
+        "tag": "a",
+        "text": "استرجع بطاقتي",
+        "top": 625
+      },
+      {
+        "tag": "a",
+        "text": "رجوع للمتجر",
+        "top": 664
+      }
+    ],
+    "footerTop": 859
+  },
+  "live-offline-catalog": {
+    "url": "https://fakarni-gray.vercel.app/ar/catalog",
+    "note": "attempted /ar/catalog while offline"
+  },
+  "displayMode": false,
+  "manifest": {
+    "name": "MyLife VIP — فكرني",
+    "short_name": "MyLife VIP",
+    "description": "بطاقة VIP، هدايا 48 ساعة، نقاط، وتذكيرات من MyLifeMattress. Carte VIP, cadeaux et rappels.",
+    "id": "/ar",
+    "start_url": "/ar",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#faf6f0",
+    "theme_color": "#2f4036",
+    "dir": "rtl",
+    "lang": "ar",
+    "categories": [
+      "shopping",
+      "lifestyle"
+    ],
+    "icons": [
+      {
+        "src": "/icons/icon-192.png",
+        "sizes": "192x192",
+        "type": "image/png",
+        "purpose": "any"
+      },
+      {
+        "src": "/icons/icon-512.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "any"
+      },
+      {
+        "src": "/icons/maskable-512.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "maskable"
+      }
+    ]
+  }
+}

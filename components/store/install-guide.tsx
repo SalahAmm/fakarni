@@ -70,33 +70,33 @@ export function InstallGuide({
   if (!visible) return null;
 
   return (
-    <div className="rounded-2xl border border-gold/30 bg-[#fff8eb] p-4">
+    <div className="border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Download className="size-4 text-brand" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+          <Download className="size-4 text-tape" aria-hidden="true" />
           {copy.installTitle}
         </p>
         <button
           type="button"
           onClick={dismiss}
           aria-label={copy.close}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"
+          className="inline-flex size-9 items-center justify-center text-muted-foreground active:bg-muted"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
       </div>
-      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{copy.installBody}</p>
+      <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{copy.installBody}</p>
       {ios ? (
-        <p className="mt-2 text-xs font-medium text-foreground/80">
+        <p className="mt-2 text-[12px] leading-5 text-foreground/80">
           {locale === "ar"
-            ? "Safari → مشاركة → «إضافة إلى الشاشة الرئيسية»"
+            ? "Safari ← مشاركة ← «إضافة إلى الشاشة الرئيسية»"
             : "Safari → Partager → « Sur l’écran d’accueil »"}
         </p>
       ) : (
         <button
           type="button"
           onClick={install}
-          className="mt-3 inline-flex h-10 items-center rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground"
+          className="mt-3 inline-flex h-11 items-center rounded-none bg-tape px-3.5 text-[13px] font-semibold text-primary-foreground"
         >
           {copy.installCta}
         </button>

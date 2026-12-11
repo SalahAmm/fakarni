@@ -1,5 +1,5 @@
 /* Fakarni service worker: offline card + Web Push. */
-const VERSION = "fakarni-v1";
+const VERSION = "fakarni-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const CARD_CACHE = `${VERSION}-cards`;
 
@@ -12,6 +12,8 @@ self.addEventListener("install", (event) => {
           "/icons/icon-192.png",
           "/icons/icon-512.png",
           "/icons/apple-touch-icon.png",
+          "/brand/plaque.webp",
+          "/brand/storefront-strip.webp",
           "/ar/offline",
           "/fr/offline",
         ]),

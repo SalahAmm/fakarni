@@ -123,11 +123,11 @@ export function CardScanner({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="rounded-[4px] border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-              <Camera className="size-4 text-brand" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Camera className="size-4 text-stamp" aria-hidden="true" />
               {copy.cameraTitle}
             </h2>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{copy.cameraHint}</p>
@@ -135,13 +135,13 @@ export function CardScanner({
           <button
             type="button"
             onClick={active ? stop : start}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent"
+            className="inline-flex h-10 items-center gap-1.5 rounded-none border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent"
           >
             {active ? <CameraOff className="size-4" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}
             {active ? copy.stopCamera : copy.startCamera}
           </button>
         </div>
-        <div className="relative mt-3 aspect-[4/3] overflow-hidden rounded-xl bg-black">
+        <div className="relative mt-3 aspect-[4/3] overflow-hidden rounded-none bg-scanner">
           <video
             ref={videoRef}
             className="size-full object-cover"
@@ -158,8 +158,8 @@ export function CardScanner({
         {error ? <p className="mt-2 text-xs text-destructive-foreground">{error}</p> : null}
       </div>
 
-      <form method="get" className="rounded-2xl border border-border bg-card p-4">
-        <h2 className="text-sm font-bold text-foreground">{copy.manualTitle}</h2>
+      <form method="get" className="rounded-[4px] border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold text-foreground">{copy.manualTitle}</h2>
         <div className="mt-3 flex gap-2">
           <input
             name="phone"
@@ -167,11 +167,11 @@ export function CardScanner({
             inputMode="tel"
             dir="ltr"
             placeholder={copy.manualPlaceholder}
-            className="h-11 flex-1 rounded-xl border border-border bg-background px-3 text-base text-left text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-11 flex-1 rounded-none border border-border bg-background px-3 text-base text-left text-foreground outline-none focus:border-tape focus:ring-2 focus:ring-tape/20"
           />
           <button
             type="submit"
-            className="inline-flex h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            className="inline-flex h-11 items-center rounded-none bg-tape px-4 text-sm font-semibold text-primary-foreground"
           >
             {copy.search}
           </button>

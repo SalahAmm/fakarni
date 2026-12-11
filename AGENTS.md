@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Product
 
-Fakarni is a single-tenant, Arabic-first PWA for MyLifeMattress (Chéraga, Alger). It turns showroom visitors into VIP buyers, runs a 48-hour walk-in gift, keeps a digital loyalty card, and drives manual WhatsApp follow-up. $0 stack: Vercel Hobby, Neon Free, GitHub Actions, Web Push.
+Fakarni is a single-tenant, Arabic-first PWA for MyLifeMattress (Chéraga, Alger). It does **one loop, two features**: a 48-hour walk-in VIP pass (QR + name/phone + real gift + card) and Owner Today (follow-up queue, one-tap WhatsApp, scanner/phone lookup, one-tap outcomes). Everything else was deliberately cut.
 
 Customer surface is **MyLife VIP**; **Fakarni** is the platform name.
 
@@ -21,35 +21,34 @@ Customer surface is **MyLife VIP**; **Fakarni** is the platform name.
 ```bash
 pnpm dev
 pnpm build
+pnpm start
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm db:generate
 pnpm db:migrate
-pnpm db:seed       # development demo data only
 ```
 
 ## Rules
 
 - Read `node_modules/next/dist/docs/` before changing framework behavior. Next 16: async `params`/`cookies`/`headers`, `revalidateTag(tag, profile)` or `updateTag(tag)` from Server Actions, no `next lint`.
-- Server Components by default. Public client islands: variant picker, claim/recover forms, countdown, push opt-in, install guide, share actions, service worker registration, event beacon.
+- Server Components by default. Client islands are only: locale switcher, card actions/copy, pass tape, install guide, scanner, Today/customer action buttons, settings/setup/login/new-visitor forms, service worker registration.
 - All mutations are Server Actions with Zod validation and `requireAdmin`/setup guards. Never trust FormData.
-- Public settings/catalog must never include `pin_hash`, `pin_version`, `session_version`, or other secrets.
-- Use `updateTag('settings' | 'catalog')` from admin Server Actions; use `revalidateTag(tag, 'max')` only in route handlers.
-- Money is integer DA. Points are integers. Times are UTC timestamps displayed in `Africa/Algiers`.
-- Write Arabic copy in `lib/i18n/ar.ts` and French in `fr.ts`. Keep both shapes identical.
-- Use coss primitives from `components/ui` in admin. Do not introduce Sheet; use Drawer. Do not use Sonner.
-- Public pages must stay small: no animation/chart/date libraries, no third-party scripts, no barrel icon imports.
-- Respect the setup lock, single-owner PIN model, and no-OTP recovery trade-off. Do not add a PIN reset backdoor.
-- Anything involving customer data must be exportable and deletable by the owner.
+- Public settings must never include `pin_hash`, `pin_version`, `session_version`, or other secrets.
+- Use `updateTag('settings')` from admin Server Actions; use `revalidateTag(tag, 'max')` only in route handlers.
+- Times are UTC timestamps displayed in `Africa/Algiers`. Phones are normalized E.164; display local `05…`.
+- Arabic copy is in `lib/i18n/ar.ts` and `lib/i18n/fr.ts`; focused new-screen copy is in `lib/i18n/owner.ts`. Keep both shapes identical.
+- The focused UI uses native HTML controls and paper primitives; do not reintroduce the removed coss UI kit.
+- Respect the setup lock, single-owner PIN model, 6-digit new PIN, and no-OTP/no-reset trade-off. Never add a PIN reset backdoor.
+- Customer data must be exportable (CSV in Settings) and deletable (scan customer sheet). Production data must never be reset by an agent.
+- No native Wallet, no background geofence, no WhatsApp API, no automated campaigns. Copy must not imply them.
 
 ## Performance budgets
 
-- Lighthouse mobile ≥95.
-- LCP ≤2.0s, CLS ≤0.05, INP ≤200ms on a mid-range phone/Slow 4G.
-- Public first-load JS ≤100KB gzip target (130KB ceiling).
-- Zero third-party requests. One self-hosted font family.
-- Measure with Lighthouse against a production build; do not claim performance without numbers.
+- Lighthouse mobile ≥95 on claim; LCP ≤2.0s, CLS ≤0.05, INP ≤200ms on mid-range phone/Slow 4G.
+- Public first-load JS is dominated by the React/Next floor (~110KB gzip); keep it near that floor and do not add client libraries.
+- Zero third-party requests. One self-hosted font family (IBM Plex Sans Arabic 400/600). Brand images are same-origin WebP under `public/brand/`.
+- Measure against a production build; do not claim performance without numbers.
 
 ## Domain docs
 
@@ -57,6 +56,8 @@ pnpm db:seed       # development demo data only
 - `docs/agents/` — issue tracker and domain-doc consumer rules.
 - `docs/adr/` — hard-to-reverse decisions.
 - `docs/COPY.md` — approved offer language and claims register.
+- `docs/design/` — focused flows, direction, blueprints, copy, product intent.
+- `docs/business/` — the Algerian cash-shop business case, metric, gift economics.
 - `docs/runbook.md` — owner operations.
 
 ## Matt Pocock skills

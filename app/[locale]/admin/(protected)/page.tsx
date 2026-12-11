@@ -1,175 +1,157 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Camera, MessageCircle, Printer, Users } from "lucide-react";
+import { Plus, Printer } from "lucide-react";
 
-import { getDashboardStats, getQueuedNotificationCount, getRecentClaims } from "@/lib/db/queries/admin";
+import { TodayActions } from "@/components/admin/today-actions";
 import { requireAdmin } from "@/lib/auth/guard";
+import { getTodayData } from "@/lib/db/queries/today";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { formatDzd } from "@/lib/domain/money";
-import { formatDateTime } from "@/lib/domain/time";
-import { getDictionary } from "@/lib/i18n";
+import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
+import { formatDate, remainingHoursLabel } from "@/lib/domain/time";
+import { getOwnerCopy } from "@/lib/i18n/owner";
 
-export const metadata: Metadata = { title: "Vue d’ensemble", robots: { index: false } };
+export const metadata: Metadata = { title: "Aujourd’hui", robots: { index: false } };
 
-export default async function AdminDashboardPage({
+export default async function TodayPage({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const dict = getDictionary(locale);
+  const copy = getOwnerCopy(locale);
   await requireAdmin(locale);
-  const [stats, recent, queued] = await Promise.all([
-    getDashboardStats(),
-    getRecentClaims(6),
-    getQueuedNotificationCount(),
-  ]);
+  const data = await getTodayData();
+  const today = formatDate(new Date(), locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    numberingSystem: "latn",
+  });
 
-  const kpis = [
-    { label: dict.admin.dashboard.activeVisitors, value: stats.activeVisitors },
-    { label: dict.admin.dashboard.conversions, value: stats.buyers },
-    { label: dict.admin.dashboard.referralOrders, value: stats.referralOrders },
-    { label: dict.admin.dashboard.pushSubs, value: stats.pushSubscribers },
-    { label: dict.admin.dashboard.noPush, value: stats.noPushCustomers },
+  const counters = [
+    { value: data.capturedToday, label: locale === "ar" ? "زوار جدد" : "Nouveaux" },
+    { value: data.expiringSoon, label: locale === "ar" ? "ينتهي اليوم" : "Expirent" },
+    { value: data.openVisitors, label: locale === "ar" ? "بلا متابعة" : "À suivre" },
   ];
-  const max = Math.max(1, ...stats.series.map((item) => Math.max(item.claims, item.purchases)));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-0">
+      <div className="flex items-start justify-between gap-3 pb-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {dict.admin.dashboard.title}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{dict.admin.dashboard.welcome}</p>
+          <h1 className="text-[20px] font-semibold leading-[30px] text-foreground">{copy.today.title}</h1>
+          <p className="text-[12px] leading-5 text-muted-foreground">{today}</p>
         </div>
-        <Link
-          href={`/${locale}/admin/scan`}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
-        >
-          <Camera className="size-4" aria-hidden="true" />
-          {dict.admin.dashboard.quickScan}
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <Link
+            href={`/${locale}/admin/poster`}
+            aria-label={copy.today.print}
+            className="inline-flex size-11 items-center justify-center text-foreground/70 active:bg-muted"
+          >
+            <Printer className="size-5" aria-hidden="true" strokeWidth={1.7} />
+          </Link>
+          <Link
+            href={`/${locale}/admin/new`}
+            className="inline-flex h-11 items-center gap-1.5 rounded-none bg-tape px-3 text-[13px] font-semibold text-primary-foreground active:bg-tape/90"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            {locale === "ar" ? "زائر جديد" : "Visiteur"}
+          </Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-[11px] font-medium leading-4 text-muted-foreground">{kpi.label}</p>
-            <p className="mt-2 text-2xl font-bold tabular text-foreground">{kpi.value}</p>
+      <section className="grid grid-cols-3 border-y border-foreground/15 bg-card">
+        {counters.map((counter, index) => (
+          <div
+            key={counter.label}
+            className={`px-3 py-3 text-center ${index > 0 ? "border-s border-foreground/15" : ""}`}
+          >
+            <p className="text-[28px] font-semibold leading-8 tabular text-foreground">
+              <bdi>{counter.value}</bdi>
+            </p>
+            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{counter.label}</p>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-foreground">{dict.admin.dashboard.loggedValue}</h2>
-            <span className="text-xs text-muted-foreground">{dict.admin.dashboard.collected}: {formatDzd(stats.collected, locale)}</span>
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular text-primary">{formatDzd(stats.orderValue, locale)}</p>
-          <div className="mt-5 flex h-40 items-end gap-1.5 border-b border-border pb-1">
-            {stats.series.length === 0 ? (
-              <p className="pb-10 text-xs text-muted-foreground">{dict.admin.dashboard.empty}</p>
-            ) : (
-              stats.series.map((item) => (
-                <div key={item.day} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                  <div className="flex w-full items-end justify-center gap-0.5">
-                    <span
-                      className="w-1/2 rounded-t-sm bg-primary/75"
-                      style={{ height: `${Math.max(3, (item.claims / max) * 120)}px` }}
-                      title={`${item.day}: ${item.claims}`}
-                    />
-                    <span
-                      className="w-1/2 rounded-t-sm bg-brand/80"
-                      style={{ height: `${Math.max(3, (item.purchases / max) * 120)}px` }}
-                      title={`${item.day}: ${item.purchases}`}
-                    />
-                  </div>
-                  <span className="w-full truncate text-center text-[9px] text-muted-foreground">
-                    {item.day.slice(5)}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-          <div className="mt-2 flex gap-4 text-[10px] text-muted-foreground">
-            <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-primary/75" /> {dict.admin.dashboard.activeVisitors}</span>
-            <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-brand/80" /> {dict.admin.customers.purchases}</span>
-          </div>
-        </section>
+      <div className="h-px w-full bg-rail/50" />
 
-        <section className="space-y-3">
-          <Link
-            href={`/${locale}/admin/follow-ups`}
-            className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-accent/40"
-          >
-            <div>
-              <p className="text-sm font-bold text-foreground">{dict.admin.followups.title}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{queued} {dict.common.active}</p>
-            </div>
-            <MessageCircle className="size-4 text-brand" aria-hidden="true" />
-          </Link>
-          <Link
-            href={`/${locale}/admin/posters`}
-            className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-accent/40"
-          >
-            <div>
-              <p className="text-sm font-bold text-foreground">{dict.admin.posters.title}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{dict.admin.dashboard.quickPosters}</p>
-            </div>
-            <Printer className="size-4 text-brand" aria-hidden="true" />
-          </Link>
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs font-semibold text-muted-foreground">{dict.admin.dashboard.lastCron}</p>
-            <p className="mt-1 text-sm font-bold text-foreground">
-              {stats.lastCron ? formatDateTime(stats.lastCron.startedAt, locale) : dict.admin.dashboard.never}
+      <section>
+        {data.rows.length === 0 ? (
+          <div className="py-10 text-center">
+            <p className="mx-auto max-w-xs text-[13px] leading-5 text-muted-foreground">
+              {copy.today.empty}
             </p>
-            {stats.lastCron ? (
-              <p className="mt-1 text-xs text-muted-foreground">{stats.lastCron.status}</p>
-            ) : null}
-          </div>
-        </section>
-      </div>
-
-      <section className="rounded-2xl border border-border bg-card">
-        <div className="flex items-center justify-between gap-3 border-b border-border p-4">
-          <h2 className="text-sm font-bold text-foreground">{dict.admin.dashboard.recentClaims}</h2>
-          <Link href={`/${locale}/admin/customers`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-            {dict.common.viewAll}
-            <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
-          </Link>
-        </div>
-        {recent.length === 0 ? (
-          <div className="p-6 text-center">
-            <Users className="mx-auto size-5 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm text-muted-foreground">{dict.admin.dashboard.empty}</p>
+            <Link href={`/${locale}/admin/new`} className="mt-3 inline-flex h-12 items-center rounded-none bg-tape px-4 text-[13px] font-semibold text-primary-foreground">
+              {locale === "ar" ? "سجّل أول زائر" : "Enregistrer un visiteur"}
+            </Link>
           </div>
         ) : (
-          <ul className="divide-y divide-border">
-            {recent.map((customer) => (
-              <li key={customer.id}>
-                <Link
-                  href={`/${locale}/admin/customers/${customer.id}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-accent/30"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">{customer.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground" dir="ltr">{customer.phone}</p>
+          <div>
+            {data.rows.map((row) => {
+              const voucherTitle = locale === "ar" ? row.voucherTitleAr : row.voucherTitleFr;
+              const expiresLabel = row.expiresAt ? remainingHoursLabel(row.expiresAt, locale) : null;
+              const urgent = row.urgent;
+              const stripe = row.usedAt ? "bg-muted-foreground/30" : urgent ? "bg-stamp" : "bg-night";
+              return (
+                <article key={row.customerId} className="border-b border-foreground/15">
+                  <div className="flex gap-2.5 py-3">
+                    <span className={`w-1 shrink-0 self-stretch ${stripe}`} aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-[16px] font-semibold leading-6 text-foreground">{row.name}</p>
+                          <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground" dir="ltr">{formatAlgerianPhoneLocal(row.phone)}</p>
+                          <p className="mt-1 text-[12px] leading-5 text-foreground/75">
+                            {voucherTitle ?? copy.today.noVoucher}
+                            {expiresLabel ? ` · ${copy.card.expires} ${expiresLabel}` : ""}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-[11px] leading-4 text-muted-foreground">
+                          {row.usedAt ? copy.today.giftUsed : copy.today.open}
+                        </span>
+                      </div>
+                      <TodayActions
+                        locale={locale}
+                        customerId={row.customerId}
+                        name={row.name}
+                        phone={row.phone}
+                        customerLocale={row.locale}
+                        consent={row.whatsappOptIn}
+                        gift={voucherTitle}
+                        expiresLabel={expiresLabel}
+                      />
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                    <span className={`rounded-full px-2 py-0.5 ${customer.stage === "buyer" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                      {customer.stage === "buyer" ? dict.admin.customers.buyers : dict.admin.customers.visitors}
-                    </span>
-                    <span>{formatDateTime(customer.createdAt, locale, { dateStyle: "short" })}</span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                </article>
+              );
+            })}
+          </div>
         )}
       </section>
+
+      <footer className="border-t border-rail/40 pt-4">
+        <p className="text-[13px] leading-5 text-muted-foreground">
+          {data.completed30 < 10 ? (
+            locale === "ar" ? (
+              <>نجمعو — باقي <bdi>{10 - data.completed30}</bdi> زائر</>
+            ) : (
+              <>En collecte — encore <bdi>{10 - data.completed30}</bdi> visiteurs</>
+            )
+          ) : (
+            locale === "ar" ? (
+              <>آخر 30 زائر مكملين: <bdi>{data.returned30}</bdi> رجعو (<bdi>{data.returnRate}%</bdi>)</>
+            ) : (
+              <>30 derniers visiteurs (48 h écoulées) : <bdi>{data.returned30}</bdi> retours (<bdi>{data.returnRate} %</bdi>)</>
+            )
+          )}
+        </p>
+        <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground/80">
+          {locale === "ar"
+            ? `منهم ${data.giftUsed30} خذاو الهدية · ${data.returnedToday} رجعو اليوم`
+            : `dont ${data.giftUsed30} cadeaux utilisés · ${data.returnedToday} retours aujourd’hui`}
+        </p>
+      </footer>
     </div>
   );
 }

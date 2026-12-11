@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 
 import { getReadDb } from "@/lib/db/read";
 import {
@@ -43,47 +43,71 @@ export type CustomerRecord = Customer & {
   vouchers: Voucher[];
 };
 
-function toCardVoucher(row: Voucher): CardVoucher {
-  return {
-    id: row.id,
-    code: row.code,
-    kind: row.kind,
-    title: { ar: row.titleAr, fr: row.titleFr },
-    description: { ar: row.descriptionAr, fr: row.descriptionFr },
-    expiresAt: row.expiresAt.toISOString(),
-    usedAt: row.usedAt?.toISOString() ?? null,
-    state: voucherState(row),
-  };
-}
-
 export async function getCustomerByToken(token: string): Promise<CardCustomer | null> {
   const db = getReadDb();
-  const rows = await db
-    .select()
-    .from(customers)
-    .where(and(eq(customers.publicToken, token), isNull(customers.deletedAt)))
-    .limit(1);
-  const customer = rows[0];
-  if (!customer) return null;
+  const result = await db.execute(sql`
+    SELECT
+      c.id, c.public_token, c.name, c.phone, c.locale, c.stage,
+      c.points, c.referral_code, c.created_at,
+      COALESCE(
+        json_agg(
+          json_build_object(
+            'id', v.id,
+            'code', v.code,
+            'kind', v.kind,
+            'title_ar', v.title_ar,
+            'title_fr', v.title_fr,
+            'description_ar', v.description_ar,
+            'description_fr', v.description_fr,
+            'expires_at', v.expires_at,
+            'used_at', v.used_at
+          )
+        ) FILTER (WHERE v.id IS NOT NULL),
+        '[]'::json
+      ) AS vouchers
+    FROM customers c
+    LEFT JOIN LATERAL (
+      SELECT * FROM vouchers
+      WHERE customer_id = c.id
+      ORDER BY issued_at DESC
+      LIMIT 6
+    ) v ON true
+    WHERE c.public_token = ${token} AND c.deleted_at IS NULL
+    GROUP BY c.id
+    LIMIT 1
+  `);
+  const row = (result.rows[0] ?? null) as Record<string, unknown> | null;
+  if (!row) return null;
 
-  const voucherRows = await db
-    .select()
-    .from(vouchers)
-    .where(eq(vouchers.customerId, customer.id))
-    .orderBy(desc(vouchers.issuedAt))
-    .limit(6);
+  const vouchers = (row.vouchers as Array<Record<string, unknown>>).map((voucher) => ({
+    id: String(voucher.id),
+    code: String(voucher.code),
+    kind: String(voucher.kind),
+    title: { ar: String(voucher.title_ar), fr: String(voucher.title_fr) },
+    description: {
+      ar: String(voucher.description_ar),
+      fr: String(voucher.description_fr),
+    },
+    expiresAt: new Date(voucher.expires_at as string).toISOString(),
+    usedAt: voucher.used_at ? new Date(voucher.used_at as string).toISOString() : null,
+    state: voucherState({
+      issuedAt: new Date(voucher.expires_at as string),
+      expiresAt: new Date(voucher.expires_at as string),
+      usedAt: voucher.used_at ? new Date(voucher.used_at as string) : null,
+    }),
+  })) satisfies CardVoucher[];
 
   return {
-    id: customer.id,
-    publicToken: customer.publicToken,
-    name: customer.name,
-    phone: customer.phone,
-    locale: customer.locale === "fr" ? "fr" : "ar",
-    stage: customer.stage === "buyer" ? "buyer" : "visitor",
-    points: customer.points,
-    referralCode: customer.referralCode,
-    createdAt: customer.createdAt.toISOString(),
-    vouchers: voucherRows.map(toCardVoucher),
+    id: String(row.id),
+    publicToken: String(row.public_token),
+    name: String(row.name),
+    phone: String(row.phone),
+    locale: row.locale === "fr" ? "fr" : "ar",
+    stage: row.stage === "buyer" ? "buyer" : "visitor",
+    points: Number(row.points ?? 0),
+    referralCode: String(row.referral_code),
+    createdAt: new Date(row.created_at as string).toISOString(),
+    vouchers,
   };
 }
 

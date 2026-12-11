@@ -1,42 +1,29 @@
-# Performance audit
+# Performance — focused v1
 
-Measured on **2026-12-10** against a local production build (`pnpm build` + `next start`) with the demo catalog and seeded data. Lighthouse mobile preset through Playwright Chromium, headless.
+## Measured
 
-| Category | Score |
-| --- | --- |
-| Performance | **100** |
-| Accessibility | **100** |
-| Best practices | **100** |
-| SEO | **100** |
+Production build against the test database; Lighthouse 13 mobile, Slow 4G, Casablanca:
 
-| Metric | Result | Budget |
-| --- | --- | --- |
-| LCP | 0.9 s | ≤2.0 s |
-| CLS | 0 | ≤0.05 |
-| TBT | 60 ms | ≤200 ms |
-| Speed Index | 0.9 s | — |
-| Third-party requests | 0 | 0 |
+| Page | Performance | LCP | TBT | CLS |
+|---|---:|---:|---:|---:|
+| Claim `/ar/claim` | **98** | **1.4s** | **180ms** | 0 |
 
-Command:
+The claim form is a progressive-enhancement server form; it does not hydrate `useActionState`. Removing that client island cut TBT from ~500ms to 180ms. Public first-load JS is near the React/Next floor (~110KB gzip); CSS is ~10.6KB gzip; there are zero third-party requests.
 
-```bash
-CHROME_PATH=<chromium> npx lighthouse http://localhost:3002/ar \
-  --only-categories=performance,accessibility,best-practices,seo \
-  --chrome-flags="--headless=new --no-sandbox" --output=json
-```
+## Assets
 
-## How the budgets are met
+- Self-hosted IBM Plex Sans Arabic 400/600 (four woff2 files; both scripts).
+- Shop photos are same-origin WebP under `public/brand/`: storefront strip 27,896B (claim LCP), plaque 11,878B, storefront 52,020B, cutaway 16,334B, showroom 64,372B. Immutable cache headers; service worker precaches the plaque and strip.
+- No client-side image optimizer; the LCP image is a plain `<img>` with width/height and `fetchpriority="high"`.
 
-- Server Components for the storefront; small client islands only.
-- Public settings/catalog cached with `unstable_cache`; admin mutations invalidate with `updateTag`.
-- One self-hosted Alexandria variable font, preloaded, no external font requests.
-- SVG/CSS product placeholders; owner-uploaded images are compressed to 480/1280 WebP and served immutable.
-- No animation, chart, date, or icon-barrel libraries on public pages.
-- Scanner and QR decoding code are lazy-loaded admin-only.
-- Service worker caches static assets, offline page, and the customer card/QR after first visit.
-- Vercel functions in Paris (`cdg1`) with Neon HTTP reads; no N+1 queries.
-- CSP, HSTS, frame denial, and zero third-party scripts.
+## Latency
 
-## Re-run on the live shop
+- Neon is in `us-east-1`; Vercel functions are in `cdg1`. Each uncached query costs ~75–115ms. The card query is one round trip; Today is two.
+- Settings are cached with `unstable_cache`; public pages remain dynamic because of the setup lock and personalized card.
+- Next step: move Neon to an EU region (or move functions) and add a static shell/PPR for claim. Do not trade the setup lock or personalized card for caching.
 
-After the owner completes setup, run Lighthouse against `https://fakarni-gray.vercel.app/ar` and the product/card pages with a real phone and network throttling. The localhost number is a floor, not a promise about Algerian mobile networks. If LCP exceeds 2.0 s on the live shop, inspect font preload, image size, and Neon cold start first.
+## Targets
+
+- Claim LCP ≤1.5s, TBT ≤200ms, CLS 0, Lighthouse ≥95 (achieved).
+- Card LCP ≤2.0s cold; one query; no duplicate document fetch; no beacon writes.
+- Zero third-party requests; fonts ≤100KB critical; JS near the framework floor.

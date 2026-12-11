@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 
 import { verifyPin, isValidPinFormat } from "@/lib/auth/pin";
+import { safeAdminNext } from "@/lib/auth/next";
 import { clearAdminSession, createAdminSession } from "@/lib/auth/session";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { getWriteDb } from "@/lib/db/write";
@@ -41,14 +42,24 @@ export async function loginAction(
   });
   if (!rate.allowed) return { error: "rate_limited" };
 
+  const globalRate = await checkRateLimit({
+    action: "login-global",
+    identity: "shop",
+    limit: 30,
+    windowSeconds: 15 * 60,
+    blockSeconds: 15 * 60,
+  });
+  if (!globalRate.allowed) return { error: "rate_limited" };
+
   const pin = text(formData, "pin");
   if (!isValidPinFormat(pin)) return { error: "wrong_pin" };
 
   const valid = await verifyPin(pin, current.pinHash);
   if (!valid) return { error: "wrong_pin" };
 
-  await createAdminSession(current.pinVersion, current.sessionVersion);
-  redirect(`/${locale}/admin`);
+  const remember = formData.get("remember") === "on";
+  await createAdminSession(current.pinVersion, current.sessionVersion, remember);
+  redirect(safeAdminNext(text(formData, "next") || null, locale));
 }
 
 export async function logoutAction(formData: FormData): Promise<void> {
@@ -81,7 +92,7 @@ export async function changePinAction(
   const newPin = text(formData, "newPin");
   const confirmPin = text(formData, "confirmPin");
   if (!(await verifyPin(currentPin, current.pinHash))) return { error: "wrong_pin" };
-  if (!isValidPinFormat(newPin)) return { error: "pin_format" };
+  if (!/^\d{6}$/.test(newPin)) return { error: "pin_format" };
   if (newPin !== confirmPin) return { error: "pin_mismatch" };
 
   const { hashPin } = await import("@/lib/auth/pin");

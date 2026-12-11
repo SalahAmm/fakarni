@@ -331,6 +331,29 @@ export const referrals = pgTable(
   ],
 );
 
+export const outcomes = pgTable(
+  "outcomes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("outcomes_customer_idx").on(table.customerId, table.createdAt),
+    index("outcomes_kind_idx").on(table.kind, table.createdAt),
+    check(
+      "outcomes_kind",
+      sql`${table.kind} IN ('contacted','returned','bought','lost','gift_used')`,
+    ),
+  ],
+);
+
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
   {
@@ -352,8 +375,7 @@ export const pushSubscriptions = pgTable(
   (table) => [index("push_subscriptions_customer_idx").on(table.customerId)],
 );
 
-export const notifications = pgTable(
-  "notifications",
+export const notifications = pgTable(  "notifications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     customerId: uuid("customer_id")
@@ -547,6 +569,7 @@ export type Voucher = typeof vouchers.$inferSelect;
 export type Purchase = typeof purchases.$inferSelect;
 export type PointEntry = typeof pointsLedger.$inferSelect;
 export type Referral = typeof referrals.$inferSelect;
+export type Outcome = typeof outcomes.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type Outreach = typeof outreach.$inferSelect;

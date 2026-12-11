@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { LoginForm } from "@/components/admin/login-form";
+import { AppLoginForm } from "@/components/admin/app-login-form";
+import { safeAdminNext } from "@/lib/auth/next";
 import { getValidAdminSettings } from "@/lib/auth/guard";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { getDictionary } from "@/lib/i18n";
+import { getOwnerCopy } from "@/lib/i18n/owner";
 
 export const metadata: Metadata = {
-  title: "Connexion équipe",
+  title: "Espace équipe",
   robots: { index: false, follow: false },
 };
 
@@ -17,45 +19,50 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const dict = getDictionary(locale);
+  const copy = getOwnerCopy(locale);
   const settings = await getSettingsRow();
   if (!settings) redirect(`/${locale}/setup`);
 
+  const { next: nextParam } = await searchParams;
+  const requestHeaders = await headers();
+  const referer = requestHeaders.get("referer");
+  let refererPath: string | null = null;
+  if (referer) {
+    try {
+      refererPath = new URL(referer).pathname;
+    } catch {
+      refererPath = null;
+    }
+  }
+  const next = safeAdminNext(nextParam ?? refererPath, locale);
+
   const valid = await getValidAdminSettings();
-  if (valid) redirect(`/${locale}/admin`);
+  if (valid) redirect(next);
 
   return (
-    <div className="container-page flex min-h-dvh items-center justify-center py-12">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">
+    <div className="app-shell min-h-dvh bg-chalk px-4 py-8 text-foreground">
+      <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[480px] flex-col justify-center">
+        <p className="text-[11px] font-semibold leading-4 text-muted-foreground">
           {locale === "ar" ? settings.shopNameAr : settings.shopNameFr}
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-          {dict.admin.loginTitle}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{dict.admin.loginSubtitle}</p>
-        <div className="mt-6">
-          <LoginForm
-            locale={locale}
-            copy={{
-              pin: dict.admin.pin,
-              pinPlaceholder: dict.admin.pinPlaceholder,
-              login: dict.admin.login,
-              loggingIn: dict.admin.loggingIn,
-              errors: dict.errors,
-            }}
-          />
+        <h1 className="mt-1 text-[22px] font-semibold leading-[30px] text-foreground">{copy.login.title}</h1>
+        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{copy.login.subtitle}</p>
+        <div className="mt-5 rounded-[4px] border border-border bg-card p-4">
+          <AppLoginForm locale={locale} next={next} />
         </div>
-        <p className="mt-6 text-center text-sm">
-          <Link href={`/${locale}`} className="font-medium text-muted-foreground hover:text-foreground">
-            {dict.card.backHome}
-          </Link>
-        </p>
+        <Link
+          href={`/${locale}/claim`}
+          className="mt-5 text-center text-[13px] leading-5 font-semibold text-tape"
+        >
+          {copy.login.next}
+        </Link>
       </div>
     </div>
   );

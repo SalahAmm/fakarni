@@ -1,15 +1,14 @@
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 
-import { StoreFooter } from "@/components/store/store-footer";
-import { StoreHeader } from "@/components/store/store-header";
+import { AppTopBar } from "@/components/app/app-top-bar";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { getDictionary } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-export default async function StoreLayout({
+export default async function AppLayout({
   children,
   params,
 }: {
@@ -19,18 +18,17 @@ export default async function StoreLayout({
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const settings = await getPublicSettings();
-  if (!settings) {
-    redirect(`/${locale}/setup`);
-  }
+  if (!settings) redirect(`/${locale}/setup`);
   const dict = getDictionary(locale);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <StoreHeader settings={settings} locale={locale} dict={dict} />
-      <main id="main" className="flex-1">
-        {children}
-      </main>
-      <StoreFooter settings={settings} locale={locale} dict={dict} />
+    <div className="app-shell flex min-h-dvh flex-col bg-background">
+      <AppTopBar
+        settings={settings}
+        locale={locale}
+        labels={{ arabic: dict.common.arabic, french: dict.common.french }}
+      />
+      <main className="mx-auto w-full max-w-[480px] flex-1 px-4 py-5">{children}</main>
     </div>
   );
 }
