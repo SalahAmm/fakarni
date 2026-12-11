@@ -7,6 +7,7 @@ import {
   jsonb,
   pgTable,
   text,
+  time,
   timestamp,
   uniqueIndex,
   uuid,
@@ -64,6 +65,18 @@ export const settings = pgTable(
       .default(14),
     quietStart: integer("quiet_start").notNull().default(21),
     quietEnd: integer("quiet_end").notNull().default(9),
+    // «الوعد» (the Promise): a customer-chosen return slot for the active gift.
+    // Additive columns with defaults so existing shops keep working untouched.
+    promiseEnabled: boolean("promise_enabled").notNull().default(true),
+    openTime: time("open_time", { precision: 0 }).notNull().default("09:00"),
+    closeTime: time("close_time", { precision: 0 }).notNull().default("19:00"),
+    promiseSlotHour: integer("promise_slot_hour").notNull().default(17),
+    promiseReminderMinutes: integer("promise_reminder_minutes")
+      .notNull()
+      .default(60),
+    // Operator emergency guard: false hard-disables promises and reminders
+    // regardless of `promiseEnabled`. Defaults to on, like the feature itself.
+    promiseKillSwitch: boolean("promise_kill_switch").notNull().default(true),
     templates: jsonb("templates").$type<SettingsTemplates>().notNull(),
     pinHash: text("pin_hash").notNull(),
     pinVersion: integer("pin_version").notNull().default(1),
@@ -80,6 +93,14 @@ export const settings = pgTable(
     check(
       "settings_quiet_hours",
       sql`${table.quietStart} >= 0 AND ${table.quietStart} <= 23 AND ${table.quietEnd} >= 0 AND ${table.quietEnd} <= 23`,
+    ),
+    check(
+      "settings_promise_slot_hour",
+      sql`${table.promiseSlotHour} >= 0 AND ${table.promiseSlotHour} <= 23`,
+    ),
+    check(
+      "settings_promise_reminder",
+      sql`${table.promiseReminderMinutes} >= 5 AND ${table.promiseReminderMinutes} <= 1440`,
     ),
   ],
 );
@@ -249,6 +270,61 @@ export const vouchers = pgTable(
       sql`${table.kind} IN ('visitor','birthday','manual')`,
     ),
     check("vouchers_expiry", sql`${table.expiresAt} > ${table.issuedAt}`),
+  ],
+);
+
+/**
+ * «الوعد» — the Promise.
+ *
+ * One active (scheduled) promise per voucher: the unique partial index below
+ * only covers `status = 'scheduled'`, so cancelled / no-show / expired
+ * promises never block a new booking on the same gift.
+ *
+ * `slot_at` is the appointment the customer chose (17:00 Algiers by default).
+ * It is NULL for the flexible option ("I will come, no fixed time").
+ * `hold_until` is the instant up to which the shop holds the gift:
+ * shop close time or voucher expiry, whichever comes first.
+ */
+export const promises = pgTable(
+  "promises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    voucherId: uuid("voucher_id")
+      .notNull()
+      .references(() => vouchers.id, { onDelete: "cascade" }),
+    slotAt: timestamp("slot_at", { withTimezone: true }),
+    holdUntil: timestamp("hold_until", { withTimezone: true }).notNull(),
+    status: text("status").notNull().default("scheduled"),
+    source: text("source").notNull().default("card"),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    outcomeAt: timestamp("outcome_at", { withTimezone: true }),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("promises_active_voucher_unique")
+      .on(table.voucherId)
+      .where(sql`${table.status} = 'scheduled'`),
+    index("promises_customer_idx").on(table.customerId, table.createdAt),
+    index("promises_slot_idx").on(table.slotAt),
+    index("promises_status_slot_idx").on(table.status, table.slotAt),
+    index("promises_reminder_idx").on(table.status, table.notifiedAt),
+    index("promises_outcome_idx").on(table.outcomeAt),
+    check(
+      "promises_status",
+      sql`${table.status} IN ('scheduled','arrived','no_show','cancelled','expired')`,
+    ),
+    check("promises_source", sql`${table.source} IN ('card','staff')`),
+    check("promises_hold", sql`${table.holdUntil} > ${table.createdAt}`),
+    check(
+      "promises_slot",
+      sql`${table.slotAt} IS NULL OR ${table.slotAt} <= ${table.holdUntil}`,
+    ),
   ],
 );
 
@@ -566,6 +642,7 @@ export type ProductVariant = typeof productVariants.$inferSelect;
 export type ProductImage = typeof productImages.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Voucher = typeof vouchers.$inferSelect;
+export type PromiseRow = typeof promises.$inferSelect;
 export type Purchase = typeof purchases.$inferSelect;
 export type PointEntry = typeof pointsLedger.$inferSelect;
 export type Referral = typeof referrals.$inferSelect;

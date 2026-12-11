@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Printer } from "lucide-react";
+import { Download, Printer, Users } from "lucide-react";
 
 import { AppPinForm } from "@/components/admin/app-pin-form";
 import { AppSettingsForm } from "@/components/admin/app-settings-form";
@@ -23,14 +23,52 @@ export default async function SettingsPage({
   const settings = await getSettingsRow();
   if (!settings) return null;
 
+  const t =
+    locale === "ar"
+      ? {
+          title: "الإعدادات",
+          visitors: "الزوار",
+          dataTitle: "بيانات الزوار",
+          dataBody:
+            "صدّر نسخة CSV من قائمة الزوار. الحذف يتم من شاشة الزائر — افتح الزائر ثم «حذف الزائر».",
+          export: "تحميل CSV",
+          openVisitors: "افتح الزوار",
+          securityHint: "الرمز يتقفل تلقائياً في الخلفية. ما كانش استرجاع من التطبيق.",
+        }
+      : {
+          title: "Réglages",
+          visitors: "Visiteurs",
+          dataTitle: "Données visiteurs",
+          dataBody:
+            "Exportez une copie CSV. La suppression se fait depuis la fiche visiteur — ouvrez le visiteur puis « Supprimer le visiteur ».",
+          export: "Télécharger le CSV",
+          openVisitors: "Ouvrir les visiteurs",
+          securityHint: "Verrouillage automatique en arrière-plan. Aucune récupération dans l’app.",
+        };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-1">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{copy.settings.title}</h1>
-        <Link href={`/${locale}/admin/poster`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground active:bg-secondary">
-          <Printer className="size-3.5" aria-hidden="true" />
-          {copy.settings.poster}
-        </Link>
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-semibold leading-8 text-foreground">{t.title}</h1>
+          <p className="text-[12px] leading-5 text-muted-foreground">{copy.settings.shopSection}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Link
+            href={`/${locale}/admin/visitors`}
+            aria-label={t.visitors}
+            className="inline-flex size-11 items-center justify-center border border-foreground/20 bg-card text-foreground/70 active:bg-muted"
+          >
+            <Users className="size-5" aria-hidden="true" strokeWidth={1.7} />
+          </Link>
+          <Link
+            href={`/${locale}/admin/poster`}
+            className="inline-flex h-11 items-center gap-1.5 border border-foreground/20 bg-card px-2.5 text-[12px] font-semibold text-foreground active:bg-muted"
+          >
+            <Printer className="size-4" aria-hidden="true" strokeWidth={1.7} />
+            {copy.settings.poster}
+          </Link>
+        </div>
       </div>
 
       <AppSettingsForm
@@ -52,27 +90,45 @@ export default async function SettingsPage({
           giftNameAr: settings.giftNameAr,
           giftNameFr: settings.giftNameFr,
           voucherHours: String(settings.voucherHours),
+          promiseEnabled: settings.promiseEnabled,
+          openTime: settings.openTime.slice(0, 5),
+          closeTime: settings.closeTime.slice(0, 5),
+          promiseSlotHour: String(settings.promiseSlotHour),
+          promiseReminderMinutes: String(settings.promiseReminderMinutes),
         }}
       />
 
       <AppPinForm locale={locale} />
 
-      <section className="rounded-[4px] border border-border bg-card p-4">
-        <h2 className="text-sm font-semibold text-foreground">
-          {locale === "ar" ? "بيانات الزوار" : "Données visiteurs"}
+      <section
+        id="data"
+        aria-labelledby="settings-data-title"
+        className="scroll-mt-4 rounded-[4px] border border-border bg-card p-4"
+      >
+        <h2 id="settings-data-title" className="text-[14px] font-semibold text-foreground">
+          {t.dataTitle}
         </h2>
-        <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-          {locale === "ar"
-            ? "صدّر نسخة CSV من قائمة الزوار. الحذف يتم من شاشة الزائر."
-            : "Exportez une copie CSV. La suppression se fait depuis la fiche visiteur."}
+        <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{t.dataBody}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {/* API route returns a CSV attachment; a plain anchor is the correct control. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a
+            href="/api/export/contacts"
+            className="inline-flex h-12 items-center gap-1.5 border border-tape bg-tape/5 px-3 text-[13px] font-semibold text-tape active:bg-tape/10"
+          >
+            <Download className="size-4" aria-hidden="true" strokeWidth={1.8} />
+            {t.export}
+          </a>
+          <Link
+            href={`/${locale}/admin/visitors`}
+            className="inline-flex h-12 items-center border border-foreground/20 px-3 text-[13px] font-semibold text-foreground active:bg-muted"
+          >
+            {t.openVisitors}
+          </Link>
+        </div>
+        <p className="mt-2 text-[11px] leading-5 text-muted-foreground/80">
+          {t.securityHint}
         </p>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a
-          href="/api/export/contacts"
-          className="mt-3 inline-flex h-11 items-center rounded-none border border-tape px-3 text-[13px] font-semibold text-tape active:bg-tape/5"
-        >
-          {locale === "ar" ? "تحميل CSV" : "Télécharger le CSV"}
-        </a>
       </section>
     </div>
   );

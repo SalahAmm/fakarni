@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Product
 
-Fakarni is a single-tenant, Arabic-first PWA for MyLifeMattress (Chéraga, Alger). It does **one loop, two features**: a 48-hour walk-in VIP pass (QR + name/phone + real gift + card) and Owner Today (follow-up queue, one-tap WhatsApp, scanner/phone lookup, one-tap outcomes). Everything else was deliberately cut.
+Fakarni is a single-tenant, Arabic-first PWA for MyLifeMattress (Chéraga, Alger). It does **one loop**: a 48-hour walk-in VIP pass, the customer’s «الوعد» promise, and Owner Today (promises + follow-up + scan + outcomes). Everything else is deliberately cut.
 
 Customer surface is **MyLife VIP**; **Fakarni** is the platform name.
 
@@ -39,8 +39,9 @@ pnpm db:migrate
 - Times are UTC timestamps displayed in `Africa/Algiers`. Phones are normalized E.164; display local `05…`.
 - Arabic copy is in `lib/i18n/ar.ts` and `lib/i18n/fr.ts`; focused new-screen copy is in `lib/i18n/owner.ts`. Keep both shapes identical.
 - The focused UI uses native HTML controls and paper primitives; do not reintroduce the removed coss UI kit.
-- Respect the setup lock, single-owner PIN model, 6-digit new PIN, and no-OTP/no-reset trade-off. Never add a PIN reset backdoor.
+- Respect the setup lock, single-owner PIN model, 6-digit new PIN, auto-lock (5 min background / 15 min idle), and no-OTP/no-reset trade-off. Never add a PIN reset backdoor.
 - Customer data must be exportable (CSV in Settings) and deletable (scan customer sheet). Production data must never be reset by an agent.
+- Offline: pass and owner last snapshot are cached; do not cache secrets. Offline outcomes are read-only until the outbox lands.
 - No native Wallet, no background geofence, no WhatsApp API, no automated campaigns. Copy must not imply them.
 
 ## Performance budgets

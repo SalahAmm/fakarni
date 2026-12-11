@@ -4,7 +4,9 @@ import { QrCode } from "lucide-react";
 
 import { AppCardActions } from "@/components/app/app-card-actions";
 import { PassTape } from "@/components/app/pass-tape";
+import { PromisePanel } from "@/components/app/promise-panel";
 import { InstallGuide } from "@/components/store/install-guide";
+import { getPromiseOptions } from "@/lib/actions/promises";
 import { getCustomerByToken } from "@/lib/db/queries/customers";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
@@ -21,10 +23,13 @@ export const metadata: Metadata = {
 
 export default async function CardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; token: string }>;
+  searchParams: Promise<{ promise?: string }>;
 }) {
   const { locale: rawLocale, token } = await params;
+  const { promise: promiseResult } = await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const copy = getOwnerCopy(locale);
   const settings = await getPublicSettings();
@@ -38,6 +43,7 @@ export default async function CardPage({
   const qr = await qrSvg(link, 240, "#232840", "#ffffff");
   const localPhone = formatAlgerianPhoneLocal(customer.phone);
   const expiredOrUsed = lastVoucher && lastVoucher.state !== "active";
+  const promiseState = await getPromiseOptions(customer.publicToken);
 
   return (
     <div className="space-y-4">
@@ -125,6 +131,13 @@ export default async function CardPage({
           </div>
         </div>
       </section>
+
+      <PromisePanel
+        locale={locale}
+        token={customer.publicToken}
+        state={promiseState}
+        result={promiseResult}
+      />
 
       <InstallGuide
         locale={locale}

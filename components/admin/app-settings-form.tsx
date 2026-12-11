@@ -31,6 +31,11 @@ export function AppSettingsForm({
     giftNameAr: string;
     giftNameFr: string;
     voucherHours: string;
+    promiseEnabled: boolean;
+    openTime: string;
+    closeTime: string;
+    promiseSlotHour: string;
+    promiseReminderMinutes: string;
   };
 }) {
   const copy = getOwnerCopy(locale);
@@ -119,6 +124,33 @@ export function AppSettingsForm({
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.hours}</span>
             <input name="voucherHours" type="number" min={1} max={168} defaultValue={values.voucherHours} className={inputClass} />
+          </label>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-[4px] border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold text-foreground">{copy.settings.promiseSection}</h2>
+        <label className="flex items-center gap-3 text-[13px] font-semibold text-foreground">
+          <input type="checkbox" name="promiseEnabled" defaultChecked={values.promiseEnabled} className="size-4 rounded-none accent-tape" />
+          {copy.settings.promiseEnabled}
+        </label>
+        <p className="text-[11px] leading-5 text-muted-foreground">{copy.settings.promiseHint}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.openTime}</span>
+            <input name="openTime" type="time" defaultValue={values.openTime} required className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.closeTime}</span>
+            <input name="closeTime" type="time" defaultValue={values.closeTime} required className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.promiseSlotHour}</span>
+            <input name="promiseSlotHour" type="number" min={0} max={23} defaultValue={values.promiseSlotHour} className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.promiseReminderMinutes}</span>
+            <input name="promiseReminderMinutes" type="number" min={5} max={1440} defaultValue={values.promiseReminderMinutes} className={inputClass} />
           </label>
         </div>
       </section>

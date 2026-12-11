@@ -7,18 +7,34 @@ A deliberately small PWA for **MyLifeMattress** (Chéraga, Alger): one loop, two
 
 ## The one loop
 
-> Capture every showroom visitor with a 48-hour VIP pass, then make sure the owner follows up before they buy elsewhere.
+> Capture every showroom visitor with a 48-hour VIP pass, ask when they will come back, then make sure the owner is waiting.
 
 1. **Walk-in VIP Pass** — one QR at the counter/entrance, name + phone + consent, a real 48-hour gift, a digital card with QR and countdown.
-2. **Owner Today + Follow-up** — a single Today ledger: visitors not returned, one-tap WhatsApp, scanner/phone lookup, one-tap outcomes (`gift used`, `returned`, `bought`, `lost`), and one honest number: **48-hour return rate over the last 30 completed claims**.
+2. **«الوعد» The Promise** — after the claim, one question: “نستناك إمتى؟” with three options. One tap; the card confirms the hold; the owner sees the promise in Today; one push 60 minutes before (or the owner’s WhatsApp when push is unavailable); arrived/no-show in one tap.
+3. **Owner Today** — promises and visitors needing follow-up, one-tap WhatsApp, scanner/phone lookup, outcomes (`gift used`, `returned`, `bought`, `lost`), and the 48-hour return rate.
 
 No points. No referrals. No catalog. No broadcasts. No birthday/care automations. No native Wallet. No geofenced push. No competitor interception. The video’s impossible promises are documented in [docs/design/PRODUCT-INTENT.md](docs/design/PRODUCT-INTENT.md).
 
 ## Screens
 
-- Customer: claim (`/{locale}/claim`) → pass (`/{locale}/card/{token}`) → recovery/privacy/offline.
-- Owner: login → Today (`/admin`) → Scan (`/admin/scan`) → new visitor (`/admin/new`) → settings (`/admin/settings`) → one A4 poster (`/admin/poster`).
+- Customer: claim (`/{locale}/claim`) → pass (`/{locale}/card/{token}`) → promise question/confirmation → recovery/privacy/offline.
+- Owner: login → Today (`/admin`) → Promises (`/admin/promises`) → Scan (`/admin/scan`) → Visitors (`/admin/visitors`) → Settings (`/admin/settings`) → A4/A5 poster (`/admin/poster`).
 - Removed: catalog, product pages, points, referrals, broadcasts, campaigns, dashboard charts, customer CRM, exports UI, poster studio, image uploads.
+
+## Security
+
+- PIN required on cold launch; auto-lock after 5 minutes in the background / 15 minutes idle.
+- 6-digit keypad (existing 4-digit PINs remain valid until changed); no PIN reset.
+- “Remember this device” is off by default; 7 days if enabled; otherwise 12 hours.
+- Re-auth is required for CSV export, delete visitor, and PIN change.
+- The owner app caches the last Today/Promises/Visitors snapshot for offline viewing; lock/logout clears it. Offline actions are currently read-only; the outcome queue is the next step.
+
+## Offline and performance
+
+- The customer pass, QR, promise confirmation and offline guide work offline.
+- The owner shell and last snapshot are cached for 24 hours; offline banner shows the state.
+- Static assets, fonts and brand images are cache-first/immutable; claim/pass use stale-while-revalidate.
+- Repeat-visit LCP target ≤0.8s; initial claim LCP ≤1.5s.
 
 ## Stack
 

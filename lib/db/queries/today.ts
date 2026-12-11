@@ -19,6 +19,7 @@ export type TodayRow = {
   expiresAt: string | null;
   usedAt: string | null;
   urgent: boolean;
+  expired: boolean;
   lastOutcome: string | null;
   lastOutcomeAt: string | null;
 };
@@ -139,6 +140,7 @@ export async function getTodayData(): Promise<TodayData> {
       v.expires_at,
       v.used_at,
       (v.used_at IS NULL AND v.expires_at <= now() + interval '24 hours') AS urgent,
+      (v.used_at IS NULL AND v.expires_at <= now()) AS expired,
       (
         SELECT o.kind FROM outcomes o
         WHERE o.customer_id = c.id
@@ -183,6 +185,7 @@ export async function getTodayData(): Promise<TodayData> {
     expiresAt: row.expires_at ? new Date(row.expires_at as string).toISOString() : null,
     usedAt: row.used_at ? new Date(row.used_at as string).toISOString() : null,
     urgent: Boolean(row.urgent),
+    expired: Boolean(row.expired),
     lastOutcome: row.last_outcome ? String(row.last_outcome) : null,
     lastOutcomeAt: row.last_outcome_at
       ? new Date(row.last_outcome_at as string).toISOString()

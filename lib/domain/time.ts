@@ -115,7 +115,11 @@ export function formatDate(
 export function formatTime(
   value: Date | string | number,
   locale: Locale,
-  options: Intl.DateTimeFormatOptions = { timeStyle: "short" },
+  options: Intl.DateTimeFormatOptions = {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  },
 ): string {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ-u-nu-latn" : "fr-DZ", {
     timeZone: ALGIERS_TZ,

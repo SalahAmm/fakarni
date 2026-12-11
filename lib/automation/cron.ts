@@ -5,10 +5,19 @@ import { sql } from "drizzle-orm";
 import { createNotification, dispatchNotification, dispatchPendingNotifications } from "@/lib/notifications/deliver";
 import { getWriteDb } from "@/lib/db/write";
 import { getSettingsRow } from "@/lib/db/queries/public";
+import { getDuePromiseReminders } from "@/lib/db/queries/promises";
 import { getTemplate, renderTemplate } from "@/lib/domain/templates";
+import {
+  isPromiseFeatureEnabled,
+  isPromiseReminderDue,
+  promiseReminderSubjectKey,
+  PROMISE_EXPIRY_GRACE_MINUTES,
+  PROMISE_REMINDER_WINDOW_MINUTES,
+} from "@/lib/domain/promises";
 import { cardUrl } from "@/lib/domain/urls";
 import type { Locale } from "@/lib/domain/locales";
-import { isQuietHour } from "@/lib/domain/time";
+import { formatTime, isQuietHour } from "@/lib/domain/time";
+import { getOwnerCopy } from "@/lib/i18n/owner";
 
 type CronStats = Record<string, number>;
 
@@ -108,6 +117,98 @@ export async function runAutomation(): Promise<{
           stats.expiries = (stats.expiries ?? 0) + 1;
         } else {
           stats.queued = (stats.queued ?? 0) + 1;
+        }
+      }
+    }
+
+    // ── «الوعد» (the Promise) ───────────────────────────────────────────────
+    // 1. Housekeeping: a promise whose hold lapsed is expired, with a grace
+    //    window so the owner can still record the outcome after closing time.
+    const expiredPromises = await db.execute(sql`
+      UPDATE promises
+      SET status = 'expired'
+      WHERE status = 'scheduled'
+        AND hold_until <= now() - make_interval(mins => ${PROMISE_EXPIRY_GRACE_MINUTES}::int)
+      RETURNING id
+    `);
+    stats.promises_expired = expiredPromises.rows.length;
+
+    // 2. One reminder push per promise, 55–65 minutes before the slot.
+    //    Idempotent by subject_key + notified_at; quiet hours are respected;
+    //    a customer without a push subscription is skipped (never queued as
+    //    a WhatsApp fallback).
+    if (isPromiseFeatureEnabled(settings)) {
+      const now = new Date();
+      const reminderMinutes = settings.promiseReminderMinutes;
+      const candidates = await getDuePromiseReminders({
+        from: new Date(
+          now.getTime() +
+            (reminderMinutes - PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
+        ),
+        to: new Date(
+          now.getTime() +
+            (reminderMinutes + PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
+        ),
+      });
+
+      if (candidates.length > 0) {
+        const arCopy = getOwnerCopy("ar").promise;
+        const frCopy = getOwnerCopy("fr").promise;
+        for (const candidate of candidates) {
+          if (quiet) {
+            stats.promise_reminders_quiet =
+              (stats.promise_reminders_quiet ?? 0) + 1;
+            continue;
+          }
+          if (!candidate.hasPushSubscription) {
+            stats.promise_reminders_no_push =
+              (stats.promise_reminders_no_push ?? 0) + 1;
+            continue;
+          }
+
+          const slotAt = new Date(candidate.slotAt);
+          if (!isPromiseReminderDue(slotAt, now, reminderMinutes)) continue;
+
+          const locale: Locale = candidate.locale;
+          const timeAr = formatTime(slotAt, "ar", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+          const timeFr = formatTime(slotAt, "fr", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+          const notificationId = await createNotification({
+            customerId: candidate.customerId,
+            kind: "promise",
+            subjectKey: promiseReminderSubjectKey(candidate.id),
+            titleAr: arCopy.reminderTitle,
+            titleFr: frCopy.reminderTitle,
+            bodyAr: renderTemplate(arCopy.reminderBody, {
+              name: candidate.name,
+              shop: settings.shopNameAr,
+              time: timeAr,
+            }),
+            bodyFr: renderTemplate(frCopy.reminderBody, {
+              name: candidate.name,
+              shop: settings.shopNameFr,
+              time: timeFr,
+            }),
+            url: cardUrl(locale, candidate.publicToken),
+          });
+
+          if (notificationId) {
+            await dispatchNotification(notificationId);
+            stats.promise_reminders = (stats.promise_reminders ?? 0) + 1;
+          }
+          // One reminder per promise: never retried, never duplicated.
+          await db.execute(sql`
+            UPDATE promises
+            SET notified_at = now()
+            WHERE id = ${candidate.id} AND notified_at IS NULL
+          `);
         }
       }
     }

@@ -154,6 +154,6 @@ export async function setupAction(
   }
 
   updateTag("settings");
-  await createAdminSession(1, 1, true);
+  await createAdminSession(1, 1, false);
   redirect(`/${locale}/admin?welcome=1`);
 }

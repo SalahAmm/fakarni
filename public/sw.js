@@ -1,7 +1,10 @@
-/* Fakarni service worker: offline card + Web Push. */
-const VERSION = "fakarni-v3";
+/* Fakarni service worker: offline pass, owner snapshot cache and Web Push. */
+const VERSION = "fakarni-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const CARD_CACHE = `${VERSION}-cards`;
+const ADMIN_CACHE = `${VERSION}-admin`;
+const ADMIN_TTL_MS = 24 * 60 * 60 * 1000;
+const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -14,7 +17,7 @@ self.addEventListener("install", (event) => {
           "/icons/apple-touch-icon.png",
           "/brand/plaque.webp",
           "/brand/storefront-strip.webp",
-          "/offline.html",
+          OFFLINE_URL,
         ]),
       )
       .catch(() => undefined)
@@ -41,16 +44,35 @@ function isCardPath(pathname) {
   return /\/(ar|fr)\/card\/[A-Z0-9]{16}$/i.test(pathname);
 }
 
+function isAdminPath(pathname) {
+  return /\/(ar|fr)\/admin(\/|$)/.test(pathname);
+}
+
+function isClaimPath(pathname) {
+  return /\/(ar|fr)\/(claim|privacy)(\/|$)/.test(pathname);
+}
+
 function isStaticAsset(pathname) {
   return (
     pathname.startsWith("/_next/static/") ||
     pathname.startsWith("/icons/") ||
-    pathname.startsWith("/api/images/") ||
+    pathname.startsWith("/brand/") ||
     /\.(?:css|js|woff2?|png|jpg|jpeg|webp|svg|ico)$/.test(pathname)
   );
 }
 
-async function networkFirst(request, cacheName, fallbackPath) {
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.ok) {
+    const cache = await caches.open(STATIC_CACHE);
+    cache.put(request, response.clone()).catch(() => undefined);
+  }
+  return response;
+}
+
+async function networkFirst(request, cacheName, fallbackPath = OFFLINE_URL) {
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
@@ -61,15 +83,54 @@ async function networkFirst(request, cacheName, fallbackPath) {
   } catch {
     const cached = await cache.match(request);
     if (cached) return cached;
-    if (fallbackPath) {
-      for (const name of [cacheName, STATIC_CACHE]) {
-        const fallbackCache = await caches.open(name);
-        const fallback = await fallbackCache.match(fallbackPath);
-        if (fallback) return fallback;
-      }
-    }
+    const fallbackCache = await caches.open(STATIC_CACHE);
+    const fallback = await fallbackCache.match(fallbackPath);
+    if (fallback) return fallback;
     throw new Error("offline");
   }
+}
+
+async function networkFirstAdmin(request) {
+  const cache = await caches.open(ADMIN_CACHE);
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) {
+      const body = await response.clone().blob();
+      const headers = new Headers(response.headers);
+      headers.set("x-fakarni-cached-at", String(Date.now()));
+      cache
+        .put(request, new Response(body, { status: response.status, headers }))
+        .catch(() => undefined);
+    }
+    return response;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) {
+      const cachedAt = Number(cached.headers.get("x-fakarni-cached-at") ?? 0);
+      if (Date.now() - cachedAt <= ADMIN_TTL_MS) return cached;
+    }
+    const fallbackCache = await caches.open(STATIC_CACHE);
+    const fallback = await fallbackCache.match(OFFLINE_URL);
+    if (fallback) return fallback;
+    throw new Error("offline");
+  }
+}
+
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cached = await cache.match(request);
+  const network = fetch(request)
+    .then((response) => {
+      if (response && response.ok) cache.put(request, response.clone()).catch(() => undefined);
+      return response;
+    })
+    .catch(() => null);
+  if (cached) return cached;
+  const response = await network;
+  if (response) return response;
+  const fallback = await cache.match(OFFLINE_URL);
+  if (fallback) return fallback;
+  throw new Error("offline");
 }
 
 self.addEventListener("fetch", (event) => {
@@ -81,61 +142,50 @@ self.addEventListener("fetch", (event) => {
 
   if (
     pathname.startsWith("/api/") ||
-    pathname.startsWith("/ar/admin") ||
-    pathname.startsWith("/fr/admin") ||
     pathname.startsWith("/ar/setup") ||
     pathname.startsWith("/fr/setup")
   ) {
     return;
   }
 
-  if (request.mode === "navigate") {
-    const locale = pathname.startsWith("/fr") ? "fr" : "ar";
-    if (pathname === `/${locale}/offline`) {
-      event.respondWith(
-        caches.match(request).then((cached) => cached || fetch(request)),
-      );
-      return;
-    }
-    if (isCardPath(pathname)) {
-      event.respondWith(
-        networkFirst(request, CARD_CACHE, "/offline.html"),
-      );
-      return;
-    }
-    event.respondWith(networkFirst(request, STATIC_CACHE, "/offline.html"));
+  if (isStaticAsset(pathname)) {
+    event.respondWith(cacheFirst(request));
     return;
   }
 
-  if (isStaticAsset(pathname)) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            if (response && response.ok) {
-              const copy = response.clone();
-              caches
-                .open(STATIC_CACHE)
-                .then((cache) => cache.put(request, copy))
-                .catch(() => undefined);
-            }
-            return response;
-          }),
-      ),
-    );
+  if (request.mode === "navigate") {
+    if (pathname === OFFLINE_URL || pathname === "/ar/offline" || pathname === "/fr/offline") {
+      event.respondWith(cacheFirst(request));
+      return;
+    }
+    if (isAdminPath(pathname)) {
+      event.respondWith(networkFirstAdmin(request));
+      return;
+    }
+    if (isCardPath(pathname)) {
+      event.respondWith(networkFirst(request, CARD_CACHE));
+      return;
+    }
+    if (isClaimPath(pathname)) {
+      event.respondWith(staleWhileRevalidate(request));
+      return;
+    }
+    event.respondWith(networkFirst(request, STATIC_CACHE));
   }
 });
 
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
+  if (event.data === "CLEAR_ADMIN") {
+    event.waitUntil(caches.delete(ADMIN_CACHE));
+  }
 });
 
 self.addEventListener("push", (event) => {
   let payload = {
     title: "MyLife VIP",
     body: "عندك جديد في بطاقتك.",
-    url: "/ar",
+    url: "/ar/claim",
     tag: "fakarni",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-72.png",
@@ -163,7 +213,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = event.notification.data?.url || "/ar";
+  const target = event.notification.data?.url || "/ar/claim";
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })

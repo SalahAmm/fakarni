@@ -12,7 +12,7 @@ const ISSUER = "fakarni";
 const ADMIN_AUDIENCE = "fakarni-admin";
 const CUSTOMER_AUDIENCE = "fakarni-customer";
 const ADMIN_SHORT_MAX_AGE = 60 * 60 * 12;
-const ADMIN_REMEMBER_MAX_AGE = 60 * 60 * 24 * 30;
+const ADMIN_REMEMBER_MAX_AGE = 60 * 60 * 24 * 7;
 const CUSTOMER_MAX_AGE = 60 * 60 * 24 * 180;
 
 function secretKey(): Uint8Array {
@@ -32,7 +32,7 @@ export type CustomerSession = {
 export async function createAdminSession(
   pinVersion: number,
   sessionVersion: number,
-  remember = true,
+  remember = false,
 ): Promise<void> {
   const maxAge = remember ? ADMIN_REMEMBER_MAX_AGE : ADMIN_SHORT_MAX_AGE;
   const token = await new SignJWT({

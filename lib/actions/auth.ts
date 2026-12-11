@@ -69,6 +69,22 @@ export async function logoutAction(formData: FormData): Promise<void> {
   redirect(`/${locale}/admin/login`);
 }
 
+export async function lockAdminAction(): Promise<void> {
+  const requestHeaders = await headers();
+  const referer = requestHeaders.get("referer");
+  let locale: Locale = defaultLocale;
+  if (referer) {
+    try {
+      const segment = new URL(referer).pathname.split("/")[1] ?? "";
+      if (isLocale(segment)) locale = segment;
+    } catch {
+      // keep default
+    }
+  }
+  await clearAdminSession();
+  redirect(`/${locale}/admin/login?locked=1`);
+}
+
 export async function changePinAction(
   _previousState: { error?: string; success?: boolean },
   formData: FormData,

@@ -47,7 +47,7 @@ export function AppLoginForm({
         />
       </div>
       <label className="flex items-center gap-3 border border-border bg-card px-3 py-3 text-[13px] leading-5 text-foreground/85">
-        <input type="checkbox" name="remember" defaultChecked className="size-4 rounded-none accent-tape" />
+        <input type="checkbox" name="remember" className="size-4 rounded-none accent-tape" />
         {copy.login.remember}
       </label>
       <button
@@ -58,6 +58,7 @@ export function AppLoginForm({
         {pending ? copy.login.loggingIn : copy.login.login}
       </button>
       <p className="text-center text-[12px] leading-5 text-muted-foreground">{copy.login.lost}</p>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground/80">{copy.login.lockHint}</p>
     </form>
   );
 }

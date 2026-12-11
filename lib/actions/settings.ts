@@ -33,6 +33,11 @@ const schema = z.object({
   giftNameAr: z.string().trim().min(2).max(80),
   giftNameFr: z.string().trim().min(2).max(80),
   voucherHours: z.coerce.number().int().min(1).max(168),
+  promiseEnabled: z.boolean(),
+  openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  promiseSlotHour: z.coerce.number().int().min(0).max(23),
+  promiseReminderMinutes: z.coerce.number().int().min(5).max(1440),
 });
 
 function text(formData: FormData, key: string): string {
@@ -66,6 +71,11 @@ export async function saveSettingsAction(
     giftNameAr: text(formData, "giftNameAr"),
     giftNameFr: text(formData, "giftNameFr"),
     voucherHours: text(formData, "voucherHours"),
+    promiseEnabled: formData.get("promiseEnabled") === "on",
+    openTime: text(formData, "openTime") || "09:00",
+    closeTime: text(formData, "closeTime") || "19:00",
+    promiseSlotHour: text(formData, "promiseSlotHour") || "17",
+    promiseReminderMinutes: text(formData, "promiseReminderMinutes") || "60",
   });
   if (!parsed.success) return { error: "invalid_setup" };
 
@@ -93,6 +103,11 @@ export async function saveSettingsAction(
       giftNameAr: data.giftNameAr,
       giftNameFr: data.giftNameFr,
       voucherHours: data.voucherHours,
+      promiseEnabled: data.promiseEnabled,
+      openTime: data.openTime,
+      closeTime: data.closeTime,
+      promiseSlotHour: data.promiseSlotHour,
+      promiseReminderMinutes: data.promiseReminderMinutes,
       updatedAt: new Date(),
     })
     .where(eq(settings.id, 1));
