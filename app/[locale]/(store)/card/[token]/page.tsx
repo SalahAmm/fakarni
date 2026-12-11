@@ -6,6 +6,7 @@ import { AppCardActions } from "@/components/app/app-card-actions";
 import { PassTape } from "@/components/app/pass-tape";
 import { PromisePanel } from "@/components/app/promise-panel";
 import { InstallCard } from "@/components/pwa/install-card";
+import { InstallStep } from "@/components/pwa/install-step";
 import { getPromiseOptions } from "@/lib/actions/promises";
 import { getCustomerByToken } from "@/lib/db/queries/customers";
 import { getPublicSettings } from "@/lib/db/queries/public";
@@ -26,10 +27,10 @@ export default async function CardPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; token: string }>;
-  searchParams: Promise<{ promise?: string }>;
+  searchParams: Promise<{ promise?: string; install?: string }>;
 }) {
   const { locale: rawLocale, token } = await params;
-  const { promise: promiseResult } = await searchParams;
+  const { promise: promiseResult, install } = await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const copy = getOwnerCopy(locale);
   const settings = await getPublicSettings();
@@ -132,6 +133,7 @@ export default async function CardPage({
         </div>
       </section>
 
+      <InstallStep autoOpen={install === "1"} />
       <InstallCard />
 
       <PromisePanel

@@ -43,7 +43,8 @@ export async function checkRateLimit(options: RateLimitOptions): Promise<RateLim
   const blockUntil = new Date(now.getTime() + blockSeconds * 1000);
   const windowStart = new Date(now.getTime() - windowSeconds * 1000);
 
-  const result = await db.execute(sql`
+  const result = await db
+    .execute(sql`
     INSERT INTO rate_limits (key, count, window_start, blocked_until)
     VALUES (${key}, 1, now(), NULL)
     ON CONFLICT (key) DO UPDATE SET
@@ -64,7 +65,13 @@ export async function checkRateLimit(options: RateLimitOptions): Promise<RateLim
         ELSE NULL
       END
     RETURNING count, blocked_until
-  `);
+  `)
+    .catch((error: unknown) => {
+      // A database hiccup must not block the claim or the owner login. The
+      // customer-facing action still has validation and dedupe guards.
+      console.error("rate_limit_unavailable", error);
+      return { rows: [] as Array<Record<string, unknown>> };
+    });
 
   const row = result.rows[0] as
     | { count: number | string; blocked_until: string | Date | null }

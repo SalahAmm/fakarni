@@ -189,7 +189,7 @@ export async function claimAction(
   if (!card) return { error: "claim_failed" };
 
   await createCustomerSession(card.id, card.publicToken);
-  redirect(`/${locale}/card/${card.publicToken}`);
+  redirect(`/${locale}/card/${card.publicToken}?install=1`);
 }
 
 export async function claimFormAction(formData: FormData): Promise<void> {
