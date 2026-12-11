@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Noto_Kufi_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { InstallProvider } from "@/components/pwa/install-provider";
 import { defaultLocale, dirFor, isLocale, locales, type Locale } from "@/lib/domain/locales";
 import { getAppUrl } from "@/lib/env";
 import { getDictionary } from "@/lib/i18n";
@@ -16,6 +17,14 @@ const plex = IBM_Plex_Sans_Arabic({
   display: "swap",
   variable: "--font-plex",
   preload: true,
+});
+
+const kufi = Noto_Kufi_Arabic({
+  subsets: ["arabic"],
+  weight: ["500", "600"],
+  display: "swap",
+  variable: "--font-kufi",
+  preload: false,
 });
 
 export function generateStaticParams(): Array<{ locale: Locale }> {
@@ -69,7 +78,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#1428a1",
+  themeColor: "#0f1b2a",
   colorScheme: "light",
 };
 
@@ -87,11 +96,11 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dirFor(locale)}
-      className={cn("h-full", plex.variable)}
+      className={cn("h-full", plex.variable, kufi.variable)}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ServiceWorkerRegister />
-        {children}
+        <InstallProvider locale={locale}>{children}</InstallProvider>
       </body>
     </html>
   );

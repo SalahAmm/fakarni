@@ -5,7 +5,7 @@ import { QrCode } from "lucide-react";
 import { AppCardActions } from "@/components/app/app-card-actions";
 import { PassTape } from "@/components/app/pass-tape";
 import { PromisePanel } from "@/components/app/promise-panel";
-import { InstallGuide } from "@/components/store/install-guide";
+import { InstallCard } from "@/components/pwa/install-card";
 import { getPromiseOptions } from "@/lib/actions/promises";
 import { getCustomerByToken } from "@/lib/db/queries/customers";
 import { getPublicSettings } from "@/lib/db/queries/public";
@@ -132,21 +132,13 @@ export default async function CardPage({
         </div>
       </section>
 
+      <InstallCard />
+
       <PromisePanel
         locale={locale}
         token={customer.publicToken}
         state={promiseState}
         result={promiseResult}
-      />
-
-      <InstallGuide
-        locale={locale}
-        copy={{
-          installTitle: copy.card.install,
-          installBody: copy.card.installBody,
-          installCta: copy.card.install,
-          close: copy.common.close,
-        }}
       />
 
       <AppCardActions

@@ -12,11 +12,28 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "portrait",
-    background_color: "#ecede8",
-    theme_color: "#1428a1",
+    background_color: "#e8e6df",
+    theme_color: "#0f1b2a",
     dir: "rtl",
     lang: "ar",
     categories: ["shopping", "lifestyle"],
+    prefer_related_applications: false,
+    screenshots: [
+      {
+        src: "/screenshots/install-claim-390.png",
+        sizes: "390x844",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "بطاقة الزيارة — MyLife VIP",
+      },
+      {
+        src: "/screenshots/install-card-390.png",
+        sizes: "390x844",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "بطاقة VIP والهدية",
+      },
+    ],
     icons: [
       {
         src: "/icons/icon-192.png",

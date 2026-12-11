@@ -2,6 +2,7 @@ import { KeyRound } from "lucide-react";
 import Link from "next/link";
 
 import { LocaleSwitcher } from "@/components/store/locale-switcher";
+import { InstallTopBarButton } from "@/components/pwa/install-card";
 import type { PublicSettings } from "@/lib/db/queries/public";
 import type { Locale } from "@/lib/domain/locales";
 import { getOwnerCopy } from "@/lib/i18n/owner";
@@ -31,6 +32,7 @@ export function AppTopBar({
           </span>
         </Link>
         <div className="flex items-center gap-0.5">
+          <InstallTopBarButton />
           <LocaleSwitcher locale={locale} labels={{ ar: labels.arabic, fr: labels.french }} />
           <Link
             href={`/${locale}/admin`}

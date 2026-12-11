@@ -166,8 +166,8 @@ export default async function PosterPage({
           display: flex;
           width: 212px;
           height: 212px;
-          width: ${isA5 ? "37.838cqw" : "26.667cqw"};
-          height: ${isA5 ? "37.838cqw" : "26.667cqw"};
+          width: ${isA5 ? "40.541cqw" : "28.571cqw"};
+          height: ${isA5 ? "40.541cqw" : "28.571cqw"};
           flex: none;
           align-items: center;
           justify-content: center;
@@ -181,6 +181,37 @@ export default async function PosterPage({
           display: block;
           width: 100%;
           height: 100%;
+        }
+        .poster-url {
+          margin: -0.6cqw 0 0;
+          font-size: 1.26cqw;
+          line-height: 1.3;
+          color: #4e5b58;
+          direction: ltr;
+          unicode-bidi: isolate;
+        }
+        .poster-fr {
+          margin: 0;
+          font-size: 1.512cqw;
+          line-height: 1.4;
+          color: #4e5b58;
+        }
+        .poster-steps {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 0.5em 1.4em;
+          margin: 0;
+          padding: 0;
+          list-style: none;
+          font-size: 1.26cqw;
+          line-height: 1.45;
+          color: #141b1a;
+        }
+        .poster-steps li::before {
+          content: "•";
+          color: #b08a5a;
+          margin-inline-end: 0.35em;
         }
         .poster-cta {
           margin: 0;
@@ -315,7 +346,19 @@ export default async function PosterPage({
                 aria-label={t.qrLabel}
                 dangerouslySetInnerHTML={{ __html: qr }}
               />
+              <p className="poster-url">
+                {new URL(claimUrl(locale, "poster")).host}
+                {new URL(claimUrl(locale, "poster")).pathname}
+              </p>
               <p className="poster-cta">{copy.poster.cta}</p>
+              <p className="poster-fr">
+                {settings.offerTitle[locale === "ar" ? "fr" : "ar"]}
+              </p>
+              <ul className="poster-steps">
+                <li>{locale === "ar" ? "امسح QR" : "Scannez le QR"}</li>
+                <li>{locale === "ar" ? "سجّل اسمك ورقمك" : "Nom + téléphone"}</li>
+                <li>{locale === "ar" ? "خذ هديتك 48 ساعة" : "Cadeau 48 h"}</li>
+              </ul>
               <p className="poster-body">{copy.poster.body}</p>
             </div>
 

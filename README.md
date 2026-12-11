@@ -44,6 +44,20 @@ No points. No referrals. No catalog. No broadcasts. No birthday/care automations
 - PWA: standalone manifest, shortcuts, offline card, service worker; no push opt-in in v1 (manual WhatsApp is the channel)
 - $0: Vercel Hobby, Neon Free, GitHub Actions; no paid APIs, no WhatsApp API, no SMS/OTP, no Apple/Google Wallet
 
+## Install-first customer experience
+
+- After the pass, a prominent install card appears with a real home-screen preview.
+- Android: one tap opens the native install prompt.
+- iPhone: a visual 3-step Add to Home Screen guide.
+- WhatsApp/Instagram in-app browsers: copy the link and open in Safari; no fake prompt.
+- Installed: install UI disappears. Dismissed: no nag for 7 days; a small “تثبيت” link remains in the top bar.
+- Install never blocks the claim, QR, gift, WhatsApp, or promise.
+- Dedicated `/{locale}/install` page for sharing/instructions.
+
+## Design
+
+The current visual world is **«The Quiet Room»**: midnight ink, moonstone, linen, brushed brass, sage, deadline red; Noto Kufi Arabic headings, IBM Plex Sans Arabic body; full-bleed shop photography; owner console rows instead of a card kit. The old paper/ticket world is replaced.
+
 ## Performance
 
 Measured on the production build against the test database, Lighthouse 13 mobile, Slow 4G, Casablanca:
