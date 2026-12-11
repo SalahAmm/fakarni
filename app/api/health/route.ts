@@ -5,11 +5,37 @@ import { getReadDb } from "@/lib/db/read";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+const NO_STORE = { "Cache-Control": "no-store, max-age=0" };
+
+type HealthBody = {
+  ok: boolean;
+  service: "fakarni";
+  db: boolean;
+  schema: boolean;
+};
+
+function healthResponse(body: HealthBody, status: number): Response {
+  return Response.json(body, { status, headers: NO_STORE });
+}
+
+// Readiness probe: one round trip that proves the database answers *and* the
+// schema the owner surface needs is present. It must never leak the error or
+// the connection string; the JSON body only carries booleans.
 export async function GET() {
   try {
-    await getReadDb().execute(sql`SELECT 1`);
-    return Response.json({ ok: true, service: "fakarni" });
+    const result = await getReadDb().execute<{ has_outcomes: boolean }>(
+      sql`select to_regclass('public.outcomes') is not null as has_outcomes`,
+    );
+    const schemaReady = result.rows[0]?.has_outcomes === true;
+
+    if (!schemaReady) {
+      return healthResponse({ ok: false, service: "fakarni", db: true, schema: false }, 503);
+    }
+
+    return healthResponse({ ok: true, service: "fakarni", db: true, schema: true }, 200);
   } catch {
-    return Response.json({ ok: false, service: "fakarni" }, { status: 503 });
+    // Unreachable DB, missing DATABASE_URL, timeout, TLS failure: all 503.
+    // Do not echo the driver error (it can contain host/connection details).
+    return healthResponse({ ok: false, service: "fakarni", db: false, schema: false }, 503);
   }
 }

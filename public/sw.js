@@ -1,5 +1,5 @@
 /* Fakarni service worker: offline card + Web Push. */
-const VERSION = "fakarni-v2";
+const VERSION = "fakarni-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const CARD_CACHE = `${VERSION}-cards`;
 
@@ -14,8 +14,7 @@ self.addEventListener("install", (event) => {
           "/icons/apple-touch-icon.png",
           "/brand/plaque.webp",
           "/brand/storefront-strip.webp",
-          "/ar/offline",
-          "/fr/offline",
+          "/offline.html",
         ]),
       )
       .catch(() => undefined)
@@ -63,8 +62,11 @@ async function networkFirst(request, cacheName, fallbackPath) {
     const cached = await cache.match(request);
     if (cached) return cached;
     if (fallbackPath) {
-      const fallback = await cache.match(fallbackPath);
-      if (fallback) return fallback;
+      for (const name of [cacheName, STATIC_CACHE]) {
+        const fallbackCache = await caches.open(name);
+        const fallback = await fallbackCache.match(fallbackPath);
+        if (fallback) return fallback;
+      }
     }
     throw new Error("offline");
   }
@@ -97,11 +99,11 @@ self.addEventListener("fetch", (event) => {
     }
     if (isCardPath(pathname)) {
       event.respondWith(
-        networkFirst(request, CARD_CACHE, `/${locale}/offline`),
+        networkFirst(request, CARD_CACHE, "/offline.html"),
       );
       return;
     }
-    event.respondWith(networkFirst(request, STATIC_CACHE, `/${locale}/offline`));
+    event.respondWith(networkFirst(request, STATIC_CACHE, "/offline.html"));
     return;
   }
 

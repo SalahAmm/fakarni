@@ -41,6 +41,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "3mb",
     },
+    globalNotFound: true,
   },
   turbopack: {
     rules: {
@@ -52,7 +53,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/", destination: "/ar", permanent: false },
+      { source: "/", destination: "/ar/claim", permanent: false },
       { source: "/ar", destination: "/ar/claim", permanent: false },
       { source: "/fr", destination: "/fr/claim", permanent: false },
       { source: "/admin", destination: "/ar/admin", permanent: false },
@@ -68,6 +69,16 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
+      },
+      {
+        source: "/icons/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
       },
       {
         source: "/sw.js",

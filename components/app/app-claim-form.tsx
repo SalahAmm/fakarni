@@ -21,7 +21,9 @@ export function AppClaimForm({
 }) {
   const copy = getOwnerCopy(locale);
   const errors = copy.errors as Record<string, string>;
-  const error = errorCode ? errors[errorCode] ?? errorCode : null;
+  const error = errorCode
+    ? errors[errorCode] ?? errors.invalid_claim
+    : null;
 
   return (
     <form action={claimFormAction} className="space-y-4">
@@ -78,17 +80,17 @@ export function AppClaimForm({
       </button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] leading-5 text-muted-foreground">
         <span>
-          <Link href={termsHref} className="underline decoration-1 underline-offset-2">
+          <Link href={termsHref} prefetch={false} className="underline decoration-1 underline-offset-2">
             {copy.claim.terms}
           </Link>{" "}
           ·{" "}
-          <Link href={privacyHref} className="underline decoration-1 underline-offset-2">
+          <Link href={privacyHref} prefetch={false} className="underline decoration-1 underline-offset-2">
             {copy.claim.privacy}
           </Link>
         </span>
         <span>
           {copy.claim.haveCard}{" "}
-          <Link href={recoverHref} className="font-semibold text-tape underline-offset-2 hover:underline">
+          <Link href={recoverHref} prefetch={false} className="font-semibold text-tape underline-offset-2 hover:underline">
             {copy.claim.recover}
           </Link>
         </span>

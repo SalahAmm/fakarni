@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
@@ -130,9 +131,9 @@ async function readSettingsRow(): Promise<Settings | null> {
   return rows[0] ?? null;
 }
 
-export async function getSettingsRow(): Promise<Settings | null> {
+export const getSettingsRow = cache(async (): Promise<Settings | null> => {
   return readSettingsRow();
-}
+});
 
 const getCachedPublicSettings = unstable_cache(
   async (): Promise<PublicSettings | null> => {

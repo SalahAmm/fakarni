@@ -25,7 +25,7 @@ No points. No referrals. No catalog. No broadcasts. No birthday/care automations
 - Next.js 16.5 App Router, React 19, TypeScript 5.9, Tailwind CSS 4
 - Neon Postgres + Drizzle (`neon-http` reads, serverless Pool transactions)
 - PIN auth with `scrypt`, JWT HttpOnly cookie, 30-day remembered device / 12-hour default, safe `next`
-- PWA: standalone manifest, shortcuts, offline card, service worker; optional expiry push only
+- PWA: standalone manifest, shortcuts, offline card, service worker; no push opt-in in v1 (manual WhatsApp is the channel)
 - $0: Vercel Hobby, Neon Free, GitHub Actions; no paid APIs, no WhatsApp API, no SMS/OTP, no Apple/Google Wallet
 
 ## Performance
@@ -34,7 +34,7 @@ Measured on the production build against the test database, Lighthouse 13 mobile
 
 | Page | Performance | LCP | TBT | CLS |
 |---|---:|---:|---:|---:|
-| Claim | **98** | **1.4s** | **180ms** | 0 |
+| Claim | **99** | **1.4s** | **100ms** | 0 |
 | Card | manual | — | — | 0 |
 
 The card is a dynamic personal page; the claim form is a progressive-enhancement server form (no client hydration for the form). First-load JS is dominated by React/Next (~110KB gzip floor); third-party requests are zero. Fonts are self-hosted IBM Plex Sans Arabic 400/600. Brand photos are the shop’s own, optimised WebP under `public/brand/`.

@@ -33,6 +33,18 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Migration drift gate
+        # Fail if lib/db/schema.ts has changes that were not generated into
+        # drizzle/ and committed. `drizzle-kit generate` is offline: it reads
+        # the schema and snapshots only and needs no DATABASE_URL.
+        run: |
+          set -euo pipefail
+          pnpm db:generate
+          git add --intent-to-add --all -- drizzle
+          if ! git diff --exit-code -- drizzle; then
+            echo "::error::drizzle/ is out of date. Run pnpm db:generate and commit the generated migration, snapshot and journal."
+            exit 1
+          fi
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
