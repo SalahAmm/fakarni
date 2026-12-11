@@ -23,10 +23,25 @@ export function AdminAutoLock() {
     const lock = () => {
       if (locking.current || pending) return;
       locking.current = true;
+      try {
+        window.sessionStorage.removeItem("fakarni_admin_unlocked");
+      } catch {
+        // ignore
+      }
       startTransition(async () => {
         await lockAdminAction();
       });
     };
+
+    try {
+      const unlocked = window.sessionStorage.getItem("fakarni_admin_unlocked");
+      if (unlocked !== "1" && navigator.onLine) {
+        lock();
+        return;
+      }
+    } catch {
+      // sessionStorage unavailable; fall through to timers
+    }
 
     const onVisibility = () => {
       if (document.hidden) {

@@ -16,6 +16,11 @@ export function AdminLockButton({
     <form
       action={logoutAction}
       onSubmit={() => {
+        try {
+          window.sessionStorage.removeItem("fakarni_admin_unlocked");
+        } catch {
+          // ignore
+        }
         navigator.serviceWorker?.controller?.postMessage("CLEAR_ADMIN");
       }}
     >

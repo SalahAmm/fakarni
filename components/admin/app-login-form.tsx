@@ -19,7 +19,17 @@ export function AppLoginForm({
   const error = state.error ? errors[state.error] ?? state.error : null;
 
   return (
-    <form action={action} className="space-y-4">
+    <form
+      action={action}
+      onSubmit={() => {
+        try {
+          window.sessionStorage.setItem("fakarni_admin_unlocked", "1");
+        } catch {
+          // ignore
+        }
+      }}
+      className="space-y-4"
+    >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="next" value={next} />
       {error ? (
