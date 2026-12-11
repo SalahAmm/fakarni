@@ -1,10 +1,11 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
 import { AppClaimForm } from "@/components/app/app-claim-form";
 import { readCustomerSession } from "@/lib/auth/session";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { getOwnerCopy } from "@/lib/i18n/owner";
-import { redirect } from "next/navigation";
-import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Carte VIP",
@@ -29,9 +30,9 @@ export default async function ClaimPage({
   if (session) redirect(`/${locale}/card/${session.cardToken}`);
 
   return (
-    <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-[4px] border border-border bg-card">
-        <div className="relative h-[132px] w-full overflow-hidden bg-night">
+    <div className="-mx-4 -mt-5 space-y-4">
+      <section className="relative overflow-hidden bg-night text-primary-foreground">
+        <div className="relative h-[258px] w-full overflow-hidden">
           <img
             src="/brand/storefront-strip.webp"
             width={680}
@@ -41,55 +42,47 @@ export default async function ClaimPage({
             fetchPriority="high"
             decoding="async"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-night/90 via-night/35 to-night/10" />
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-primary-foreground">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold leading-4 text-primary-foreground/75">
-                {settings.shopName[locale]}
-              </p>
-              <h1 className="mt-0.5 text-[22px] font-semibold leading-[30px]">
-                {settings.offerTitle[locale]}
-              </h1>
+          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/65 to-night/10" />
+          <div className="absolute inset-x-0 bottom-0 p-5">
+            <p className="text-[11px] font-semibold leading-4 text-primary-foreground/70">
+              {settings.shopName[locale]}
+            </p>
+            <h1 className="mt-1 max-w-[320px] text-[32px] font-semibold leading-[40px] text-primary-foreground">
+              {settings.offerTitle[locale]}
+            </h1>
+            <p className="mt-2 max-w-[300px] text-[13px] leading-5 text-primary-foreground/80">
+              {settings.offerSubtitle[locale]}
+            </p>
+            <div className="mt-4 flex items-center gap-2">
+              <span className="border border-thread px-2.5 py-1 text-[11px] font-semibold leading-4 text-thread">
+                {settings.voucherHours} {locale === "ar" ? "ساعة" : "h"}
+              </span>
+              <span className="text-[12px] font-medium text-primary-foreground/80">
+                {settings.giftName[locale]}
+              </span>
             </div>
-            <span className="-rotate-[4deg] whitespace-nowrap border-[1.5px] border-[#ffd9d0] px-2.5 py-1 text-[13px] font-semibold leading-[18px] text-[#ffd9d0]">
-              {settings.voucherHours} {locale === "ar" ? "ساعة" : "h"}
-            </span>
           </div>
         </div>
-        <div className="relative border-b border-dashed border-foreground/30 px-5 pb-4 pt-4">
-          <div className="pointer-events-none absolute inset-x-3 top-0 flex justify-between">
-            {Array.from({ length: 10 }).map((_, index) => (
-              <span key={index} className="-mt-1 size-2 rounded-full bg-card" />
-            ))}
-          </div>
-          <p className="text-[13px] leading-5 text-muted-foreground">{settings.offerSubtitle[locale]}</p>
-          <div className="mt-2 flex items-center gap-2 text-[12px] leading-5 text-muted-foreground">
-            <span className="inline-block size-1.5 bg-thread" aria-hidden="true" />
-            {settings.giftName[locale]}
-          </div>
-        </div>
+      </section>
 
-        <div className="px-5 pb-5 pt-5">
-          <h2 className="text-[20px] font-semibold leading-[30px] text-foreground">
-            {copy.claim.title}
-          </h2>
-          <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{copy.claim.subtitle}</p>
-          <div className="mt-5">
-            <AppClaimForm
-              locale={locale}
-              termsHref={`/${locale}/claim#terms`}
-              privacyHref={`/${locale}/privacy`}
-              recoverHref={`/${locale}/card`}
-              source={src === "poster" || src === "counter" ? src : "qr"}
-              errorCode={error}
-            />
-          </div>
+      <section className="border-x border-b border-border bg-card px-5 pb-6 pt-5">
+        <h2 className="text-[24px] font-semibold leading-[32px] text-foreground">
+          {copy.claim.title}
+        </h2>
+        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{copy.claim.subtitle}</p>
+        <div className="mt-5">
+          <AppClaimForm
+            locale={locale}
+            termsHref={`/${locale}/claim#terms`}
+            privacyHref={`/${locale}/privacy`}
+            recoverHref={`/${locale}/card`}
+            source={src === "poster" || src === "counter" ? src : "qr"}
+            errorCode={error}
+          />
         </div>
-
-        <div className="flex items-center justify-between border-t border-dashed border-foreground/30 px-5 py-3 text-[11px] leading-5 text-muted-foreground">
-          <span>{locale === "ar" ? "بلا بطاقة بنكية. الاسم ورقم الهاتف فقط." : "Sans carte bancaire. Nom et téléphone."}</span>
-          <span className="font-semibold text-stamp">48h</span>
-        </div>
+        <p className="mt-4 border-t border-border pt-3 text-[11px] leading-5 text-muted-foreground">
+          {locale === "ar" ? "بلا بطاقة بنكية. الاسم ورقم الهاتف فقط." : "Sans carte bancaire. Nom et téléphone."}
+        </p>
       </section>
 
       <section id="terms" className="scroll-mt-20 px-1 text-[12px] leading-5 text-muted-foreground">

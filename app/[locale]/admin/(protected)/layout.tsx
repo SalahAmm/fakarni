@@ -31,20 +31,20 @@ export default async function AdminProtectedLayout({
   return (
     <div className="flex min-h-dvh flex-col bg-chalk pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom)+1.5rem)] print:block print:min-h-0 print:bg-white print:p-0">
       <AdminAutoLock />
-      <header className="border-b border-foreground/15 bg-chalk print:hidden">
+      <header className="border-b border-white/10 bg-night text-primary-foreground print:hidden">
         <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-3 px-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold leading-4 text-muted-foreground">
+            <p className="text-[10px] font-semibold leading-4 text-primary-foreground/55">
               {copy.teamAccess}
             </p>
-            <p className="truncate text-[15px] font-semibold leading-5 text-foreground">
+            <p className="truncate text-[15px] font-semibold leading-5 text-primary-foreground">
               {locale === "ar" ? settings.shopNameAr : settings.shopNameFr}
             </p>
           </div>
           <div className="flex items-center gap-0.5">
             <Link
               href={`/${locale}/claim`}
-              className="inline-flex h-11 items-center px-2 text-[12px] font-medium text-muted-foreground active:bg-muted"
+              className="inline-flex h-11 items-center px-2 text-[12px] font-medium text-primary-foreground/65 active:bg-white/10"
             >
               {copy.common.back}
             </Link>

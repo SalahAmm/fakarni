@@ -27,7 +27,7 @@ export function AdminLockButton({
       <input type="hidden" name="locale" value={locale} />
       <button
         type="submit"
-        className="inline-flex size-11 items-center justify-center text-foreground/70 active:bg-muted"
+        className="inline-flex size-11 items-center justify-center text-primary-foreground/70 active:bg-white/10"
         aria-label={label}
         title={label}
       >
