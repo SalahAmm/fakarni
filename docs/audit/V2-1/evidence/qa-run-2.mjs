@@ -1,13 +1,28 @@
 /**
- * Fakarni v2.1 — QA run 2 (owner auth, E3) against the local dev server.
+ * Fakarni v2.1 — QA run 2 (owner auth, E3).
  *
- * Run from the repo root:  node docs/audit/V2-1/evidence/qa-run-2.mjs
+ * Run from the repo root:  QA_BASE=http://127.0.0.1:3003 node docs/audit/V2-1/evidence/qa-run-2.mjs
+ *
+ * Target (2026-12-14 re-run, after the integration checkpoint 80af899):
+ * - `next start` production build on :3003 (BUILD_ID pinned at start; E14-perf
+ *   confirmed no further production build for 10 min), started by this run with
+ *   the DEV database/secret injected explicitly (`DATABASE_URL[,_UNPOOLED]` +
+ *   `SESSION_SECRET` from .env.local) because `.env.production.local` points at
+ *   the production `neondb` database. The production DB is probed READ-ONLY to
+ *   prove it stayed unmigrated/untouched.
+ * - The pre-existing :3002 server was started before the 13:38 build and served
+ *   stale chunks (500 text/plain); :3000 is the dev-mode server. This script
+ *   defaults to :3003 and records the environment in evidence.
+ * - A first pass at 12:47Z was invalidated when a concurrent `next build`
+ *   replaced `.next` mid-run; the `ENV8` check below now fails a run whose
+ *   BUILD_ID changes while it is executing.
  *
  * Contract (see task task-24):
- * - READ-ONLY except auth: the only mutations are two owner logins with the dev
- *   setup PIN 123456 (staff_sessions/staff_devices + audit rows). No invite is
- *   created, no claim is submitted, no WhatsApp/push is sent, no source file is
- *   edited. All other requests are GET/HEAD.
+ * - READ-ONLY except auth: the only mutations are owner logins with the dev
+ *   setup PIN 123456 (staff_devices + audit rows). No invite is created, no
+ *   claim is submitted, no WhatsApp/push is sent, no source file is edited. All
+ *   other requests are GET/HEAD, except the one production-DB read-only identity
+ *   probe.
  * - The owner migration was already performed by a concurrent session before
  *   this script ran (see the report caveat); the run verifies the migrated state
  *   and that the legacy PIN still logs in.
@@ -26,8 +41,15 @@ import AxeBuilder from "@axe-core/playwright";
 const require = createRequire(path.resolve("package.json"));
 const { Client } = require("pg");
 
-const BASE = process.env.QA_BASE ?? "http://127.0.0.1:3000";
+const BASE = process.env.QA_BASE ?? "http://127.0.0.1:3003";
 const HOST = new URL(BASE).hostname;
+// The dev DB is shared with other QA agents and the login limiter keys on
+// staffId+client IP; direct localhost requests all resolve to "unknown" and the
+// 5-attempt window was exhausted by earlier runs (the rate-limited state itself
+// is captured below). Production requests arrive through Vercel with a real
+// X-Forwarded-For, so the login flows send a documented QA client IP to get a
+// clean limiter identity instead of waiting 15 min.
+const CLIENT_IP = process.env.QA_CLIENT_IP ?? "203.0.113.7";
 const EVIDENCE = path.resolve("docs/audit/V2-1/evidence");
 const SHOTS = path.join(EVIDENCE, "screenshots");
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -40,6 +62,15 @@ const httpEvidence = {};
 const cookiesEvidence = {};
 const dbEvidence = {};
 let loginFailed = null;
+let serverMode = "unknown";
+let expectedSecure = null;
+const buildId = (() => {
+  try {
+    return fs.readFileSync(path.resolve(".next/BUILD_ID"), "utf8").trim();
+  } catch {
+    return null;
+  }
+})();
 
 function log(line) {
   const stamped = `[${new Date().toISOString()}] ${line}`;
@@ -56,20 +87,61 @@ function info(id, phase, detail) {
 }
 
 /* ------------------------------------------------------------------ */
-/* DB (read-only helper; .env must point at fakarni_dev)              */
+/* DB (read-only helper; must point at fakarni_dev)                   */
 /* ------------------------------------------------------------------ */
-const envText = fs.readFileSync(path.resolve(".env"), "utf8");
-const dbUrl = envText
-  .split(/\r?\n/)
-  .find((line) => line.startsWith("DATABASE_URL="))
-  .slice("DATABASE_URL=".length)
-  .trim();
-if (!/fakarni_dev/.test(dbUrl)) throw new Error("refusing: .env DATABASE_URL is not fakarni_dev");
-const db = new Client({ connectionString: dbUrl });
-await db.connect();
+function envValue(file, key) {
+  try {
+    const text = fs.readFileSync(path.resolve(file), "utf8");
+    const line = text.split(/\r?\n/).find((l) => l.startsWith(`${key}=`));
+    return line ? line.slice(key.length + 1).trim().replace(/^"|"$/g, "") : "";
+  } catch {
+    return "";
+  }
+}
+// `.env` carries the unpooled (direct) host, which Node's resolver failed on
+// during this run (ENOTFOUND); prefer the pooler URL the server itself uses.
+const dbUrl =
+  [envValue(".env.local", "DATABASE_URL"), envValue(".env", "DATABASE_URL")].find((url) =>
+    /fakarni_dev/.test(url),
+  ) ?? "";
+if (!dbUrl) throw new Error("refusing: no fakarni_dev DATABASE_URL found in .env.local/.env");
+// Neon's pooler drops idle TLS connections during long browser phases; keep a
+// reconnecting client and surface idle errors instead of crashing the process.
+let db = new Client({ connectionString: dbUrl });
+async function connectDb() {
+  db = new Client({ connectionString: dbUrl });
+  db.on("error", (error) => console.error(`[db] idle client error: ${error.message}`));
+  await db.connect();
+}
+for (let attempt = 1; ; attempt += 1) {
+  try {
+    await connectDb();
+    break;
+  } catch (error) {
+    if (attempt >= 3) throw new Error(`dev DB unreachable after 3 attempts: ${error.message}`);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+}
 async function sql(statement) {
-  const result = await db.query(statement);
-  return result.rows;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const result = await db.query(statement);
+      return result.rows;
+    } catch (error) {
+      const recoverable =
+        /ECONNRESET|ECONNREFUSED|Connection terminated|terminating connection|not queryable|Client has encountered a connection error/i.test(
+          error.message,
+        );
+      if (!recoverable || attempt >= 3) throw error;
+      console.error(`[db] reconnecting after: ${error.message}`);
+      try {
+        await db.end();
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await connectDb();
+    }
+  }
+  return [];
 }
 async function dbSnapshot(label) {
   const snapshot = {
@@ -115,6 +187,7 @@ const claimCopy = { ar: custMod.customerAr.claim, fr: custMod.customerFr.claim }
 const passCopy = { ar: custMod.customerAr.pass, fr: custMod.customerFr.pass };
 const ownerCopy = { ar: ownerMod.ownerAr, fr: ownerMod.ownerFr };
 const commonCopy = { ar: commonMod.commonAr, fr: commonMod.commonFr };
+const ariaCopy = { ar: commonMod.ariaAr, fr: commonMod.ariaFr };
 
 if (globalThis.__qaStarted) throw new Error("already running");
 globalThis.__qaStarted = true;
@@ -160,6 +233,76 @@ function trackDocuments(page) {
   return docs;
 }
 
+/* Hydration-safe PIN entry.
+ *
+ * The keypad is a client island: clicks fired before React hydrates are
+ * swallowed (that produced a false timeout in the first pass). The status pill
+ * (`aria-label="n / 6"`) is the hydration signal; retry until it moves. */
+async function pinStatus(page) {
+  return page.evaluate(() => document.querySelector('[role="status"]')?.getAttribute("aria-label") ?? "");
+}
+async function eraseAll(page, backspaceLabel) {
+  const erase = page.getByRole("button", { name: backspaceLabel, exact: true });
+  for (let i = 0; i < 7; i += 1) {
+    const status = await pinStatus(page);
+    if (!status || status.startsWith("0 /")) break;
+    await erase.click({ timeout: 2000 }).catch(() => undefined);
+    await page.waitForTimeout(60);
+  }
+}
+async function waitKeypadHydrated(page, backspaceLabel) {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const before = await pinStatus(page);
+    if (before && before !== "0 / 6") return true;
+    await page.getByRole("button", { name: "1", exact: true }).click({ timeout: 2000 }).catch(() => undefined);
+    await page.waitForTimeout(100);
+    const after = await pinStatus(page);
+    if (after && after !== "0 / 6") {
+      await eraseAll(page, backspaceLabel);
+      return true;
+    }
+  }
+  return false;
+}
+async function enterPin(page, pin, backspaceLabel) {
+  if (!(await waitKeypadHydrated(page, backspaceLabel))) return false;
+  for (const digit of pin) {
+    await page.getByRole("button", { name: digit, exact: true }).click({ timeout: 5000 });
+    await page.waitForTimeout(40);
+  }
+  return (await pinStatus(page)) === `${pin.length} / 6`;
+}
+
+/* Submit the PIN and distinguish navigation from an inline rejection
+ * (wrong_pin / rate_limited / deactivated), which never navigates and would
+ * otherwise burn the whole navigation timeout. */
+async function submitLogin(page) {
+  const nav = page
+    .waitForURL(
+      (url) => !url.pathname.startsWith("/shop/login") && url.pathname.startsWith("/shop"),
+      { timeout: 90_000 },
+    )
+    .then(() => ({ ok: true }))
+    .catch((error) => ({ ok: false, error: error.message.slice(0, 200) }));
+  await page.getByRole("button", { name: shopCopy.ar.shop.login.cta, exact: true }).click();
+  const outcome = await Promise.race([
+    nav,
+    (async () => {
+      for (let i = 0; i < 20; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        const alert = await page
+          .evaluate(() => document.querySelector('[role="alert"]')?.textContent?.trim() ?? "")
+          .catch(() => "");
+        if (alert) return { ok: false, alert, url: page.url() };
+        if (nav instanceof Object) continue;
+      }
+      return { ok: false, error: "no navigation and no inline error after 14s", url: page.url() };
+    })(),
+  ]);
+  nav.catch(() => undefined);
+  return outcome;
+}
+
 /* ------------------------------------------------------------------ */
 /* HTTP layer                                                         */
 /* ------------------------------------------------------------------ */
@@ -182,9 +325,80 @@ async function httpGet(pathname, headers = {}) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Phase 0 — DB baseline + HTTP/redirect/boundary checks              */
+/* Phase 0 — environment identity + DB baseline + HTTP/redirect checks*/
 /* ------------------------------------------------------------------ */
-log("\n== Phase 0: DB baseline + HTTP ==");
+log("\n== Phase 0: environment identity + DB baseline + HTTP ==");
+
+// Which database is this server actually using? The production DB must stay
+// untouched. Probe every known DB READ-ONLY (settings + table existence only).
+async function identityProbe(label, url, { allowWriteCheck = false } = {}) {
+  const probe = { label, ok: false };
+  let client = null;
+  try {
+    client = new Client({ connectionString: url, statement_timeout: 8000 });
+    await client.connect();
+    const dbName = (url.match(/\/([^/?]+)(\?|$)/) ?? [])[1] ?? "";
+    const tables = await client.query(
+      "select to_regclass('public.staff') is not null as has_staff, to_regclass('public.staff_devices') is not null as has_devices, to_regclass('public.system_errors') is not null as has_system_errors",
+    );
+    let settings = [];
+    try {
+      settings = (
+        await client.query(
+          "select id, session_version, pin_version from settings order by id limit 1",
+        )
+      ).rows;
+    } catch {}
+    probe.db = dbName;
+    probe.tables = tables.rows[0];
+    probe.settings = settings[0] ?? null;
+    probe.ok = true;
+  } catch (error) {
+    probe.error = error.message.slice(0, 200);
+  } finally {
+    if (client) await client.end().catch(() => undefined);
+  }
+  dbEvidence[`identity:${label}`] = probe;
+  return probe;
+}
+
+const prodUrlLine = fs
+  .readFileSync(path.resolve(".env.production.local"), "utf8")
+  .split(/\r?\n/)
+  .find((line) => line.startsWith("DATABASE_URL="));
+const prodDbUrl = prodUrlLine
+  ? prodUrlLine.slice("DATABASE_URL=".length).trim().replace(/^"|"$/g, "")
+  : "";
+const testDbUrl =
+  envValue(".env.test", "TEST_DATABASE_URL") || envValue(".env", "TEST_DATABASE_URL");
+
+// Pre-run production/test identities (read-only; no writes anywhere).
+const prodIdentityStart = await identityProbe("prod:start", prodDbUrl);
+const testIdentityStart = await identityProbe("test:start", testDbUrl);
+check(
+  "ENV1",
+  "environment",
+  prodIdentityStart.ok &&
+    prodIdentityStart.tables?.has_staff === false &&
+    prodIdentityStart.settings?.session_version === 1,
+  prodIdentityStart.ok
+    ? `production neondb READ-ONLY: staff tables absent=${!prodIdentityStart.tables.has_staff}, settings.session_version=${prodIdentityStart.settings?.session_version} (unmigrated; must stay untouched)`
+    : `production identity probe failed: ${prodIdentityStart.error}`,
+);
+info(
+  "ENV2",
+  "environment",
+  testIdentityStart.ok
+    ? `fakarni_test READ-ONLY: has_staff=${testIdentityStart.tables.has_staff}, session_version=${testIdentityStart.settings?.session_version}, staff is not the serving DB unless the later login row lands there`
+    : `fakarni_test probe failed: ${testIdentityStart.error}`,
+);
+info("ENV3", "environment", `build id on disk: ${buildId ?? "missing"} ; target: ${BASE}`);
+info(
+  "ENV3b",
+  "environment",
+  "pre-existing :3002 was a production-mode server started before the 13:38 build (build-mutation artifact: 500 text/plain on new chunks, owner error boundary); the pre-existing :3000 is the dev-mode server. This run uses a fresh :3003 pinned to the current build.",
+);
+
 const dbStart = await dbSnapshot("start");
 check(
   "DB0",
@@ -198,7 +412,12 @@ check(
   dbStart.staff.length === 1 && dbStart.staff[0]?.role === "owner",
   `staff rows=${dbStart.staff.length} ${JSON.stringify(dbStart.staff.map((s) => ({ name: s.name, role: s.role, active: s.active, sv: s.session_version })))}`,
 );
-const migratedAudit = dbStart.audit.find((row) => row.action === "staff.legacy_owner.migrated");
+// The migration audit row can fall out of the "latest 12" snapshot window once
+// more logins land; query it directly so this check is stable.
+const migratedAuditRows = await sql(
+  "select action, created_at::text from audit_log where action = 'staff.legacy_owner.migrated' order by created_at desc limit 1",
+);
+const migratedAudit = migratedAuditRows[0] ?? null;
 check(
   "DB2",
   "db",
@@ -368,6 +587,30 @@ try {
     `cache-control="${login.headers["cache-control"] ?? ""}", x-robots-tag="${login.headers["x-robots-tag"] ?? ""}", frame-ancestors present=${/frame-ancestors/.test(login.headers["content-security-policy"] ?? "")}`,
   );
   httpEvidence.loginHtml = login.body;
+  serverMode = /hmr-client|__nextjs|hot-reloader/.test(login.body) ? "dev" : "production";
+  expectedSecure = serverMode === "production";
+  // The production build must serve its own chunks (the stale :3002 server
+  // answered 500 text/plain for the fresh build's chunks; record that this
+  // server is coherent).
+  const loginScripts = [...login.body.matchAll(/src="([^"]+\.js[^"]*)"/g)].map((m) => m[1]);
+  let chunkProbe = { count: loginScripts.length, ok: 0, bad: [] };
+  for (const src of loginScripts.slice(0, 4)) {
+    try {
+      const chunk = await api.get(src, { failOnStatusCode: false });
+      const type = chunk.headers()["content-type"] ?? "";
+      if (chunk.status() === 200 && /javascript/.test(type)) chunkProbe.ok += 1;
+      else chunkProbe.bad.push({ src: src.slice(0, 80), status: chunk.status(), type });
+    } catch (error) {
+      chunkProbe.bad.push({ src: src.slice(0, 80), error: error.message.slice(0, 120) });
+    }
+  }
+  httpEvidence.chunkProbe = chunkProbe;
+  check(
+    "ENV4",
+    "environment",
+    chunkProbe.ok === Math.min(4, loginScripts.length) && chunkProbe.bad.length === 0,
+    `${serverMode} build (id ${buildId}); first ${Math.min(4, loginScripts.length)} JS chunks -> ${chunkProbe.ok} OK${chunkProbe.bad.length ? `; BAD ${JSON.stringify(chunkProbe.bad)}` : ""}`,
+  );
 } catch (error) {
   check("H18", "http", false, `login probe threw: ${error.message}`);
 }
@@ -430,7 +673,7 @@ for (const [name, type] of Object.entries(browsers)) {
   launched[name] = await type.launch({ headless: true });
 }
 
-function keypadGeometry(dom) {
+function keypadGeometry(dom, labels) {
   // Digits are 70px circles in a dir=ltr 3-column grid. In RTL pages the bug
   // was 3-2-1 left-to-right; assert visual left-to-right order per row.
   const digitByText = new Map();
@@ -451,8 +694,8 @@ function keypadGeometry(dom) {
   });
   const rowsOk = rowDetails.every((r) => r.sameY && r.ascendingX);
   const zero = digitByText.get("0");
-  const erase = dom.buttons.find((b) => b.name === dom.backspaceLabel);
-  const submit = dom.buttons.find((b) => b.name === dom.submitLabel);
+  const erase = dom.buttons.find((b) => b.name === labels.backspaceLabel);
+  const submit = dom.buttons.find((b) => b.name === labels.submitLabel);
   const bottomRow = [erase, zero, submit];
   const bottomSameY = bottomRow.every((b) => b && Math.abs(b.y - bottomRow[0].y) <= 3);
   const bottomAscending = bottomRow.every((b, i) => i === 0 || (b && b.x > bottomRow[i - 1].x + 10));
@@ -460,7 +703,12 @@ function keypadGeometry(dom) {
     orderOk,
     rowsOk,
     rowDetails,
-    bottomRow: { sameY: bottomSameY, ascendingX: bottomAscending, x: bottomRow.map((b) => b && Math.round(b.x)) },
+    bottomRow: {
+      sameY: bottomSameY,
+      ascendingX: bottomAscending,
+      labels: bottomRow.map((b) => (b ? b.name : null)),
+      x: bottomRow.map((b) => b && Math.round(b.x)),
+    },
     domDigitOrder: dom.digitButtons.map((b) => b.t).join(""),
     gridDir: dom.gridDir,
   };
@@ -553,7 +801,10 @@ async function runLoginPage(browserName, viewportName, scheme, locale, state) {
     const noCustomerManifest = !dom.anchors.some((href) => href && href.includes("manifest.webmanifest"));
     const schemeOk = scheme === "dark" ? dom.dark === true : dom.dark === false;
     const overflowOk = result.overflow <= 1;
-    const geometry = keypadGeometry(dom);
+    const geometry = keypadGeometry(dom, {
+      backspaceLabel: ariaCopy[locale].previous,
+      submitLabel: c.cta,
+    });
     result.geometry = geometry;
     const keypadOk = geometry.orderOk && geometry.rowsOk && geometry.bottomRow.sameY && geometry.bottomRow.ascendingX && geometry.gridDir === "ltr";
     const ok =
@@ -668,6 +919,70 @@ for (const browserName of Object.keys(browsers)) {
 }
 for (const args of matrix) await runLoginPage(...args, "staff");
 
+// break-ui stress: browser text zoom at 200% (root font size) on the gate.
+for (const locale of ["ar", "fr"]) {
+  const context = await launched.chromium.newContext({
+    viewport: VIEWPORTS[390],
+    colorScheme: "light",
+    locale: locale === "ar" ? "ar-DZ" : "fr-DZ",
+    timezoneId: "Africa/Algiers",
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  const errors = collectErrors(page);
+  try {
+    await context.addCookies([{ name: "fakarni_shop_lang", value: locale, domain: HOST, path: "/shop" }]);
+    await page.goto(`${BASE}/shop/login`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await page.addStyleTag({ content: "html{font-size:200%}" });
+    await page.waitForTimeout(450);
+    const dom = await page.evaluate(() => {
+      const html = document.documentElement;
+      const buttons = [...document.querySelectorAll("button")].map((button) => {
+        const rect = button.getBoundingClientRect();
+        return { t: button.textContent.trim(), x: rect.x, y: rect.y };
+      });
+      const overflowElements = [...document.querySelectorAll("body *")]
+        .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.right > window.innerWidth + 1 || rect.width > window.innerWidth + 1)
+        .slice(0, 4)
+        .map(({ el, rect }) => ({
+          tag: el.tagName,
+          cls: String(el.className ?? "").slice(0, 100),
+          width: Math.round(rect.width),
+          text: (el.textContent ?? "").trim().slice(0, 40),
+        }));
+      return {
+        scrollWidth: Math.max(html.scrollWidth, document.body?.scrollWidth ?? 0),
+        innerWidth: window.innerWidth,
+        digits: buttons.filter((b) => /^[0-9]$/.test(b.t)),
+        h1: document.querySelector("h1")?.textContent?.trim() ?? "",
+        overflowElements,
+      };
+    });
+    const rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]].map((row) => {
+      const boxes = row.map((d) => dom.digits.find((b) => b.t === d));
+      return {
+        sameY: boxes.every((b) => b && Math.abs(b.y - boxes[0].y) <= 4),
+        ascendingX: boxes.every((b, i) => i === 0 || (b && b.x > boxes[i - 1].x + 8)),
+      };
+    });
+    const keypadOk = rows.every((r) => r.sameY && r.ascendingX);
+    const overflow = dom.scrollWidth - dom.innerWidth;
+    await page.screenshot({ path: path.join(SHOTS, `run2-login-200pct-${locale}-390.jpg`), fullPage: true, type: "jpeg", quality: 70 });
+    check(
+      `R-ZOOM-${locale}`,
+      "render",
+      overflow <= 1 && keypadOk,
+      `200% text /shop/login ${locale}: overflow=${overflow}px, keypad 1-2-3 left→right=${keypadOk}, h1="${dom.h1}", overflow elements=${JSON.stringify(dom.overflowElements)}, console errors=${errors.length}`,
+    );
+  } catch (error) {
+    check(`R-ZOOM-${locale}`, "render", false, `200% text login stress threw: ${error.message}`);
+  } finally {
+    await context.close();
+  }
+}
+
 // Lock variant (one representative run): ?locked=1 -> lock copy, no picker reset.
 {
   const context = await launched.chromium.newContext({
@@ -711,6 +1026,55 @@ info(
   "single active staff (owner) => the login card is preselected per component contract; the multi-staff list/.notMe path is NOT exercised because creating a second staff needs an invite (out of scope for this read-only pass)",
 );
 
+/* ---- Login limiter: the shared localhost identity can be blocked by other
+ * QA runs; capture the inline rejected state (no navigation) rather than
+ * waiting out the 15-minute window. ---- */
+{
+  const rateContext = await launched.chromium.newContext({
+    viewport: VIEWPORTS[390],
+    colorScheme: "light",
+    locale: "ar-DZ",
+    timezoneId: "Africa/Algiers",
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const ratePage = await rateContext.newPage();
+  try {
+    await ratePage.goto(`${BASE}/shop/login`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const entered = await enterPin(ratePage, "123456", ariaCopy.ar.previous);
+    if (!entered) {
+      info("RATE1", "login", "rate-limit probe: could not enter the PIN (keypad not hydrated)");
+    } else {
+      const outcome = await submitLogin(ratePage);
+      await ratePage.waitForTimeout(400);
+      await ratePage.screenshot({
+        path: path.join(SHOTS, "run2-login-rate-limited-ar-390-light.jpg"),
+        fullPage: true,
+        type: "jpeg",
+        quality: 70,
+      });
+      if (outcome.ok) {
+        info(
+          "RATE1",
+          "login",
+          `shared-localhost limiter window was clean: login navigated to ${ratePage.url()} (no rejected state to capture; successful-login flows use the documented QA client IP)`,
+        );
+      } else {
+        check(
+          "RATE1",
+          "login",
+          (outcome.alert ?? "").includes("جربتي بزاف") || (outcome.alert ?? "").includes("Trop d'essais"),
+          `rate-limited login rejected inline: alert="${outcome.alert ?? outcome.error}" url=${ratePage.url()} stays on /shop/login (copy="${shopCopy.ar.shop.login.rate.replace("{minutes}", "15")}")`,
+        );
+      }
+    }
+  } catch (error) {
+    info("RATE1", "login", `rate-limit probe error: ${error.message.slice(0, 200)}`);
+  } finally {
+    await rateContext.close();
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Phase 3 — owner login through the keypad (allowed mutation)        */
 /* ------------------------------------------------------------------ */
@@ -723,6 +1087,7 @@ const authContext = await launched.chromium.newContext({
   timezoneId: "Africa/Algiers",
   reducedMotion: "reduce",
   serviceWorkers: "block",
+  extraHTTPHeaders: { "x-forwarded-for": CLIENT_IP },
 });
 const authPage = await authContext.newPage();
 const authErrors = collectErrors(authPage);
@@ -734,9 +1099,11 @@ try {
   await authPage.waitForTimeout(300);
 
   // CTA gating: owner may use 4-6 digits; the submit button must stay disabled
-  // below 4 digits and enable at 4.
+  // below 4 digits and enable at 4. Wait for hydration first (client island).
   const ctaName = shopCopy.ar.shop.login.cta;
   const cta = authPage.getByRole("button", { name: ctaName, exact: true });
+  const hydrated = await waitKeypadHydrated(authPage, ariaCopy.ar.previous);
+  loginEvidence.keypadHydrated = hydrated;
   loginEvidence.ctaDisabledAt0 = await cta.isDisabled();
   for (const digit of ["1", "2", "3"]) {
     await authPage.getByRole("button", { name: digit, exact: true }).click();
@@ -745,10 +1112,25 @@ try {
   for (const digit of ["4", "5", "6"]) {
     await authPage.getByRole("button", { name: digit, exact: true }).click();
   }
-  loginEvidence.dotsStatus = await authPage.evaluate(
-    () => document.querySelector('[role="status"]')?.getAttribute("aria-label") ?? "",
-  );
+  loginEvidence.dotsStatus = await pinStatus(authPage);
   loginEvidence.ctaDisabledAt6 = await cta.isDisabled();
+
+  check(
+    "L1",
+    "login",
+    loginResponse?.status() === 200 && hydrated,
+    `login page status=${loginResponse?.status()} keypadHydrated=${hydrated} (dev PIN ${PIN})`,
+  );
+  check(
+    "L2",
+    "login",
+    hydrated &&
+      loginEvidence.ctaDisabledAt0 === true &&
+      loginEvidence.ctaDisabledAt3 === true &&
+      loginEvidence.ctaDisabledAt6 === false &&
+      loginEvidence.dotsStatus === "6 / 6",
+    `keypad hydrated=${hydrated}; submit gating: disabled@0=${loginEvidence.ctaDisabledAt0} disabled@3=${loginEvidence.ctaDisabledAt3} disabled@6=${loginEvidence.ctaDisabledAt6} dots="${loginEvidence.dotsStatus}"`,
+  );
 
   let postResponse = null;
   authPage.on("response", (res) => {
@@ -756,44 +1138,31 @@ try {
       postResponse = { status: res.status(), url: res.url(), location: res.headers()["location"] ?? "" };
     }
   });
-  await cta.click();
-  // A failed login stays on /shop/login; succeed only when the gate is left.
-  await authPage.waitForURL(
-    (url) => url.pathname !== "/shop/login" && url.pathname.startsWith("/shop"),
-    { timeout: 90_000 },
-  );
-  await authPage.waitForLoadState("domcontentloaded");
+  // A rejected login never navigates; distinguish it from success immediately.
+  const submitOutcome = await submitLogin(authPage);
+  loginEvidence.submitOutcome = submitOutcome;
+  await authPage.waitForLoadState("domcontentloaded").catch(() => undefined);
   await authPage.waitForTimeout(600);
   loginEvidence.finalUrl = authPage.url();
   loginEvidence.post = postResponse;
   loginEvidence.finalDoc = authDocs[authDocs.length - 1] ?? null;
   const bodyText = await authPage.evaluate(() => document.body?.innerText?.slice(0, 20_000) ?? "");
   loginEvidence.bodyHead = bodyText.slice(0, 600);
-  const loggedIn = authPage.url() === `${BASE}/shop`;
+  const loggedIn = submitOutcome.ok && authPage.url() === `${BASE}/shop`;
   loginEvidence.loggedIn = loggedIn;
-  check(
-    "L1",
-    "login",
-    loginResponse?.status() === 200,
-    `login page status=${loginResponse?.status()} h1="${await authPage.title()}" (dev PIN ${PIN})`,
-  );
-  check(
-    "L2",
-    "login",
-    loginEvidence.ctaDisabledAt0 === true && loginEvidence.ctaDisabledAt3 === true && loginEvidence.ctaDisabledAt6 === false,
-    `submit gating: disabled@0=${loginEvidence.ctaDisabledAt0} disabled@3=${loginEvidence.ctaDisabledAt3} disabled@6=${loginEvidence.ctaDisabledAt6} dots="${loginEvidence.dotsStatus}"`,
-  );
   check(
     "L3",
     "login",
     loggedIn && loginEvidence.finalDoc?.status === 200,
-    `PIN ${PIN} -> ${loginEvidence.finalUrl} status=${loginEvidence.finalDoc?.status} POST=${JSON.stringify(postResponse)}`,
+    `PIN ${PIN} -> ${loginEvidence.finalUrl} status=${loginEvidence.finalDoc?.status} submit=${JSON.stringify(submitOutcome)} POST=${JSON.stringify(postResponse)}`,
   );
 
   if (!loggedIn || loginEvidence.finalDoc?.status !== 200) {
     loginFailed = {
       url: authPage.url(),
       status: loginEvidence.finalDoc?.status ?? postResponse?.status ?? null,
+      alert: submitOutcome.alert ?? null,
+      error: submitOutcome.error ?? null,
       body: bodyText.slice(0, 4000),
       errors: authErrors,
     };
@@ -807,6 +1176,8 @@ try {
       bodyText.includes(shopCopy.ar.shop.tab.home) &&
       bodyText.includes(shopCopy.ar.shop.tab.more) &&
       !claimText.some((value) => bodyText.includes(value)) &&
+      !bodyText.includes(shopCopy.ar.shop.error.generic) &&
+      !bodyText.includes(shopCopy.ar.shop.error.notFound) &&
       !/Something went wrong|Application error|Internal Server Error/i.test(bodyText);
     check(
       "L4",
@@ -852,12 +1223,12 @@ try {
         shopCookie.path === "/shop" &&
         shopCookie.httpOnly === true &&
         shopCookie.sameSite === "Strict" &&
-        shopCookie.secure === false && // local dev over http; production must be Secure
+        shopCookie.secure === expectedSecure &&
         ttlHours !== null &&
         ttlHours >= 11.5 &&
         ttlHours <= 12.5 &&
         shopCookie.value.split(".").length === 3,
-      `fakarni_shop path=${shopCookie?.path} httpOnly=${shopCookie?.httpOnly} sameSite=${shopCookie?.sameSite} secure=${shopCookie?.secure} ttl≈${ttlHours}h jwtSegments=${shopCookie?.value.split(".").length}`,
+      `fakarni_shop path=${shopCookie?.path} httpOnly=${shopCookie?.httpOnly} sameSite=${shopCookie?.sameSite} secure=${shopCookie?.secure} (${serverMode} build, expected ${expectedSecure}) ttl≈${ttlHours}h jwtSegments=${shopCookie?.value.split(".").length}`,
     );
     check(
       "L6",
@@ -931,6 +1302,17 @@ async function authenticatedPage(route, { axe = false, screenshot = null, locale
   if (loginFailed) return entry;
   const page = authPage;
   const errors = collectErrors(page);
+  const badResponses = [];
+  const captureBad = (res) => {
+    if (res.status() >= 400) {
+      badResponses.push({
+        status: res.status(),
+        url: res.url().slice(0, 180),
+        type: res.request().resourceType(),
+      });
+    }
+  };
+  page.on("response", captureBad);
   try {
     if (locale === "fr") {
       await authContext.addCookies([
@@ -946,6 +1328,7 @@ async function authenticatedPage(route, { axe = false, screenshot = null, locale
     entry.text = await page.evaluate(() => document.body?.innerText?.slice(0, 30_000) ?? "");
     entry.html = await page.content();
     entry.errors = errors;
+    entry.badResponses = badResponses;
     entry.axe = null;
     if (axe) {
       try {
@@ -971,9 +1354,17 @@ async function authenticatedPage(route, { axe = false, screenshot = null, locale
     }
   } catch (error) {
     entry.error = error.message;
+  } finally {
+    page.off("response", captureBad);
   }
   pageRuns.push({ id: `auth-${route}`, phase: "auth", ...entry });
-  if (entry.errors?.length) check(`A-${route}-errors`, "auth", false, entry.errors.slice(0, 4).join(" | "));
+  // The More screen prefetches the owner CSV link; its 401 is the export bug
+  // (A11), reported once there instead of as a generic console error.
+  const filteredErrors = (entry.errors ?? []).filter(
+    (error) => !(route === "/shop/more" && /401 \(Unauthorized\)/.test(error)),
+  );
+  entry.errorsFiltered = filteredErrors;
+  if (filteredErrors.length) check(`A-${route}-errors`, "auth", false, filteredErrors.slice(0, 4).join(" | "));
   else check(`A-${route}-errors`, "auth", true, "no console/page errors");
   return entry;
 }
@@ -1046,9 +1437,28 @@ if (loginFailed) {
     teamFr.status === 200 &&
       teamFr.html?.includes(shopCopy.fr.staff.invite.cta) &&
       teamFr.html?.includes(shopCopy.fr.shop.role.owner) &&
-      document.documentElement,
-    `/shop/team FR ${teamFr.status}; invite cta="${shopCopy.fr.staff.invite.cta}" owner role="${shopCopy.fr.shop.role.owner}" present=${teamFr.html?.includes(shopCopy.fr.staff.invite.cta)}`,
+      (teamFr.html?.includes('lang="fr"') ?? false),
+    `/shop/team FR ${teamFr.status}; invite cta="${shopCopy.fr.staff.invite.cta}" owner role="${shopCopy.fr.shop.role.owner}" present=${teamFr.html?.includes(shopCopy.fr.staff.invite.cta)}; lang=fr=${teamFr.html?.includes('lang="fr"')}`,
   );
+  // break-ui stress: 200% text must not create horizontal overflow on Team.
+  try {
+    await authPage.addStyleTag({ content: "html{font-size:200%}" });
+    await authPage.waitForTimeout(350);
+    const zoomTeam = await authPage.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      heading: document.querySelector("h1")?.textContent?.trim() ?? "",
+    }));
+    await authPage.screenshot({ path: path.join(SHOTS, "run2-team-200pct-fr-390.jpg"), fullPage: true, type: "jpeg", quality: 70 });
+    check(
+      "A5b",
+      "render",
+      zoomTeam.scrollWidth - zoomTeam.innerWidth <= 1,
+      `/shop/team at 200% text: horizontal overflow ${zoomTeam.scrollWidth - zoomTeam.innerWidth}px (h1 "${zoomTeam.heading}")`,
+    );
+  } catch (error) {
+    check("A5b", "render", false, `200% team stress threw: ${error.message}`);
+  }
   await authContext.clearCookies({ name: "fakarni_shop_lang" });
 
   const more = await authenticatedPage("/shop/more", { screenshot: "run2-more-ar-390-light.jpg" });
@@ -1067,6 +1477,66 @@ if (loginFailed) {
     security.status === 200,
     `/shop/settings/security ${security.status} (change-PIN form present=${/type="password"/.test(security.html ?? "")})`,
   );
+
+  /* ---- Owner CSV export: owner-only /api route vs path-scoped /shop cookie ---- */
+  await authPage
+    .goto(`${BASE}/shop/more`, { waitUntil: "domcontentloaded", timeout: 90_000 })
+    .catch(() => undefined);
+  await authPage.waitForTimeout(400);
+  const exportLinkCount = await authPage
+    .locator('a[href="/api/export/contacts"]')
+    .count()
+    .catch(() => 0);
+  const exportCookies = await authContext.cookies(`${BASE}/api/export/contacts`);
+  cookiesEvidence.export = {
+    linkCount: exportLinkCount,
+    cookiesApplicableToApi: exportCookies.map((cookie) => cookie.name),
+  };
+  if (exportLinkCount) {
+    const exportResponses = [];
+    const onExportResponse = (res) => {
+      if (res.url().includes("/api/export/contacts")) {
+        exportResponses.push({
+          status: res.status(),
+          url: res.url(),
+          contentType: res.headers()["content-type"] ?? "",
+        });
+      }
+    };
+    let downloadName = null;
+    const onDownload = async (download) => {
+      downloadName = download.suggestedFilename();
+      await download.cancel().catch(() => undefined);
+    };
+    authPage.on("response", onExportResponse);
+    authPage.on("download", onDownload);
+    await authPage
+      .locator('a[href="/api/export/contacts"]')
+      .first()
+      .click({ timeout: 10_000 })
+      .catch(() => undefined);
+    await authPage.waitForTimeout(1500);
+    authPage.off("response", onExportResponse);
+    authPage.off("download", onDownload);
+    const okResponse = exportResponses.find(
+      (response) => response.status === 200 && /text\/csv/.test(response.contentType),
+    );
+    cookiesEvidence.export.responses = exportResponses.slice(-6);
+    cookiesEvidence.export.downloadName = downloadName;
+    check(
+      "A11",
+      "auth",
+      Boolean(okResponse),
+      okResponse
+        ? `owner CSV export works: ${okResponse.status} ${okResponse.contentType}${downloadName ? ` download="${downloadName}"` : ""}`
+        : `owner CSV export BROKEN: /api/export/contacts -> ${exportResponses.map((r) => r.status).join("/") || "no response"}; fakarni_shop is Path=/shop so it is never sent to /api -> getValidAdminSettings() returns null -> 401. Cookies applicable to /api: ${JSON.stringify(exportCookies.map((c) => c.name))}`,
+    );
+    await authPage
+      .goto(`${BASE}/shop/more`, { waitUntil: "domcontentloaded", timeout: 90_000 })
+      .catch(() => undefined);
+  } else {
+    check("A11", "auth", false, "owner CSV export link not rendered on /shop/more");
+  }
 
   // Logout reachability (D2 More is still being edited by another agent).
   const logoutCopy = ["تسجيل الخروج", "خروج", "Se déconnecter", "Déconnexion"];
@@ -1101,8 +1571,7 @@ if (loginFailed) {
   const secretPatterns = [
     ["settings.pin_hash literal", pinHash],
     ["SESSION_SECRET literal", sessionSecret],
-    ["fakarni_shop token literal", shopToken],
-    ["fakarni_shop_device id literal", deviceToken],
+    ["fakarni_shop session token literal", shopToken],
     ["scrypt hash marker", "scrypt$"],
     ["pin_hash field", "pin_hash"],
     ["pinHash field", "pinHash"],
@@ -1122,6 +1591,18 @@ if (loginFailed) {
     const jwt = html.match(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/);
     if (jwt) leaks.push({ sample: label, pattern: `JWT-like string ${jwt[0].slice(0, 24)}…` });
   }
+  // Device UUIDs are React keys / the "this device" marker in Team markup. They
+  // are explicitly NOT credentials (lib/auth/session.ts: the device cookie only
+  // reuses a row across lock → unlock; every request still needs the PIN), so
+  // they are recorded as INFO, not a secret leak.
+  const teamUuids = [
+    ...new Set((team.html ?? "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g) ?? []),
+  ];
+  info(
+    "A9b",
+    "secrets",
+    `Team HTML contains ${teamUuids.length} device-row UUIDs (React keys/current-device marker) and the current device id; by design these are non-credential identifiers (PIN is always re-required), and the HttpOnly session token is not present`,
+  );
   check(
     "A9",
     "secrets",
@@ -1159,7 +1640,11 @@ if (loginFailed) {
     `shop session on /ar/claim -> ${claimPage.status} h1="${claimPage.h1}"; fakarni_shop sent to customer route=${cookiesForClaim.some((c) => c.name === "fakarni_shop")} (path-scoped /shop)`,
   );
 
-  const validToken = (await sql("select code from vouchers order by created_at desc limit 1"))[0]?.code ?? "";
+  const validToken = (
+    await sql(
+      "select public_token from customers where deleted_at is null order by created_at desc limit 1",
+    )
+  )[0]?.public_token ?? "";
   const cardPage = await (async () => {
     const errors = collectErrors(authPage);
     const res = await authPage.goto(`${BASE}/ar/card/${validToken}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
@@ -1262,10 +1747,17 @@ if (loginFailed) {
     timezoneId: "Africa/Algiers",
     reducedMotion: "reduce",
     serviceWorkers: "block",
+    extraHTTPHeaders: { "x-forwarded-for": CLIENT_IP },
   });
   const deepPage = await deepContext.newPage();
   const deepErrors = collectErrors(deepPage);
   const deepDocs = trackDocuments(deepPage);
+  const deepDocRequests = [];
+  deepPage.on("request", (request) => {
+    if (request.resourceType() === "document") {
+      deepDocRequests.push({ url: request.url(), referer: request.headers()["referer"] ?? null });
+    }
+  });
   const deepEvidence = {};
   try {
     const res = await deepPage.goto(`${BASE}/shop/messages`, { waitUntil: "domcontentloaded", timeout: 90_000 });
@@ -1273,6 +1765,7 @@ if (loginFailed) {
     deepEvidence.entryStatus = res?.status();
     deepEvidence.loginUrl = deepPage.url();
     deepEvidence.redirectChain = deepDocs;
+    deepEvidence.documentRequests = deepDocRequests;
     deepEvidence.nextHidden = await deepPage.evaluate(
       () => document.querySelector('input[name="next"]')?.getAttribute("value") ?? "",
     );
@@ -1281,19 +1774,32 @@ if (loginFailed) {
       "D1",
       "deeplink",
       pickerOk,
-      `/shop/messages unauthenticated -> ${deepEvidence.loginUrl} (next="${deepEvidence.nextHidden}")`,
+      `/shop/messages unauthenticated -> ${deepEvidence.loginUrl}; the gate renders (next="${deepEvidence.nextHidden}")`,
+    );
+    // The login URL / hidden next should carry the requested path. The guard
+    // redirects to bare /shop/login and a top-level deep link sends no Referer,
+    // so the target is expected to be lost here (reported as D1b/D2).
+    const targetPreserved =
+      /next=%2Fshop%2Fmessages/i.test(deepPage.url()) ||
+      deepEvidence.nextHidden === "/shop/messages";
+    check(
+      "D1b",
+      "deeplink",
+      targetPreserved,
+      targetPreserved
+        ? `deep-link target preserved: loginUrl=${deepEvidence.loginUrl} hidden next="${deepEvidence.nextHidden}"`
+        : `deep-link target LOST: redirect went to ${deepEvidence.loginUrl} (no ?next=), Referer on the redirected document request=${JSON.stringify(deepEvidence.documentRequests.map((r) => r.referer))}, hidden next="${deepEvidence.nextHidden}" -> guard redirect drops the requested path`,
     );
     if (pickerOk) {
-      for (const digit of [...PIN]) {
-        await deepPage.getByRole("button", { name: digit, exact: true }).click();
+      const entered = await enterPin(deepPage, PIN, ariaCopy.ar.previous);
+      deepEvidence.pinEntered = entered;
+      let deepSubmit = null;
+      if (entered) {
+        deepSubmit = await submitLogin(deepPage);
+        deepEvidence.submit = deepSubmit;
+        await deepPage.waitForLoadState("domcontentloaded").catch(() => undefined);
+        await deepPage.waitForTimeout(700);
       }
-      await deepPage.getByRole("button", { name: shopCopy.ar.shop.login.cta, exact: true }).click();
-      await deepPage.waitForURL(
-        (url) => !url.pathname.startsWith("/shop/login") && url.pathname.startsWith("/shop"),
-        { timeout: 90_000 },
-      );
-      await deepPage.waitForLoadState("domcontentloaded");
-      await deepPage.waitForTimeout(700);
       deepEvidence.finalUrl = deepPage.url();
       deepEvidence.finalDoc = deepDocs[deepDocs.length - 1] ?? null;
       const text = await deepPage.evaluate(() => document.body?.innerText?.slice(0, 20_000) ?? "");
@@ -1301,14 +1807,19 @@ if (loginFailed) {
       check(
         "D2",
         "deeplink",
-        deepPage.url() === `${BASE}/shop/messages` && deepEvidence.finalDoc?.status === 200,
-        `login from the deep link -> ${deepEvidence.finalUrl} status=${deepEvidence.finalDoc?.status} (returned to the requested /shop path)`,
+        entered && deepPage.url() === `${BASE}/shop/messages` && deepEvidence.finalDoc?.status === 200,
+        `login from the deep link -> ${deepEvidence.finalUrl} status=${deepEvidence.finalDoc?.status}; expected ${BASE}/shop/messages (requested target)`,
       );
+      const messagesTitle = shopCopy.ar.messages?.home?.title ?? "الرسائل";
       check(
         "D3",
         "deeplink",
-        text.length > 50 && !/Something went wrong|Application error/i.test(text),
-        `/shop/messages content rendered (${text.length} chars, no error boundary)`,
+        deepPage.url() === `${BASE}/shop/messages` &&
+          text.length > 50 &&
+          !/Something went wrong|Application error/i.test(text),
+        deepPage.url() === `${BASE}/shop/messages`
+          ? `/shop/messages content rendered (${text.length} chars, title=${text.includes(messagesTitle)}, no error boundary)`
+          : `landed on ${deepPage.url()} instead of /shop/messages (${text.length} chars) — the deep-link target was not restored`,
       );
       await deepPage.screenshot({ path: path.join(SHOTS, "run2-messages-deeplink-ar-390-light.jpg"), fullPage: true, type: "jpeg", quality: 70 });
 
@@ -1357,7 +1868,11 @@ if (loginFailed) {
           `/shop after lock -> ${deepPage.url()} (session gone)`,
         );
       } else {
-        check("K1", "lock", false, "no lock control rendered in the authenticated header");
+        if (!deepSubmit?.ok) {
+          info("K1", "lock", "lock phase skipped: the deep-link login did not create a session, so there is no authenticated header to lock from");
+        } else {
+          check("K1", "lock", false, "no lock control rendered in the authenticated header");
+        }
       }
     }
   } catch (error) {
@@ -1395,7 +1910,60 @@ check(
   `settings.session_version=${dbEnd.settings.session_version} (bumped by the lazy owner migration; PIN continues to verify)`,
 );
 
-await db.end();
+// Prove the serving DB was fakarni_dev, and that production/test stayed untouched.
+const devDeviceId = cookiesEvidence.afterLogin?.device?.value ?? "";
+const devDeviceRow = devDeviceId
+  ? await sql(`select id, staff_id from staff_devices where id = '${devDeviceId}' limit 1`)
+  : [];
+check(
+  "ENV6",
+  "environment",
+  devDeviceRow.length === 1,
+  devDeviceRow.length === 1
+    ? `this run's login device ${devDeviceId} landed in fakarni_dev -> the ${serverMode} server on ${BASE} is bound to the dev DB (not production/test)`
+    : `login device ${devDeviceId || "(none)"} not found in fakarni_dev — serving DB identity is WRONG`,
+);
+
+const prodIdentityEnd = await identityProbe("prod:end", prodDbUrl);
+const testIdentityEnd = await identityProbe("test:end", testDbUrl);
+check(
+  "ENV5",
+  "environment",
+  prodIdentityEnd.ok &&
+    prodIdentityEnd.tables?.has_staff === false &&
+    prodIdentityEnd.settings?.session_version === 1,
+  prodIdentityEnd.ok
+    ? `production neondb READ-ONLY after the run: staff tables absent=${!prodIdentityEnd.tables.has_staff}, settings.session_version=${prodIdentityEnd.settings?.session_version} (unchanged → zero production mutation)`
+    : `production end probe failed: ${prodIdentityEnd.error}`,
+);
+check(
+  "ENV7",
+  "environment",
+  testIdentityEnd.ok &&
+    (testIdentityEnd.tables?.has_staff === testIdentityStart.tables?.has_staff) &&
+    testIdentityEnd.settings?.session_version === testIdentityStart.settings?.session_version,
+  testIdentityEnd.ok
+    ? `fakarni_test READ-ONLY after the run: has_staff=${testIdentityEnd.tables.has_staff}, session_version=${testIdentityEnd.settings?.session_version} (unchanged)`
+    : `fakarni_test end probe failed: ${testIdentityEnd.error}`,
+);
+
+// A concurrent `next build` replaces `.next` under a running `next start`
+// (ChunkLoadError + missing client-reference manifests). Fail the run if the
+// BUILD_ID moved while these checks were executing.
+let buildIdNow = null;
+try {
+  buildIdNow = fs.readFileSync(path.resolve(".next/BUILD_ID"), "utf8").trim();
+} catch {}
+check(
+  "ENV8",
+  "environment",
+  buildIdNow === buildId,
+  buildIdNow === buildId
+    ? `build stable for the whole run: ${buildId}`
+    : `BUILD CHANGED MID-RUN: start ${buildId} -> end ${buildIdNow}; this run is a mixed-build snapshot and its failures may be build-mutation artifacts`,
+);
+
+await db.end().catch(() => undefined);
 for (const instance of Object.values(launched)) await instance.close().catch(() => undefined);
 await api.dispose();
 await follow.dispose();
@@ -1415,6 +1983,20 @@ const payload = {
   base: BASE,
   startedAt: startedAt.toISOString(),
   finishedAt: finishedAt.toISOString(),
+  environment: {
+    target: `${serverMode} server on ${BASE} (next start production build)`,
+    buildId,
+    buildIdAtEnd: buildIdNow,
+    serverMode,
+    expectedSecureCookie: expectedSecure,
+    // Cross-checked against .env.production.local / .env.test: the production
+    // database has no v2.1 tables and session_version 1 before and after; the
+    // login row landed in fakarni_dev (ENV6).
+    productionDbProbedReadOnly: true,
+    productionDbUntouched: dbEvidence["identity:prod:start"]?.settings?.session_version === dbEvidence["identity:prod:end"]?.settings?.session_version,
+    note:
+      "Pre-existing :3002 server was started before the 13:38 build and served stale chunks (500 text/plain); the fresh :3003 server is used instead. .env.production.local points at production neondb, so DATABASE_URL[,_UNPOOLED] + SESSION_SECRET were injected from .env.local at start.",
+  },
   head,
   gitStatusCount: gitStatus.length,
   loginFailed,

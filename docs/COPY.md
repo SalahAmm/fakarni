@@ -490,7 +490,7 @@
 | `settings.security.current` | الرمز الحالي | Code actuel |
 | `settings.security.new` | الرمز الجديد | Nouveau code |
 | `settings.security.confirm` | أعد الرمز الجديد | Confirmez le nouveau code |
-| `settings.security.hint` | 6 أرقام. ما كانش استرجاع. | 6 chiffres. Aucune récupération. |
+| `settings.security.hint` | 6 أرقام. الاسترجاع عبر الدعم. | 6 chiffres. Récupération via le support. |
 | `settings.security.lock` | اقفل درك | Verrouiller maintenant |
 | `settings.data.export` | حمّل الزوار CSV | Télécharger les visiteurs (CSV) |
 | `settings.data.delete` | حذف زائر | Supprimer un visiteur |

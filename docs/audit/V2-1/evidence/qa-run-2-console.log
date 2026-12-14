@@ -1,0 +1,173 @@
+[2026-12-14T13:06:40.028Z] 
+== Phase 0: environment identity + DB baseline + HTTP ==
+[2026-12-14T13:06:42.202Z] [PASS] ENV1 production neondb READ-ONLY: staff tables absent=true, settings.session_version=1 (unmigrated; must stay untouched)
+[2026-12-14T13:06:42.202Z] [INFO] ENV2 fakarni_test READ-ONLY: has_staff=true, session_version=1, staff is not the serving DB unless the later login row lands there
+[2026-12-14T13:06:42.202Z] [INFO] ENV3 build id on disk: GxuU0Gvgp6wlhCoUBYfJT ; target: http://127.0.0.1:3003
+[2026-12-14T13:06:42.202Z] [INFO] ENV3b pre-existing :3002 was a production-mode server started before the 13:38 build (build-mutation artifact: 500 text/plain on new chunks, owner error boundary); the pre-existing :3000 is the dev-mode server. This run uses a fresh :3003 pinned to the current build.
+[2026-12-14T13:06:42.907Z] [PASS] DB0 settings id=1 pin_version=1 session_version=2 has_pin=true
+[2026-12-14T13:06:42.907Z] [PASS] DB1 staff rows=1 [{"name":"المالك","role":"owner","active":true,"sv":2}]
+[2026-12-14T13:06:42.907Z] [FAIL] DB2 no staff.legacy_owner.migrated audit row
+[2026-12-14T13:06:42.907Z] [INFO] DB3 run-start DB baseline recorded in evidence; staff ids: a939061b-c63c-40f5-befd-74793503a46e
+[2026-12-14T13:06:43.374Z] [PASS] H1 /api/health 200 {"ok":true,"service":"fakarni","db":true,"schema":true}
+[2026-12-14T13:06:43.671Z] [PASS] H2 /shop (no session) -> 307 /shop/login
+[2026-12-14T13:06:43.830Z] [PASS] H3 /shop/messages (no session) -> 307 /shop/login
+[2026-12-14T13:06:43.970Z] [PASS] H4 /shop/team (no session) -> 307 /shop/login
+[2026-12-14T13:06:44.106Z] [PASS] H5 /shop/insights (no session) -> 307 /shop/login
+[2026-12-14T13:06:44.249Z] [PASS] H6 /shop/settings (no session) -> 307 /shop/login
+[2026-12-14T13:06:44.253Z] [PASS] H7 /admin -> 307 /shop
+[2026-12-14T13:06:44.255Z] [PASS] H8 /ar/admin -> 307 /shop
+[2026-12-14T13:06:44.259Z] [PASS] H9 /ar/admin/login -> 307 /shop/login
+[2026-12-14T13:06:44.262Z] [PASS] H10 /fr/admin/insights -> 307 /shop/insights
+[2026-12-14T13:06:44.437Z] [PASS] H11 /start -> 307 /ar/start -> /ar/claim (never /shop)
+[2026-12-14T13:06:44.716Z] [PASS] H12 /fr/start -> /fr/claim (never /shop)
+[2026-12-14T13:06:44.983Z] [PASS] H13 fakarni_customer on /shop -> 307 /shop/login; on /shop/team -> 307 /shop/login
+[2026-12-14T13:06:44.998Z] [PASS] H14 /ar/claim with fakarni_customer -> 200 (customer app; no /shop markup in head)
+[2026-12-14T13:06:45.137Z] [PASS] H15 /shop with bogus fakarni_shop -> 307 /shop/login
+[2026-12-14T13:06:45.436Z] [PASS] H16 /shop with bogus fakarni_admin -> 307 /shop/login
+[2026-12-14T13:06:45.568Z] [PASS] H17 /shop/team with bogus fakarni_admin -> 307 /shop/login
+[2026-12-14T13:06:45.850Z] [PASS] H18 /shop/login 200 set-cookie=[] admin-links=["/shop/icons/icon-192.png","/shop/icons/icon-512.png","/shop/icons/apple-touch-icon.png"] claim-copy-leaks=[]
+[2026-12-14T13:06:45.850Z] [PASS] H19 cache-control="no-store, max-age=0", x-robots-tag="noindex, nofollow", frame-ancestors present=true
+[2026-12-14T13:06:45.894Z] [PASS] ENV4 production build (id GxuU0Gvgp6wlhCoUBYfJT); first 4 JS chunks -> 4 OK
+[2026-12-14T13:06:46.162Z] [PASS] H20 /shop/login?next=//evil.example/steal hidden next="/shop" (expected "/shop")
+[2026-12-14T13:06:46.428Z] [PASS] H21 /shop/login?next=https%3A%2F%2Fevil.example hidden next="/shop" (expected "/shop")
+[2026-12-14T13:06:46.845Z] [PASS] H22 /shop/login?next=/shop/messages hidden next="/shop/messages" (expected "/shop/messages")
+[2026-12-14T13:06:46.999Z] [INFO] H23 /shop/setup with settings present -> 404 (renders locked state)
+[2026-12-14T13:06:46.999Z] 
+== Phase 1: keypad order source assertions ==
+[2026-12-14T13:06:47.000Z] [PASS] K0 forced-LTR digit grid in staff-login.tsx=true and pin-pad.tsx=true (counter keypad is 1-2-3 in Arabic too)
+[2026-12-14T13:06:47.000Z] 
+== Phase 2: /shop/login render matrix (16 runs) ==
+[2026-12-14T13:06:48.069Z] [PASS] staff-login-ar-320-light-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:06:48.069Z] [PASS] staff-login-ar-320-light-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[39,125,211]
+[2026-12-14T13:06:48.764Z] [PASS] staff-login-ar-320-light-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:48.810Z] [PASS] staff-login-ar-320-light-chromium-errors no console/page/request errors
+[2026-12-14T13:06:49.701Z] [PASS] staff-login-fr-320-light-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:06:49.701Z] [PASS] staff-login-fr-320-light-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[39,125,211]
+[2026-12-14T13:06:50.401Z] [PASS] staff-login-fr-320-light-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:50.443Z] [PASS] staff-login-fr-320-light-chromium-errors no console/page/request errors
+[2026-12-14T13:06:51.336Z] [PASS] staff-login-ar-320-dark-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:06:51.336Z] [PASS] staff-login-ar-320-dark-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[39,125,211]
+[2026-12-14T13:06:52.011Z] [PASS] staff-login-ar-320-dark-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:52.058Z] [PASS] staff-login-ar-320-dark-chromium-errors no console/page/request errors
+[2026-12-14T13:06:52.958Z] [PASS] staff-login-fr-320-dark-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:06:52.959Z] [PASS] staff-login-fr-320-dark-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[39,125,211]
+[2026-12-14T13:06:53.683Z] [PASS] staff-login-fr-320-dark-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:53.725Z] [PASS] staff-login-fr-320-dark-chromium-errors no console/page/request errors
+[2026-12-14T13:06:54.628Z] [PASS] staff-login-ar-390-light-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:06:54.628Z] [PASS] staff-login-ar-390-light-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[74,160,246]
+[2026-12-14T13:06:55.383Z] [PASS] staff-login-ar-390-light-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:55.430Z] [PASS] staff-login-ar-390-light-chromium-errors no console/page/request errors
+[2026-12-14T13:06:56.353Z] [PASS] staff-login-fr-390-light-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:06:56.353Z] [PASS] staff-login-fr-390-light-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[74,160,246]
+[2026-12-14T13:06:57.035Z] [PASS] staff-login-fr-390-light-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:57.080Z] [PASS] staff-login-fr-390-light-chromium-errors no console/page/request errors
+[2026-12-14T13:06:58.005Z] [PASS] staff-login-ar-390-dark-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:06:58.005Z] [PASS] staff-login-ar-390-dark-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[74,160,246]
+[2026-12-14T13:06:58.698Z] [PASS] staff-login-ar-390-dark-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:06:58.742Z] [PASS] staff-login-ar-390-dark-chromium-errors no console/page/request errors
+[2026-12-14T13:06:59.646Z] [PASS] staff-login-fr-390-dark-chromium {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:06:59.646Z] [PASS] staff-login-fr-390-dark-chromium-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[74,160,246]
+[2026-12-14T13:07:00.279Z] [PASS] staff-login-fr-390-dark-chromium-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:00.325Z] [PASS] staff-login-fr-390-dark-chromium-errors no console/page/request errors
+[2026-12-14T13:07:01.689Z] [PASS] staff-login-ar-320-light-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:07:01.689Z] [PASS] staff-login-ar-320-light-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[39,125,211]
+[2026-12-14T13:07:02.334Z] [PASS] staff-login-ar-320-light-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:02.416Z] [PASS] staff-login-ar-320-light-webkit-errors no console/page/request errors
+[2026-12-14T13:07:03.627Z] [PASS] staff-login-fr-320-light-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:07:03.628Z] [PASS] staff-login-fr-320-light-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[39,125,211]
+[2026-12-14T13:07:04.302Z] [PASS] staff-login-fr-320-light-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:04.385Z] [PASS] staff-login-fr-320-light-webkit-errors no console/page/request errors
+[2026-12-14T13:07:05.793Z] [PASS] staff-login-ar-320-dark-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:07:05.793Z] [PASS] staff-login-ar-320-dark-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[39,125,211]
+[2026-12-14T13:07:07.071Z] [PASS] staff-login-ar-320-dark-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:07.167Z] [PASS] staff-login-ar-320-dark-webkit-errors no console/page/request errors
+[2026-12-14T13:07:08.548Z] [PASS] staff-login-fr-320-dark-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:07:08.548Z] [PASS] staff-login-fr-320-dark-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[39,125,211]
+[2026-12-14T13:07:09.205Z] [PASS] staff-login-fr-320-dark-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:09.303Z] [PASS] staff-login-fr-320-dark-webkit-errors no console/page/request errors
+[2026-12-14T13:07:10.626Z] [PASS] staff-login-ar-390-light-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:07:10.627Z] [PASS] staff-login-ar-390-light-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[74,160,246]
+[2026-12-14T13:07:11.385Z] [PASS] staff-login-ar-390-light-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:11.466Z] [PASS] staff-login-ar-390-light-webkit-errors no console/page/request errors
+[2026-12-14T13:07:12.776Z] [PASS] staff-login-fr-390-light-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:07:12.776Z] [PASS] staff-login-fr-390-light-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[74,160,246]
+[2026-12-14T13:07:13.408Z] [PASS] staff-login-fr-390-light-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:13.482Z] [PASS] staff-login-fr-390-light-webkit-errors no console/page/request errors
+[2026-12-14T13:07:14.723Z] [PASS] staff-login-ar-390-dark-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"دخول المحل"}
+[2026-12-14T13:07:14.723Z] [PASS] staff-login-ar-390-dark-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-دخول x=[74,160,246]
+[2026-12-14T13:07:15.398Z] [PASS] staff-login-ar-390-dark-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:15.466Z] [PASS] staff-login-ar-390-dark-webkit-errors no console/page/request errors
+[2026-12-14T13:07:16.705Z] [PASS] staff-login-fr-390-dark-webkit {"status":200,"langOk":true,"h1Ok":true,"pinOk":true,"staffOk":true,"rememberOk":true,"ctaOk":true,"noClaimCopy":true,"noAdminLink":true,"shopManifest":true,"noCustomerManifest":true,"schemeOk":true,"overflow":0,"keypadOk":true,"h1":"Connexion boutique"}
+[2026-12-14T13:07:16.705Z] [PASS] staff-login-fr-390-dark-webkit-keypad 1-2-3 left→right in every row (grid dir=ltr); DOM order 1234567890; bottom row erase-0-Ouvrir x=[74,160,246]
+[2026-12-14T13:07:17.380Z] [PASS] staff-login-fr-390-dark-webkit-axe critical=0 serious=0 moderate=0
+[2026-12-14T13:07:17.457Z] [PASS] staff-login-fr-390-dark-webkit-errors no console/page/request errors
+[2026-12-14T13:07:18.540Z] [FAIL] R-ZOOM-ar 200% text /shop/login ar: overflow=250px, keypad 1-2-3 left→right=true, h1="دخول المحل", overflow elements=[{"tag":"DIV","cls":"mx-auto mt-5 flex w-fit items-center gap-2","width":608,"text":""}], console errors=0
+[2026-12-14T13:07:19.587Z] [FAIL] R-ZOOM-fr 200% text /shop/login fr: overflow=250px, keypad 1-2-3 left→right=true, h1="Connexion boutique", overflow elements=[{"tag":"DIV","cls":"mx-auto mt-5 flex w-fit items-center gap-2","width":608,"text":""},{"tag":"SPAN","cls":"flex h-14 w-11 items-center justify-center rounded-[10px] border bg-card transition-colors border-se","width":88,"text":""},{"tag":"SPAN","cls":"flex h-14 w-11 items-center justify-center rounded-[10px] border bg-card transition-colors border-se","width":88,"text":""},{"tag":"SPAN","cls":"flex h-14 w-11 items-center justify-center rounded-[10px] border bg-card transition-colors border-se","width":88,"text":""}], console errors=0
+[2026-12-14T13:07:20.625Z] [PASS] R-LOCK locked=1 -> h1="دخول المحل" sub="قفلتها بيدك." (expected "قفلتها بيدك.") pin=true staffId=true
+[2026-12-14T13:07:20.625Z] [PASS] R-LOCK-errors no console errors
+[2026-12-14T13:07:20.670Z] [INFO] R-PICKER single active staff (owner) => the login card is preselected per component contract; the multi-staff list/.notMe path is NOT exercised because creating a second staff needs an invite (out of scope for this read-only pass)
+[2026-12-14T13:07:21.112Z] [INFO] RATE1 rate-limit probe error: Cannot access 'PIN' before initialization
+[2026-12-14T13:07:21.116Z] 
+== Phase 3: staff/legacy-owner login with dev PIN ==
+[2026-12-14T13:07:22.559Z] [PASS] L1 login page status=200 keypadHydrated=true (dev PIN 123456)
+[2026-12-14T13:07:22.559Z] [PASS] L2 keypad hydrated=true; submit gating: disabled@0=true disabled@3=true disabled@6=false dots="6 / 6"
+[2026-12-14T13:07:26.199Z] [PASS] L3 PIN 123456 -> http://127.0.0.1:3003/shop status=200 submit={"ok":true} POST={"status":200,"url":"http://127.0.0.1:3003/shop/login","location":""}
+[2026-12-14T13:07:26.203Z] [PASS] L4 /shop owner home: tab copy اليوم/المزيد present=true/true; no claim copy; no error boundary
+[2026-12-14T13:07:26.220Z] [PASS] L5 fakarni_shop path=/shop httpOnly=true sameSite=Strict secure=true (production build, expected true) ttl≈12h jwtSegments=3
+[2026-12-14T13:07:26.220Z] [PASS] L6 fakarni_shop_device path=/shop httpOnly=true sameSite=Strict
+[2026-12-14T13:07:26.221Z] [PASS] L7 legacy fakarni_admin after login: absent (cleared/never set)
+[2026-12-14T13:07:26.221Z] [PASS] L8 document.cookie cannot read the session: ""
+[2026-12-14T13:07:28.542Z] [PASS] L9 /shop/login with a live session -> http://127.0.0.1:3003/shop (gate skipped)
+[2026-12-14T13:07:28.925Z] [PASS] L10 staff.last_login_at=2026-12-14 13:07:24.721+00 device=2878ab2a-32cf-4eaa-a56a-a7da547af15a (unrevoked) latest staff.login audit=2026-12-14 13:07:24.802704+00
+[2026-12-14T13:07:28.925Z] 
+== Phase 4: authenticated owner pages ==
+[2026-12-14T13:07:32.033Z] [PASS] A-/shop-errors no console/page errors
+[2026-12-14T13:07:32.034Z] [PASS] A1 /shop 200; owner home renders (shop name "ماي لايف ماتريس"=true) and no customer claim copy exists
+[2026-12-14T13:07:32.034Z] [PASS] A1-axe home axe critical+serious=0 clean
+[2026-12-14T13:07:33.818Z] [PASS] A-/shop/messages-errors no console/page errors
+[2026-12-14T13:07:33.818Z] [PASS] A2 /shop/messages owner/manager route -> 200 (title copy present=true)
+[2026-12-14T13:07:35.946Z] [PASS] A-/shop/team-errors no console/page errors
+[2026-12-14T13:07:35.947Z] [PASS] A3 /shop/team 200; invite UI: title="زيد صاحبك" cta="اعمل دعوة" role-select=true (not submitted)
+[2026-12-14T13:07:35.947Z] [PASS] A4 team role labels owner/manager/counter = المالك/مسؤول/كاشير: all present=true
+[2026-12-14T13:07:35.947Z] [PASS] A4-axe team axe critical+serious=0 clean
+[2026-12-14T13:07:37.463Z] [PASS] A-/shop/team-errors no console/page errors
+[2026-12-14T13:07:37.463Z] [PASS] A5 /shop/team FR 200; invite cta="Créer l'invitation" owner role="Propriétaire" present=true; lang=fr=true
+[2026-12-14T13:07:37.921Z] [PASS] A5b /shop/team at 200% text: horizontal overflow 0px (h1 "Équipe")
+[2026-12-14T13:07:39.263Z] [PASS] A-/shop/more-errors no console/page errors
+[2026-12-14T13:07:39.263Z] [PASS] A6 /shop/more 200; lock affordance=true; owner-only Team link=true; language toggle=true
+[2026-12-14T13:07:40.585Z] [PASS] A-/shop/settings/security-errors no console/page errors
+[2026-12-14T13:07:40.585Z] [PASS] A7 /shop/settings/security 200 (change-PIN form present=true)
+[2026-12-14T13:07:43.210Z] [FAIL] A11 owner CSV export BROKEN: /api/export/contacts -> 401/401; fakarni_shop is Path=/shop so it is never sent to /api -> getValidAdminSettings() returns null -> 401. Cookies applicable to /api: []
+[2026-12-14T13:07:43.732Z] [FAIL] A8 no logout/sign-out affordance rendered in /shop, /shop/more, /shop/team or /shop/settings/security (logoutAction exists but is not wired to UI in this snapshot; lock is the reachable control)
+[2026-12-14T13:07:43.852Z] [INFO] A9b Team HTML contains 16 device-row UUIDs (React keys/current-device marker) and the current device id; by design these are non-credential identifiers (PIN is always re-required), and the HttpOnly session token is not present
+[2026-12-14T13:07:43.852Z] [PASS] A9 no pin hash / session secret / session token / pin_version / scrypt marker in 7 HTML samples
+[2026-12-14T13:07:43.977Z] [PASS] A10 staff_invites rows after run (must stay 0; no invite submitted): 0
+[2026-12-14T13:07:43.977Z] 
+== Phase 5: cross-app session isolation ==
+[2026-12-14T13:07:44.531Z] [PASS] I1 shop session on /ar/claim -> 200 h1="هديتك محجوزة 48 ساعة"; fakarni_shop sent to customer route=false (path-scoped /shop)
+[2026-12-14T13:07:45.326Z] [PASS] I2 shop session on /ar/card/KUTRSCVGNT3MSFJ7 -> 200 (http://127.0.0.1:3003/ar/card/KUTRSCVGNT3MSFJ7); owner console markers=none; customer pass copy present=true
+[2026-12-14T13:07:45.976Z] [PASS] I3 shop session on an invalid card token -> 404 http://127.0.0.1:3003/ar/card/definitely-not-a-token (no owner console)
+[2026-12-14T13:07:46.610Z] [PASS] I4 shop session on /start -> http://127.0.0.1:3003/ar/claim (customer-only; never /shop)
+[2026-12-14T13:07:47.753Z] [PASS] I5 fakarni_customer on /shop -> 200 http://127.0.0.1:3003/shop/login (console hidden=true)
+[2026-12-14T13:07:48.713Z] [PASS] I6 fakarni_customer on /shop/team -> 200 http://127.0.0.1:3003/shop/login
+[2026-12-14T13:07:48.924Z] [PASS] I7 /ar/claim with a real fakarni_shop token -> 200 (customer claim); /shop with fakarni_customer -> 307 /shop/login
+[2026-12-14T13:07:48.924Z] 
+== Phase 6: deep link /shop/messages ==
+[2026-12-14T13:07:49.984Z] [PASS] D1 /shop/messages unauthenticated -> http://127.0.0.1:3003/shop/login; the gate renders (next="/shop")
+[2026-12-14T13:07:49.984Z] [FAIL] D1b deep-link target LOST: redirect went to http://127.0.0.1:3003/shop/login (no ?next=), Referer on the redirected document request=[null,null], hidden next="/shop" -> guard redirect drops the requested path
+[2026-12-14T13:07:53.428Z] [FAIL] D2 login from the deep link -> http://127.0.0.1:3003/shop status=200; expected http://127.0.0.1:3003/shop/messages (requested target)
+[2026-12-14T13:07:53.428Z] [FAIL] D3 landed on http://127.0.0.1:3003/shop instead of /shop/messages (52 chars) — the deep-link target was not restored
+[2026-12-14T13:07:53.444Z] 
+== Phase 7: lock for customer / auto-lock gate ==
+[2026-12-14T13:07:54.334Z] [PASS] K1 lock (aria-label="اقفل") -> http://127.0.0.1:3003/shop/login?locked=1; fakarni_shop cleared=true; device cookie kept=true
+[2026-12-14T13:07:54.334Z] [PASS] K2 lock screen copy: h1="دخول المحل" sub="قفلتها بيدك." (expected "قفلتها بيدك.")
+[2026-12-14T13:07:55.296Z] [PASS] K3 /shop after lock -> http://127.0.0.1:3003/shop/login (session gone)
+[2026-12-14T13:07:55.301Z] 
+== Phase 8: final DB snapshot ==
+[2026-12-14T13:07:56.014Z] [PASS] DB4 final staff: [{"name":"المالك","role":"owner","active":true,"lastLogin":"2026-12-14 13:07:51.891+00"}]
+[2026-12-14T13:07:56.014Z] [PASS] DB5 staff_invites rows=0 (no invite created by this run)
+[2026-12-14T13:07:56.014Z] [PASS] DB6 settings.session_version=2 (bumped by the lazy owner migration; PIN continues to verify)
+[2026-12-14T13:07:56.130Z] [PASS] ENV6 this run's login device 2878ab2a-32cf-4eaa-a56a-a7da547af15a landed in fakarni_dev -> the production server on http://127.0.0.1:3003 is bound to the dev DB (not production/test)
+[2026-12-14T13:07:58.136Z] [PASS] ENV5 production neondb READ-ONLY after the run: staff tables absent=true, settings.session_version=1 (unchanged → zero production mutation)
+[2026-12-14T13:07:58.137Z] [PASS] ENV7 fakarni_test READ-ONLY after the run: has_staff=true, session_version=1 (unchanged)
+[2026-12-14T13:07:58.137Z] [PASS] ENV8 build stable for the whole run: GxuU0Gvgp6wlhCoUBYfJT

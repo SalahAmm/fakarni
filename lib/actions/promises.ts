@@ -62,9 +62,7 @@ function cardRedirect(locale: Locale, token: string, result: string): never {
   redirect(`/${locale}/card/${encodeURIComponent(token)}?promise=${encodeURIComponent(result)}`);
 }
 
-type ActionAuth =
-  | { ok: true; staffId: string }
-  | { ok: false; error: "forbidden" };
+type ActionAuth = { ok: true; staffId: string } | { ok: false; error: "forbidden" };
 
 /**
  * Server-Action variant of `requireStaff`: an insufficient role is a typed 403
@@ -266,9 +264,7 @@ export async function createPromiseAction(formData: FormData): Promise<void> {
   cardRedirect(locale, token, result);
 }
 
-export type PromiseActionResult =
-  | { ok: true }
-  | { ok: false; error: "invalid" | "forbidden" };
+export type PromiseActionResult = { ok: true } | { ok: false; error: "invalid" | "forbidden" };
 
 /**
  * Records the owner's verdict on a promise (arrived / no-show).
@@ -374,13 +370,17 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<Prom
 }
 
 /**
- * Cancels a still-scheduled promise before its slot. Manager+; a promise
- * whose appointment already passed cannot be cancelled (it is a no-show).
+ * Cancels a still-scheduled promise before its slot.
+ *
+ * Counter+ (`roles.ts` `promises.write` = counter; D2 §1 lists promise writes
+ * under every role, and D5 §9 puts "add visitor/promise" on counter). A promise
+ * whose appointment already passed cannot be cancelled (it is a no-show). The
+ * refusal is the guard's `ForbiddenError`/redirect, never a silent pass.
  */
 export async function cancelPromiseAction(formData: FormData): Promise<void> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  const auth = await requireStaff("manager");
+  const auth = await requireStaff("counter");
 
   const parsed = promiseIdSchema.safeParse({
     locale,

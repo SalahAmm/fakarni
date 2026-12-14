@@ -4,7 +4,8 @@ import { refresh, updateTag } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff, type ShopContext } from "@/lib/auth/guard";
+import { isStaffRole, type StaffRole } from "@/lib/auth/roles";
 import { getWriteDb } from "@/lib/db/write";
 import { auditLog, customers } from "@/lib/db/schema";
 import { nextConsentVersion } from "@/lib/domain/consent";
@@ -41,12 +42,14 @@ import { notifyKillSwitchFlip } from "@/lib/notifications/messaging/staff-notify
 import { patchMessagingSettings } from "@/lib/notifications/messaging/campaigns";
 
 /**
- * Messages-lane Server Actions (ADR 0009).
+ * Messages-lane Server Actions (ADR 0009 + ADR 0010).
  *
- * Auth: the single `requireAdmin()` shop guard is used for now. TODO(ADR 0010):
- * swap to `requireStaff("owner"|"manager")`; counter must never reach these.
- * Every mutation validates with Zod, writes an audit row with the actor and
- * re-checks the Cloud gates/caps server-side — the UI is never the gate.
+ * Auth: every action is role-guarded server-side — manager+ for the Messages
+ * lane (audience, drafts, schedule/send, test-to-self, manual batch, templates)
+ * and owner-only for template approval, Cloud/kill/spend messaging settings.
+ * Counter must never reach these. Every mutation validates with Zod, writes an
+ * audit row with the real acting staff id and re-checks the Cloud gates/caps
+ * server-side — the UI is never the gate.
  */
 
 // ── Shared plumbing ────────────────────────────────────────────────────────
@@ -75,14 +78,34 @@ function serializeTemplate(template: TemplateRecord) {
 }
 
 type AuditActor = {
-  actorStaffId: string | null;
+  actorStaffId: string;
   actorLabel: string;
+  role: StaffRole;
 };
 
-function actorOf(): AuditActor {
-  // TODO(ADR 0010): read the staff id from the shop session once per-user
-  // staff sessions land. Until then the audit row records the owner session.
-  return { actorStaffId: null, actorLabel: "owner_shop_session" };
+/** The acting staff row behind the current shop session. */
+function actorFrom(context: ShopContext): AuditActor {
+  const role: StaffRole = isStaffRole(context.staff.role) ? context.staff.role : "counter";
+  return {
+    actorStaffId: context.staff.id,
+    actorLabel: context.staff.name,
+    role,
+  };
+}
+
+/**
+ * Server-Action variant of `requireStaff` (ADR 0010): returns the acting staff,
+ * or `null` when the role is too low so the action can answer a typed 403
+ * refusal without running any mutation. A missing session still redirects to the
+ * PIN wall inside `requireStaff`.
+ */
+async function messagingActor(role: StaffRole): Promise<AuditActor | null> {
+  try {
+    return actorFrom(await requireStaff(role));
+  } catch (error) {
+    if (isForbiddenError(error)) return null;
+    throw error;
+  }
 }
 
 async function audit(input: {
@@ -198,7 +221,7 @@ export type PreviewAudienceResult =
 
 /** Recomputes selected/excluded/sendable/gates server-side; no rows written. */
 export async function previewAudienceAction(input: unknown): Promise<PreviewAudienceResult> {
-  await requireAdmin();
+  if (!(await messagingActor("manager"))) return { ok: false, error: "forbidden" };
   const parsed = previewSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -232,10 +255,15 @@ function isAudienceError(error: unknown): error is Error {
 export type CampaignActionResult = ActionResult<{ campaign: SerializedCampaign }>;
 
 export async function createCampaignAction(input: unknown): Promise<CampaignActionResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignDraftSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
+  // Spend cap is an owner-only control (ADR 0009); a manager may prepare the
+  // campaign but cannot raise/own the money guard.
+  if (parsed.data.spendCap != null && actor.role !== "owner") {
+    return { ok: false, error: "forbidden" };
+  }
   try {
     const result = await createCampaignDraft(toDraftInput(parsed.data, actor.actorStaffId));
     if (!result.ok) return { ok: false, error: result.error, reason: result.reason };
@@ -257,11 +285,14 @@ export async function updateCampaignAction(
   campaignId: unknown,
   input: unknown,
 ): Promise<CampaignActionResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const id = z.string().uuid().safeParse(campaignId);
   const parsed = campaignDraftSchema.safeParse(input);
   if (!id.success || !parsed.success) return { ok: false, error: "invalid" };
+  if (parsed.data.spendCap != null && actor.role !== "owner") {
+    return { ok: false, error: "forbidden" };
+  }
   try {
     const result = await updateCampaignDraft(
       id.data,
@@ -289,8 +320,8 @@ export type ScheduleCampaignResult = ActionResult<{
 }>;
 
 export async function scheduleCampaignAction(input: unknown): Promise<ScheduleCampaignResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema.extend({ scheduledAt: z.coerce.date() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -325,8 +356,8 @@ export type SendCampaignNowResult = ActionResult<{
 };
 
 export async function sendCampaignNowAction(input: unknown): Promise<SendCampaignNowResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -404,8 +435,8 @@ export async function sendCampaignNowAction(input: unknown): Promise<SendCampaig
 export type CampaignStateResult = ActionResult<{ campaign: SerializedCampaign }>;
 
 export async function pauseCampaignAction(input: unknown): Promise<CampaignStateResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema
     .extend({ reason: z.string().trim().max(120).optional() })
     .safeParse(input);
@@ -431,8 +462,8 @@ export async function pauseCampaignAction(input: unknown): Promise<CampaignState
 }
 
 export async function resumeCampaignAction(input: unknown): Promise<CampaignStateResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -460,8 +491,8 @@ export async function resumeCampaignAction(input: unknown): Promise<CampaignStat
 }
 
 export async function cancelCampaignAction(input: unknown): Promise<CampaignStateResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema
     .extend({ reason: z.string().trim().max(120).optional() })
     .safeParse(input);
@@ -489,8 +520,8 @@ export async function cancelCampaignAction(input: unknown): Promise<CampaignStat
 export type RetryFailedResult = ActionResult<{ campaign: SerializedCampaign; retried: number }>;
 
 export async function retryFailedAction(input: unknown): Promise<RetryFailedResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -522,8 +553,8 @@ export type TestSendResult =
   | { ok: false; error: string };
 
 export async function testSendAction(input: unknown): Promise<TestSendResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = campaignIdSchema.extend({ locale: localeSchema.optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
 
@@ -565,8 +596,8 @@ export type ClaimManualTaskResult =
   | { ok: false; error: string; nextSlotAt?: string };
 
 export async function claimManualTaskAction(input: unknown): Promise<ClaimManualTaskResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = z
     .object({
       deliveryId: z.string().uuid().nullable().optional(),
@@ -601,8 +632,8 @@ export type ConfirmManualResult =
   { ok: true; alreadyConfirmed: boolean } | { ok: false; error: string };
 
 export async function confirmManualSendAction(input: unknown): Promise<ConfirmManualResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = z.object({ deliveryId: z.string().uuid() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -629,8 +660,8 @@ export async function confirmManualSendAction(input: unknown): Promise<ConfirmMa
 export type SkipManualResult = { ok: true } | { ok: false; error: string };
 
 export async function skipManualTaskAction(input: unknown): Promise<SkipManualResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = z
     .object({ deliveryId: z.string().uuid(), reason: z.string().trim().max(120).optional() })
     .safeParse(input);
@@ -661,8 +692,8 @@ export type TemplateActionResult =
   { ok: true; template: ReturnType<typeof serializeTemplate> } | { ok: false; error: string };
 
 export async function upsertTemplateAction(input: unknown): Promise<TemplateActionResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("manager");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = templateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -697,8 +728,10 @@ export async function upsertTemplateAction(input: unknown): Promise<TemplateActi
 }
 
 export async function setTemplateStatusAction(input: unknown): Promise<TemplateActionResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  // Template approval is owner-only (ADR 0009): the manager can prepare a draft
+  // but never mark it approved/production-ready.
+  const actor = await messagingActor("owner");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = z
     .object({
       templateId: z.string().uuid(),
@@ -732,7 +765,7 @@ export async function setTemplateStatusAction(input: unknown): Promise<TemplateA
   }
 }
 
-// ── Messaging settings / kill switch ──────────────────────────────────────
+// ── Messaging settings / kill switch (owner-only) ─────────────────────────
 
 export type MessagingSettingsResult =
   { ok: true; killSwitch: boolean } | { ok: false; error: string };
@@ -740,8 +773,9 @@ export type MessagingSettingsResult =
 export async function saveMessagingSettingsAction(
   input: unknown,
 ): Promise<MessagingSettingsResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  // Cloud/kill/spend are owner-only capabilities (ADR 0009/0010).
+  const actor = await messagingActor("owner");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = z
     .object({
       messagingKillSwitch: z.boolean().optional(),
@@ -784,13 +818,14 @@ export type MarketingConsentResult =
 /**
  * Records a separate marketing consent / withdrawal (ADR 0009).
  *
- * TODO(ADR 0010): counter/manager/owner matrix. Marketing consent is never
- * inferred from the transactional claim flag, and a withdrawal cancels pending
- * marketing deliveries for that customer in the same transaction.
+ * Any staff member can capture the customer's explicit choice at the counter
+ * (counter+); it is never inferred from the transactional claim flag, and a
+ * withdrawal cancels pending marketing deliveries for that customer in the same
+ * transaction. The audit row carries the acting staff id.
  */
 export async function setMarketingConsentAction(input: unknown): Promise<MarketingConsentResult> {
-  await requireAdmin();
-  const actor = actorOf();
+  const actor = await messagingActor("counter");
+  if (!actor) return { ok: false, error: "forbidden" };
   const parsed = z
     .object({
       customerId: z.string().uuid(),

@@ -1,79 +1,120 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 
-import { Num } from "@/components/system/num";
+import { ChannelSettings } from "@/components/owner/settings/messages/channel-settings";
+import { CloudGates } from "@/components/owner/settings/messages/cloud-gates";
+import {
+  MessagingAuditSection,
+  SendWindowSection,
+  SpendCostSection,
+} from "@/components/owner/settings/messages/messaging-info-sections";
+import { TemplateManager } from "@/components/owner/settings/messages/template-manager";
+import { TestToSelf } from "@/components/owner/settings/messages/test-to-self";
+import { KillSwitchCard } from "@/components/owner/messages/kill-switch";
+import { PageTitle } from "@/components/system/stat-tile";
 import { requireStaffPage } from "@/lib/auth/guard";
-import { getMessagingOverview } from "@/lib/db/queries/owner/settings";
-import { getShopLocale } from "@/lib/shop/locale";
+import { formatAlgerianPhoneLocal, phoneDigits } from "@/lib/domain/phone";
+import { renderTemplate } from "@/lib/domain/templates";
+import { appendStopLine } from "@/lib/notifications/messaging/content";
 import { getShopCopy } from "@/lib/i18n/v2";
+import { getShopLocale } from "@/lib/shop/locale";
+
+import { loadMessagingSettingsPageData } from "./messaging-settings-data";
+import { cloudGateState } from "./messaging-settings-model";
 
 export const metadata: Metadata = { robots: { index: false } };
 
-function InfoRow({ label, value, hint }: { label: string; value?: ReactNode; hint?: string }) {
-  return (
-    <div className="border-t border-separator/60 py-2 first:border-t-0">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <span className="text-callout text-foreground">{label}</span>
-        {value ? (
-          <span className="text-end text-callout font-semibold text-foreground">{value}</span>
-        ) : null}
-      </div>
-      {hint ? <p className="text-caption text-muted-foreground">{hint}</p> : null}
-    </div>
-  );
-}
-
 /**
- * Messages section (D2 §7): template state, send window, quiet hours, frequency
- * cap, official-WhatsApp state and the daily cap are shown from real settings.
+ * Messaging Settings (D2 §7 «الرسائل», D3 channels/gates/templates/kill switch).
  *
- * Read-only in this slice: the editable caps/kill switch belong to E4's
- * messaging UI (the engine reads these settings), so this screen never fakes a
- * save. Owner-only: `requireStaff("owner")` keeps it that way once E3 lands.
+ * Editable for the owner — channel flags, Cloud gates with one fix each,
+ * template library create/edit/record-status, test-to-self, kill switch — and
+ * read-only for a manager, who reaches this section directly. Every mutation
+ * goes through E4's owner-guarded Server Actions; the UI never fakes a save and
+ * never claims a provider approval, delivery or automatic WhatsApp.
+ *
+ * The spend cap, per-message price and daily campaign cap have no settings
+ * columns yet (E4 follow-up): the screen states that honestly and points at the
+ * per-campaign cap the engine actually reads. Quiet hours, the 09:00–19:00
+ * window and the 14-day frequency are fixed v1 contract values, so they are
+ * read-only.
  */
 export default async function SettingsMessagesPage() {
   const locale = await getShopLocale();
   const copy = getShopCopy(locale);
-  const settings = await requireStaffPage("owner").then((context) => context.settings);
-  const templates = await getMessagingOverview();
+  // Manager keeps read-only access; every mutating Server Action is owner-only.
+  const context = await requireStaffPage("manager");
+  const isOwner = context.staff.role === "owner";
+  const settings = context.settings;
+  const data = await loadMessagingSettingsPageData();
+
+  const gates = cloudGateState({
+    whatsappCloudEnabled: data.snapshot.cloudEnabled,
+    whatsappCloudConfigured: data.snapshot.cloudConfigured,
+    webhookConfigured: data.snapshot.webhookConfigured,
+    approvedTemplates: data.counts.cloudApproved,
+    marketingConsented: data.marketingConsented,
+    // No settings-level monthly cap column yet; the engine reads the
+    // per-campaign cap. Never present this gate as green without a real cap.
+    spendCapConfigured: false,
+  });
+
+  const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
+  const giftName = locale === "ar" ? settings.giftNameAr : settings.giftNameFr;
+  // A readable sample for the owner's own number: the playbook default with the
+  // shop's real values and the non-editable STOP line, sent by hand in WhatsApp.
+  const manualSample = appendStopLine(
+    renderTemplate(copy.playbook.followup.default, {
+      name: shopName,
+      shop: shopName,
+      gift: giftName,
+      url: "",
+    }),
+  );
+  const manualHref = `https://wa.me/${phoneDigits(settings.whatsappE164)}?text=${encodeURIComponent(
+    manualSample,
+  )}`;
+  const shopPhone = formatAlgerianPhoneLocal(settings.whatsappE164);
 
   return (
     <div className="space-y-3">
-      <h1 className="sr-only">{copy.settings.hub.messages}</h1>
-      <p className="px-1 pt-1 text-footnote text-muted-foreground">
-        {copy.settings.hub.messagesHint}
-      </p>
-      <section className="rounded-[20px] bg-card px-4 py-4">
-        <InfoRow
-          label={copy.settings.messages.templates}
-          value={copy.settings.messages.templatesStatus
-            .replace("{approved}", String(templates.templatesApproved))
-            .replace("{pending}", String(templates.templatesPending))}
-        />
-        <InfoRow label={copy.settings.messages.window} />
-        <InfoRow label={copy.settings.messages.frequency} hint={copy.settings.messages.frequencyFixed} />
-        <InfoRow label={copy.settings.messages.quiet} />
-        <InfoRow
-          label={copy.settings.messages.cloud}
-          value={
-            settings.whatsappCloudEnabled
-              ? copy.settings.messages.cloudOn
-              : copy.settings.messages.cloudOff
-          }
-          hint={copy.settings.messages.cloudHint}
-        />
-        <InfoRow
-          label={copy.settings.messages.dailyCap}
-          value={<Num>{settings.reminderDailyCap}</Num>}
-          hint={copy.settings.messages.dailyCapHint}
-        />
-        {settings.messagingKillSwitch ? (
-          <InfoRow label={copy.settings.messages.killOn} hint={copy.settings.messages.killHint} />
-        ) : null}
-        <p className="pt-2 text-caption text-muted-foreground">
-          {copy.settings.messages.managerOnly}
-        </p>
-      </section>
+      <PageTitle
+        title={copy.settings.messages.title}
+        subtitle={copy.settings.hub.messagesHint}
+      />
+      {!isOwner ? (
+        <p className="px-1 text-footnote font-medium text-muted-foreground">{copy.flags.readOnly}</p>
+      ) : null}
+
+      <ChannelSettings
+        locale={locale}
+        isOwner={isOwner}
+        pushDevices={data.pushDevices}
+        settings={{
+          pushChannelEnabled: data.snapshot.pushEnabled,
+          whatsappManualEnabled: data.snapshot.manualEnabled,
+          whatsappCloudEnabled: data.snapshot.cloudEnabled,
+          whatsappCloudConfigured: data.snapshot.cloudConfigured,
+          webhookConfigured: data.snapshot.webhookConfigured,
+        }}
+      />
+
+      <KillSwitchCard locale={locale} killSwitch={data.snapshot.killSwitch} isOwner={isOwner} />
+
+      <CloudGates
+        locale={locale}
+        isOwner={isOwner}
+        gates={gates}
+        approvedTemplates={data.counts.approved}
+        pendingTemplates={data.counts.pending}
+      />
+
+      <TemplateManager locale={locale} isOwner={isOwner} groups={data.groups} />
+
+      <TestToSelf locale={locale} isOwner={isOwner} manualHref={manualHref} shopPhone={shopPhone} />
+
+      <SpendCostSection locale={locale} isOwner={isOwner} />
+      <SendWindowSection locale={locale} />
+      <MessagingAuditSection locale={locale} entries={data.recentAudit} />
     </div>
   );
 }

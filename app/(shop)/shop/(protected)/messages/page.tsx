@@ -9,12 +9,19 @@ import {
   MessagesSquare,
   Newspaper,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 
+import { AutomationPlaybookCard } from "@/components/owner/messages/automation-card";
 import { KillSwitchCard } from "@/components/owner/messages/kill-switch";
+import { PlaybookCard } from "@/components/owner/messages/playbook-card";
 import { buttonVariants } from "@/components/system/button";
 import { Num } from "@/components/system/num";
 import { PageTitle } from "@/components/system/stat-tile";
+import {
+  getAutomationsOverviewAction,
+  type SerializedAutomationPreview,
+} from "@/lib/actions/automations";
 import { requireStaffPage } from "@/lib/auth/guard";
 import type { Locale } from "@/lib/domain/locales";
 import { formatDate, formatTime } from "@/lib/domain/time";
@@ -27,8 +34,6 @@ import { getMessagesHomeData, type MessagesHomeData } from "./messages-data";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "الرسائل", robots: { index: false } };
-
-type Channel = "push" | "whatsapp_manual" | "whatsapp_cloud";
 
 function channelLabel(locale: Locale, channel: string): string {
   const copy = getShopCopy(locale);
@@ -47,18 +52,31 @@ function when(locale: Locale, value: string | null): string | null {
 }
 
 /**
- * Messages home — playbooks first, campaigns second (D3 §Messages home).
+ * Messages home — playbooks first, campaigns second (D3 §Messages home,
+ * §Automations).
  *
- * One deterministic primary (pending manual → draft → scheduled today → start),
- * four plain-language playbooks with readiness, the campaign list with honest
- * states, and the owner-only kill switch. No charts, no customer claim.
+ * The four plan cards are now wired to the E15 automations lane: the reminder
+ * card is the read-only engine state (Settings link, never editable here), the
+ * two runnable playbooks show their real enabled/paused state, next/last run,
+ * server-computed audience/exclusions and one named blocker with a single
+ * primary (enable/pause; test-to-self is secondary), and news stays manual-only.
+ * Owner and manager both act here — the Server Actions re-check
+ * `automations.manage` — and nothing on this page starts a campaign or sends to
+ * a customer.
  */
 export default async function MessagesHomePage() {
   const locale = await getShopLocale();
   const copy = getShopCopy(locale);
   const context = await requireStaffPage("manager");
   const isOwner = context.staff.role === "owner";
-  const data: MessagesHomeData = await getMessagesHomeData();
+
+  const [data, overview] = await Promise.all([
+    getMessagesHomeData(),
+    getAutomationsOverviewAction().catch((error) => {
+      console.error("messages_automations_overview_failed", error);
+      return { ok: false as const, error: "failed" };
+    }),
+  ]);
 
   const settings = context.settings;
   const killSwitch = settings.messagingKillSwitch;
@@ -69,6 +87,17 @@ export default async function MessagesHomePage() {
     drafts: data.drafts,
     scheduledToday,
   });
+
+  // E15 overview: reminder read-only state plus one card per runnable playbook.
+  const playbookByKey = new Map<string, SerializedAutomationPreview>(
+    (overview.ok ? overview.playbooks : []).map((playbook) => [playbook.key, playbook]),
+  );
+  const postVisit = playbookByKey.get("post_visit_care") ?? null;
+  const winBack = playbookByKey.get("win_back") ?? null;
+  const reminder = overview.ok ? overview.reminder : null;
+  const reminderEnabled = reminder?.enabled ?? data.reminder.enabled;
+  const reminderNextAt = reminder?.nextRunAt ?? data.reminder.nextRunAt;
+  const reminderLastAt = reminder?.lastRunAt ?? data.reminder.lastRunAt;
 
   const nextLabels: Record<typeof nextKey, string> = {
     pendingManual: copy.messages.home.pendingManual,
@@ -96,77 +125,10 @@ export default async function MessagesHomePage() {
   const campaignTitle = (titleAr: string, titleFr: string) =>
     locale === "ar" ? titleAr : titleFr || titleAr;
 
-  const planCards = [
-    {
-      key: "reminder",
-      icon: BellRing,
-      title: copy.messages.plan.reminder,
-      state: data.reminder.enabled
-        ? copy.messages.plan.state.engine
-        : copy.messages.plan.state.paused,
-      stateTone: data.reminder.enabled ? "ready" : "muted",
-      hint: copy.messages.plan.reminderHint,
-      meta: [
-        data.reminder.nextRunAt
-          ? copy.messages.plan.nextRun.replace(
-              "{time}",
-              when(locale, data.reminder.nextRunAt) ?? "",
-            )
-          : null,
-        data.reminder.lastRunAt
-          ? copy.messages.plan.lastResult.replace(
-              "{result}",
-              clock(locale, data.reminder.lastRunAt),
-            )
-          : null,
-        copy.messages.plan.readOnly,
-      ].filter(Boolean) as string[],
-      href: "/shop/settings",
-      primary: isOwner ? copy.messages.gate.fix.provider : null,
-    },
-    {
-      key: "followup",
-      icon: Sparkles,
-      title: copy.messages.plan.followup,
-      state:
-        data.consented.whatsapp > 0
-          ? copy.messages.plan.state.ready
-          : copy.messages.plan.state.needsSetup,
-      stateTone: data.consented.whatsapp > 0 ? "ready" : "muted",
-      hint: copy.messages.plan.followupHint,
-      meta: [copy.automation.consented.replace("{n}", String(data.consented.whatsapp))],
-      href: "/shop/messages/new?plan=followup",
-      primary: copy.messages.home.start,
-    },
-    {
-      key: "winback",
-      icon: Gift,
-      title: copy.messages.plan.winback,
-      state:
-        data.consented.whatsapp > 0
-          ? copy.messages.plan.state.ready
-          : copy.messages.plan.state.needsSetup,
-      stateTone: data.consented.whatsapp > 0 ? "ready" : "muted",
-      hint: copy.messages.plan.winbackHint,
-      meta: [copy.automation.consented.replace("{n}", String(data.consented.whatsapp))],
-      href: "/shop/messages/new?plan=winback",
-      primary: copy.messages.home.start,
-    },
-    {
-      key: "news",
-      icon: Newspaper,
-      title: copy.messages.plan.news,
-      state:
-        data.consented.whatsapp > 0
-          ? copy.messages.plan.state.ready
-          : copy.messages.plan.state.noConsent,
-      stateTone: data.consented.whatsapp > 0 ? "ready" : "blocked",
-      hint: copy.messages.plan.newsHint,
-      meta: [copy.automation.consented.replace("{n}", String(data.consented.whatsapp))],
-      href: "/shop/messages/new?plan=news",
-      primary: copy.messages.home.start,
-    },
-  ];
+  const consentedLine = copy.automation.consented.replace(
+    "{n}",
+    String(data.consented.whatsapp),
+  );
 
   return (
     <div className="space-y-3">
@@ -241,55 +203,90 @@ export default async function MessagesHomePage() {
         >
           {copy.messages.home.emptyHint}
         </h2>
-        {planCards.map((plan) => {
-          const Icon = plan.icon;
-          return (
-            <article key={plan.key} className="rounded-[20px] bg-card px-4 py-3">
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"
-                >
-                  <Icon className="size-5" strokeWidth={1.8} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-callout font-semibold text-foreground">{plan.title}</h3>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold ${
-                        plan.stateTone === "ready"
-                          ? "bg-success-soft text-success"
-                          : plan.stateTone === "blocked"
-                            ? "bg-destructive/10 text-destructive"
-                            : "bg-fill text-muted-foreground"
-                      }`}
-                    >
-                      {plan.state}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-footnote text-muted-foreground">{plan.hint}</p>
-                  {plan.meta.length > 0 ? (
-                    <ul className="mt-1 space-y-0.5">
-                      {plan.meta.map((line) => (
-                        <li key={line} className="text-caption text-muted-foreground">
-                          {line}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {plan.primary ? (
-                    <Link
-                      href={plan.href}
-                      className="mt-2 inline-flex h-11 items-center rounded-[12px] bg-fill px-4 text-footnote font-semibold text-foreground active:bg-overlay-press"
-                    >
-                      {plan.primary}
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            </article>
-          );
-        })}
+
+        <PlaybookCard
+          icon={BellRing}
+          title={copy.messages.plan.reminder}
+          state={
+            reminderEnabled
+              ? copy.messages.plan.state.engine
+              : copy.messages.plan.state.paused
+          }
+          tone={reminderEnabled ? "ready" : "muted"}
+          hint={copy.messages.plan.reminderHint}
+          meta={[
+            reminderNextAt
+              ? copy.messages.plan.nextRun.replace(
+                  "{time}",
+                  when(locale, reminderNextAt) ?? "",
+                )
+              : null,
+            reminderLastAt
+              ? copy.messages.plan.lastResult.replace(
+                  "{result}",
+                  clock(locale, reminderLastAt),
+                )
+              : null,
+            copy.messages.plan.readOnly,
+          ]}
+        >
+          {isOwner ? (
+            <Link
+              href="/shop/settings"
+              className="mt-2 inline-flex h-11 items-center rounded-[12px] bg-fill px-4 text-footnote font-semibold text-foreground active:bg-overlay-press"
+            >
+              {copy.messages.gate.fix.provider}
+            </Link>
+          ) : null}
+        </PlaybookCard>
+
+        {postVisit ? (
+          <AutomationPlaybookCard locale={locale} preview={postVisit} />
+        ) : (
+          <ManualStartCard
+            icon={Sparkles}
+            title={copy.messages.plan.followup}
+            state={copy.messages.plan.state.needsSetup}
+            hint={copy.messages.plan.followupHint}
+            meta={consentedLine}
+            href="/shop/messages/new?plan=followup"
+            cta={copy.messages.home.start}
+          />
+        )}
+
+        {winBack ? (
+          <AutomationPlaybookCard locale={locale} preview={winBack} />
+        ) : (
+          <ManualStartCard
+            icon={Gift}
+            title={copy.messages.plan.winback}
+            state={copy.messages.plan.state.needsSetup}
+            hint={copy.messages.plan.winbackHint}
+            meta={consentedLine}
+            href="/shop/messages/new?plan=winback"
+            cta={copy.messages.home.start}
+          />
+        )}
+
+        <PlaybookCard
+          icon={Newspaper}
+          title={copy.messages.plan.news}
+          state={
+            data.consented.whatsapp > 0
+              ? copy.messages.plan.state.ready
+              : copy.messages.plan.state.noConsent
+          }
+          tone={data.consented.whatsapp > 0 ? "ready" : "blocked"}
+          hint={copy.messages.plan.newsHint}
+          meta={[consentedLine, copy.messages.channel.manualHint]}
+        >
+          <Link
+            href="/shop/messages/new?plan=news"
+            className="mt-2 inline-flex h-11 items-center rounded-[12px] bg-fill px-4 text-footnote font-semibold text-foreground active:bg-overlay-press"
+          >
+            {copy.messages.home.start}
+          </Link>
+        </PlaybookCard>
       </section>
 
       {draftCampaigns.length > 0 ? (
@@ -409,6 +406,39 @@ export default async function MessagesHomePage() {
         </Link>
       </section>
     </div>
+  );
+}
+
+/**
+ * Honest degraded card: when the automations read model is unavailable the
+ * playbook still opens the manual composer instead of pretending it is enabled.
+ */
+function ManualStartCard({
+  icon,
+  title,
+  state,
+  hint,
+  meta,
+  href,
+  cta,
+}: {
+  icon: LucideIcon;
+  title: string;
+  state: string;
+  hint: string;
+  meta: string;
+  href: string;
+  cta: string;
+}) {
+  return (
+    <PlaybookCard icon={icon} title={title} state={state} tone="muted" hint={hint} meta={[meta]}>
+      <Link
+        href={href}
+        className="mt-2 inline-flex h-11 items-center rounded-[12px] bg-fill px-4 text-footnote font-semibold text-foreground active:bg-overlay-press"
+      >
+        {cta}
+      </Link>
+    </PlaybookCard>
   );
 }
 

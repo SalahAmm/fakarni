@@ -27,7 +27,7 @@ export const customerAr = {
     bullet1: "وسادة نوم مع أول مرتبة أو سرير.",
     bullet2: "دليل عناية بالمرتبة.",
     bullet3: "استشارة وتجربة في المعرض.",
-    conditions: "واحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+    conditions: "واحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تتبدّلش بالنقود.",
     termsLink: "شروط الهدية",
     privacyLink: "الخصوصية",
     haveCard: "عندك بطاقة؟",
@@ -98,7 +98,7 @@ export const customerAr = {
     step3: "الفريق يسجّل الهدية.",
     conditionsTitle: "الشروط",
     conditions:
-      "واحدة لكل زبون، مع أول مرتبة أو سرير، حسب التوفر. ما تت بدلش بالنقود. الحجز صالح 48 ساعة.",
+      "واحدة لكل زبون، مع أول مرتبة أو سرير، حسب التوفر. ما تتبدّلش بالنقود. الحجز صالح 48 ساعة.",
     primary: "راسل المتجر",
     used: "استعملت هديتك.",
     expired: "انتهت مدة الحجز. البطاقة تبقى معاك.",
@@ -158,7 +158,6 @@ export const customerAr = {
     clearCta: "حيّد البطاقة",
     deleteCta: "اطلب حذف معلوماتك",
     deleteMessage: "سلام، نحب نحذف معلوماتي من بطاقة VIP.",
-    ownerLink: "دخول الفريق",
     back: "رجوع",
   },
   error: {
@@ -355,7 +354,6 @@ export const customerFr: CustomerCopy = {
     clearCta: "Retirer la carte",
     deleteCta: "Demander la suppression",
     deleteMessage: "Bonjour, je souhaite supprimer mes informations de la carte VIP.",
-    ownerLink: "Accès équipe",
     back: "Retour",
   },
   error: {

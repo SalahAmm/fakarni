@@ -1,22 +1,15 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { CustomerErrorFallback } from "@/components/system/error-boundary-fallback";
 
-import { ErrorSurface } from "@/components/system/error-surface";
-import { getCopy } from "@/lib/i18n/v2";
-
+/**
+ * Not-found boundary for the customer app (`MyLife VIP`).
+ *
+ * A `not-found.js` file is shipped with every route in its segment and Next
+ * loads the Client Components it imports on those pages, so this file stays a
+ * thin loader: the copy deck + error surface are only fetched when a 404
+ * actually renders.
+ */
 export default function LocaleNotFound() {
-  const params = useParams<{ locale?: string }>();
-  const locale = params?.locale === "fr" ? "fr" : "ar";
-  const copy = getCopy(locale);
-
-  return (
-    <ErrorSurface
-      title={copy.error.notFound}
-      primaryHref={`/${locale}/claim`}
-      primaryLabel={copy.error.home}
-      secondaryHref={`/${locale}/recover`}
-      secondaryLabel={copy.recover.title}
-    />
-  );
+  return <CustomerErrorFallback variant="not-found" />;
 }

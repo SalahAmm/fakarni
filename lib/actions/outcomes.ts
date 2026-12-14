@@ -42,9 +42,7 @@ function isTerminal(kind: string): boolean {
   return (TERMINAL_OUTCOMES as readonly string[]).includes(kind);
 }
 
-type ActionAuth =
-  | { ok: true; staffId: string }
-  | { ok: false; error: "forbidden" };
+type ActionAuth = { ok: true; staffId: string } | { ok: false; error: "forbidden" };
 
 /**
  * Server-Action variant of `requireStaff`: a role that is too low becomes a
@@ -298,8 +296,7 @@ const revertSchema = z
   .refine((value) => Boolean(value.outcomeId) || Boolean(value.customerId && value.kind));
 
 export type RevertOutcomeResult =
-  | { ok: true; outcomeId: string }
-  | { ok: false; error: "invalid" | "not_found" | "forbidden" };
+  { ok: true; outcomeId: string } | { ok: false; error: "invalid" | "not_found" | "forbidden" };
 
 /**
  * Soft-reverts one outcome (`reverted_at`) and restores what it changed.
@@ -402,9 +399,7 @@ export async function markContactedAction(formData: FormData): Promise<MarkOutco
   return markOutcomeAction(formData);
 }
 
-export type DeleteCustomerResult =
-  | { ok: true }
-  | { ok: false; error: "invalid" | "forbidden" };
+export type DeleteCustomerResult = { ok: true } | { ok: false; error: "invalid" | "forbidden" };
 
 /**
  * Soft delete is a data-delete capability: owner only (ADR 0010 matrix). A

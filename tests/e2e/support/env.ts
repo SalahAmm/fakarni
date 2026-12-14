@@ -10,14 +10,20 @@ import { config as loadDotenv } from "dotenv";
  * and `scripts/test-db.ts` so all four agree on the port, base URL, web-server
  * mode and — most importantly — which database (if any) the suite may touch.
  *
- * Contract (see `tests/e2e/README.md`):
+ * Contract (see `tests/e2e/README.md` and `docs/audit/V2-1/RELEASE.md`):
  * - A test database comes from `E2E_DATABASE_URL`, `TEST_DATABASE_URL` or, last,
  *   `DATABASE_URL`. Its database name MUST contain `test`, `e2e` or `ci`.
  * - `.env.test` is loaded when present. It is the local-only file and is
  *   gitignored; CI supplies `E2E_DATABASE_URL` from a repository secret.
- * - Without a test database the suite runs in **DB-less mode**: the web server is
- *   started with `DATABASE_URL=""` (and `E2E_WEB_SERVER` must be local) so no
- *   `.env*` file can silently attach a development or production database.
+ * - **CI is a release gate, never a skip.** When `CI` is set, a test database is
+ *   mandatory, it must come from `E2E_DATABASE_URL` (no `.env.test`/shell
+ *   fallback) and its name must carry an `e2e`/`ci` token — the dedicated Neon
+ *   branch database, not the shared local `fakarni_test`. `E2E_REQUIRE_DB=1`
+ *   opts a local run into the same presence requirement.
+ * - Without a test database (local only) the suite runs in **DB-less mode**: the
+ *   web server is started with `DATABASE_URL=""` (and `E2E_WEB_SERVER` must be
+ *   local) so no `.env*` file can silently attach a development or production
+ *   database.
  */
 
 export const repoRoot = path.resolve(__dirname, "../../..");
@@ -40,6 +46,28 @@ const DATABASE_SOURCES = ["E2E_DATABASE_URL", "TEST_DATABASE_URL", "DATABASE_URL
 
 /** A test database name must carry an explicit test token. */
 const TEST_DATABASE_NAME = /(^|[_\-.])(test|e2e|ci)([_\-.]|$)/i;
+
+/**
+ * In CI the database must be the dedicated branch target, not the shared local
+ * `fakarni_test` database (which lives on the development endpoint). An
+ * `e2e`/`ci` token is therefore mandatory in CI.
+ */
+const CI_DATABASE_NAME = /(^|[_\-.])(e2e|ci)([_\-.]|$)/i;
+
+const CI_DATABASE_GUIDE =
+  "CI cannot skip the test database: set the repository secret E2E_DATABASE_URL to the " +
+  "dedicated Neon branch database (name must contain `e2e` or `ci`, e.g. fakarni_e2e — not the " +
+  "shared local fakarni_test) and run `pnpm exec tsx scripts/test-db.ts prepare`. " +
+  "Setup: docs/audit/V2-1/RELEASE.md, contract: tests/e2e/README.md.";
+
+export function isCi(): boolean {
+  const value = process.env.CI?.trim().toLowerCase();
+  return value === "1" || value === "true" || value === "yes";
+}
+
+function databaseNameOf(url: string): string | null {
+  return parsePostgresUrl(url)?.database ?? null;
+}
 
 /** Names that must never receive an E2E seed/migrate, whatever the source. */
 const FORBIDDEN_DATABASE_NAMES = new Set([
@@ -294,10 +322,46 @@ export function resolveE2EEnvironment(): E2EEnvironment {
 }
 
 function resolveDatabase(): TestDatabase | null {
+  const ci = isCi();
+  const requireDatabase = ci || process.env.E2E_REQUIRE_DB?.trim() === "1";
   const mode = process.env.E2E_DB_MODE?.trim().toLowerCase();
-  if (mode === "off") return null;
+  if (mode === "off") {
+    if (requireDatabase) {
+      throw new Error(
+        "[e2e] E2E_DB_MODE=off disables the test database, but CI (or E2E_REQUIRE_DB=1) " +
+          `requires it. ${CI_DATABASE_GUIDE}`,
+      );
+    }
+    return null;
+  }
   const candidate = findTestDatabaseCandidate();
-  if (!candidate) return null;
+  if (!candidate) {
+    if (requireDatabase) {
+      throw new Error(
+        "[e2e] no isolated test database is configured, so every DB-backed spec would skip. " +
+          CI_DATABASE_GUIDE,
+      );
+    }
+    return null;
+  }
+  if (ci) {
+    // CI must use the explicit branch secret: never a shell/.env.test fallback
+    // that could silently be the development or shared `fakarni_test` target.
+    if (candidate.source !== "E2E_DATABASE_URL") {
+      throw new Error(
+        `[e2e] CI resolved the test database from ${candidate.source}; only the explicit ` +
+          `E2E_DATABASE_URL repository secret is accepted in CI. ${CI_DATABASE_GUIDE}`,
+      );
+    }
+    const databaseName = databaseNameOf(candidate.url);
+    if (!databaseName || !CI_DATABASE_NAME.test(databaseName)) {
+      throw new Error(
+        `[e2e] CI test database "${databaseName ?? "(unparseable)"}" is not a dedicated branch ` +
+          `database (an \`e2e\` or \`ci\` token is required; the shared \`fakarni_test\` is rejected). ` +
+          CI_DATABASE_GUIDE,
+      );
+    }
+  }
   return assertSafeTestDatabase(candidate);
 }
 

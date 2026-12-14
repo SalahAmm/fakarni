@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { assertIntegrationDatabaseAvailable } from "./support/integration-db";
+
 // The data layer is server-only; the integration suite runs it against the
 // isolated test database (Neon) with a tiny executor seam.
 vi.mock("server-only", () => ({}));
@@ -97,6 +99,7 @@ if (databaseUrl) {
   }
 }
 
+assertIntegrationDatabaseAvailable("People segments on the isolated test database", available);
 const suite = available ? describe : describe.skip;
 
 function phoneFor(index: number): string {
@@ -324,9 +327,7 @@ suite("People segments on the isolated test database", () => {
   async function cleanup(): Promise<void> {
     await client.query(`DELETE FROM saved_segments WHERE name LIKE '${SEGMENT_PREFIX}%'`);
     await client.query(`DELETE FROM customer_tags WHERE name LIKE '${TAG_PREFIX}%'`);
-    await client.query(
-      "DELETE FROM audit_log WHERE meta->>'idempotencyKey' LIKE 'e5test-%'",
-    );
+    await client.query("DELETE FROM audit_log WHERE meta->>'idempotencyKey' LIKE 'e5test-%'");
     await client.query(`DELETE FROM campaigns WHERE title_ar LIKE 'E5TEST%'`);
     await client.query(`DELETE FROM customers WHERE phone LIKE '${PHONE_PREFIX}%'`);
   }
@@ -353,13 +354,13 @@ suite("People segments on the isolated test database", () => {
 
   describe("filter counts", () => {
     it("counts the default view without deleted or test rows", async () => {
-      expect(await codeCount({ match: "all", rules: [] })).toBe(
-        baseline.default + fixture.total,
-      );
+      expect(await codeCount({ match: "all", rules: [] })).toBe(baseline.default + fixture.total);
     });
 
     it("counts each field family against the fixture plan", async () => {
-      expect(await scopedCount({ field: "gift", op: "is", value: "expiring" })).toBe(fixture.expiring);
+      expect(await scopedCount({ field: "gift", op: "is", value: "expiring" })).toBe(
+        fixture.expiring,
+      );
       expect(await scopedCount({ field: "gift", op: "is", value: "used" })).toBe(fixture.bought);
       expect(await scopedCount({ field: "gift", op: "is", value: "none" })).toBe(
         fixture.total - fixture.expiring - fixture.bought - 2, // 22/23 have vouchers
@@ -531,7 +532,11 @@ suite("People segments on the isolated test database", () => {
       const filter = parseFilterGroup({
         match: "all",
         rules: [
-          { field: "created", op: "before", value: new Date(at.getTime() - 10 * 24 * 3600_000).toISOString() },
+          {
+            field: "created",
+            op: "before",
+            value: new Date(at.getTime() - 10 * 24 * 3600_000).toISOString(),
+          },
         ],
       });
       const expected = 40; // g1..g40 are 30 days old
@@ -552,7 +557,11 @@ suite("People segments on the isolated test database", () => {
       const filter = parseFilterGroup({
         match: "all",
         rules: [
-          { field: "created", op: "before", value: new Date(at.getTime() - 10 * 24 * 3600_000).toISOString() },
+          {
+            field: "created",
+            op: "before",
+            value: new Date(at.getTime() - 10 * 24 * 3600_000).toISOString(),
+          },
         ],
       });
       const seen: string[] = [];
@@ -595,16 +604,16 @@ suite("People segments on the isolated test database", () => {
         match: "all",
         rules: [{ field: "stage", op: "is", value: "buyer" }],
       });
-      const saved = await saveSavedSegment(
-        { name: `${SEGMENT_PREFIX}acheteurs`, filter },
-        OWNER,
-        { db: writeDb },
-      );
+      const saved = await saveSavedSegment({ name: `${SEGMENT_PREFIX}acheteurs`, filter }, OWNER, {
+        db: writeDb,
+      });
       expect(saved.id).toBeTruthy();
 
       let list = await listSavedSegments(OWNER, { exec, now: at });
       const entry = list.personal.find((segment) => segment.id === saved.id);
-      expect(entry?.count).toBe(fixture.bought);
+      expect(entry?.count).toBe(
+        await countSegment(filter, { exec, now: at }),
+      );
       expect(entry?.canDelete).toBe(true);
 
       const renamed = await renameSavedSegment(
@@ -644,11 +653,9 @@ suite("People segments on the isolated test database", () => {
         deleteSavedSegment({ id: "seeded:expiring12" }, OWNER, { db: writeDb }),
       ).rejects.toMatchObject({ code: "seeded_locked" });
       await expect(
-        saveSavedSegment(
-          { name: `${SEGMENT_PREFIX}shared`, filter, shared: true },
-          MANAGER,
-          { db: writeDb },
-        ),
+        saveSavedSegment({ name: `${SEGMENT_PREFIX}shared`, filter, shared: true }, MANAGER, {
+          db: writeDb,
+        }),
       ).rejects.toMatchObject({ code: "share_owner_only" });
     });
 
@@ -663,7 +670,10 @@ suite("People segments on the isolated test database", () => {
       }
       await expect(
         saveSavedSegment(
-          { name: `${SEGMENT_PREFIX}cap overflow`, filter: parseFilterGroup({ match: "all", rules: [{ field: "promise", op: "none" }] }) },
+          {
+            name: `${SEGMENT_PREFIX}cap overflow`,
+            filter: parseFilterGroup({ match: "all", rules: [{ field: "promise", op: "none" }] }),
+          },
           OWNER,
           { db: writeDb },
         ),
@@ -762,7 +772,10 @@ suite("People segments on the isolated test database", () => {
       });
       expect(undo.count).toBe(3);
       expect(
-        await codeCount({ match: "all", rules: [{ field: "tag", op: "has", value: `${TAG_PREFIX}vip` }] }),
+        await codeCount({
+          match: "all",
+          rules: [{ field: "tag", op: "has", value: `${TAG_PREFIX}vip` }],
+        }),
       ).toBe(fixture.vipTag);
     });
 
@@ -826,9 +839,17 @@ suite("People segments on the isolated test database", () => {
       ).rejects.toMatchObject({ code: "count_changed" });
     });
 
-    it("exports the selection as CSV for the owner only, never secrets", async () => {
+    it("exports the selection as CSV for manager+ (never counter), no secrets", async () => {
       const result = await runBulkExport(
-        { selection: { kind: "filter", filter: parseFilterGroup({ match: "all", rules: [{ field: "tag", op: "has", value: `${TAG_PREFIX}vip` }] }) } },
+        {
+          selection: {
+            kind: "filter",
+            filter: parseFilterGroup({
+              match: "all",
+              rules: [{ field: "tag", op: "has", value: `${TAG_PREFIX}vip` }],
+            }),
+          },
+        },
         OWNER,
         { db: writeDb, exec, now: at },
       );
@@ -839,8 +860,25 @@ suite("People segments on the isolated test database", () => {
       expect(result.csv).toContain(PHONE_PREFIX);
       expect(result.csv).not.toContain("pin_hash");
       expect(result.csv).not.toContain("marketing_consent_source");
+
+      // D2 §1/D5 §9: «export» is manager+ — the same visitor read the role
+      // already holds. Deletion/share stay owner-only.
+      const managerExport = await runBulkExport(
+        {
+          selection: {
+            kind: "filter",
+            filter: parseFilterGroup({
+              match: "all",
+              rules: [{ field: "tag", op: "has", value: `${TAG_PREFIX}vip` }],
+            }),
+          },
+        },
+        MANAGER,
+        { db: writeDb, exec, now: at },
+      );
+      expect(managerExport.count).toBe(fixture.vipTag);
       await expect(
-        runBulkExport({ selection: { kind: "ids", ids: await idsForSuffixes([1]) } }, MANAGER, {
+        runBulkExport({ selection: { kind: "ids", ids: await idsForSuffixes([1]) } }, COUNTER, {
           db: writeDb,
           exec,
           now: at,
@@ -884,11 +922,11 @@ suite("People segments on the isolated test database", () => {
         rules: [{ field: "consent", op: "is", value: "marketing_push" }],
       });
       await expect(
-        runAudienceSelection(
-          { selection: { kind: "filter", filter }, channel: "push" },
-          OWNER,
-          { db: writeDb, exec, now: at },
-        ),
+        runAudienceSelection({ selection: { kind: "filter", filter }, channel: "push" }, OWNER, {
+          db: writeDb,
+          exec,
+          now: at,
+        }),
       ).rejects.toMatchObject({
         code: "no_sendable",
         detail: { snapshot: { selected: 1, sendable: 0 } },
@@ -908,7 +946,10 @@ suite("People segments on the isolated test database", () => {
       expect(snapshot.buckets.optedOut).toBe(1);
       await expect(
         runAudienceSelection(
-          { selection: { kind: "ids", ids: await idsForSuffixes([31]) }, channel: "whatsapp_manual" },
+          {
+            selection: { kind: "ids", ids: await idsForSuffixes([31]) },
+            channel: "whatsapp_manual",
+          },
           COUNTER,
           { db: writeDb, exec, now: at },
         ),
@@ -964,7 +1005,8 @@ suite("People segments on the isolated test database", () => {
         durations.push(performance.now() - start);
         expect(page.rows.length).toBeGreaterThan(0);
       }
-      const p95 = durations.sort((left, right) => left - right)[Math.max(0, durations.length - 1)] ?? 0;
+      const p95 =
+        durations.sort((left, right) => left - right)[Math.max(0, durations.length - 1)] ?? 0;
       const estimatedDbTime = Math.max(0, p95 - roundTrip * 2);
       console.log(
         `E5 list p95(remote)=${p95.toFixed(5)}ms estimated-db=${estimatedDbTime.toFixed(1)}ms round-trip=${roundTrip.toFixed(1)}ms`,

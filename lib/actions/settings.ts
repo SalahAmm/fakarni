@@ -4,9 +4,9 @@ import { refresh, updateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
 import { getWriteDb } from "@/lib/db/write";
-import { settings } from "@/lib/db/schema";
+import { auditLog, settings } from "@/lib/db/schema";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 
@@ -45,13 +45,28 @@ function text(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/**
+ * Shop/gift settings are owner-only (ADR 0010). Returns the acting staff id, or
+ * `null` for a typed 403 refusal so a manager/counter save never writes and the
+ * form shows «ماشي عندك صلاحية» instead of a fake success.
+ */
+async function settingsActor(): Promise<string | null> {
+  try {
+    return (await requireStaff("owner")).staff.id;
+  } catch (error) {
+    if (isForbiddenError(error)) return null;
+    throw error;
+  }
+}
+
 export async function saveSettingsAction(
   _previousState: SettingsState,
   formData: FormData,
 ): Promise<SettingsState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin();
+  const actorStaffId = await settingsActor();
+  if (!actorStaffId) return { error: "forbidden" };
 
   const parsed = schema.safeParse({
     locale,
@@ -84,33 +99,42 @@ export async function saveSettingsAction(
   const whatsapp = normalizeAlgerianPhone(data.whatsapp);
   if (!phone || !whatsapp) return { error: "invalid_phone" };
 
-  await getWriteDb()
-    .update(settings)
-    .set({
-      shopNameAr: data.shopNameAr,
-      shopNameFr: data.shopNameFr,
-      addressAr: data.addressAr,
-      addressFr: data.addressFr,
-      wilaya: data.wilaya,
-      phoneE164: phone,
-      whatsappE164: whatsapp,
-      offerTitleAr: data.offerTitleAr,
-      offerTitleFr: data.offerTitleFr,
-      offerSubtitleAr: data.offerSubtitleAr,
-      offerSubtitleFr: data.offerSubtitleFr,
-      offerTermsAr: data.offerTermsAr,
-      offerTermsFr: data.offerTermsFr,
-      giftNameAr: data.giftNameAr,
-      giftNameFr: data.giftNameFr,
-      voucherHours: data.voucherHours,
-      promiseEnabled: data.promiseEnabled,
-      openTime: data.openTime,
-      closeTime: data.closeTime,
-      promiseSlotHour: data.promiseSlotHour,
-      promiseReminderMinutes: data.promiseReminderMinutes,
-      updatedAt: new Date(),
-    })
-    .where(eq(settings.id, 1));
+  await getWriteDb().transaction(async (tx) => {
+    await tx
+      .update(settings)
+      .set({
+        shopNameAr: data.shopNameAr,
+        shopNameFr: data.shopNameFr,
+        addressAr: data.addressAr,
+        addressFr: data.addressFr,
+        wilaya: data.wilaya,
+        phoneE164: phone,
+        whatsappE164: whatsapp,
+        offerTitleAr: data.offerTitleAr,
+        offerTitleFr: data.offerTitleFr,
+        offerSubtitleAr: data.offerSubtitleAr,
+        offerSubtitleFr: data.offerSubtitleFr,
+        offerTermsAr: data.offerTermsAr,
+        offerTermsFr: data.offerTermsFr,
+        giftNameAr: data.giftNameAr,
+        giftNameFr: data.giftNameFr,
+        voucherHours: data.voucherHours,
+        promiseEnabled: data.promiseEnabled,
+        openTime: data.openTime,
+        closeTime: data.closeTime,
+        promiseSlotHour: data.promiseSlotHour,
+        promiseReminderMinutes: data.promiseReminderMinutes,
+        updatedAt: new Date(),
+      })
+      .where(eq(settings.id, 1));
+    await tx.insert(auditLog).values({
+      action: "settings.update",
+      entity: "settings",
+      entityId: "1",
+      actorStaffId,
+      meta: { section: "all", locale },
+    });
+  });
 
   updateTag("settings");
   refresh();
@@ -154,7 +178,8 @@ export async function saveShopSettingsAction(
 ): Promise<SettingsState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin();
+  const actorStaffId = await settingsActor();
+  if (!actorStaffId) return { error: "forbidden" };
 
   const parsed = shopSectionSchema.safeParse({
     locale,
@@ -173,19 +198,28 @@ export async function saveShopSettingsAction(
   const whatsapp = normalizeAlgerianPhone(data.whatsapp);
   if (!phone || !whatsapp) return { error: "invalid_phone" };
 
-  await getWriteDb()
-    .update(settings)
-    .set({
-      shopNameAr: data.shopNameAr,
-      shopNameFr: data.shopNameFr,
-      addressAr: data.addressAr,
-      addressFr: data.addressFr,
-      phoneE164: phone,
-      whatsappE164: whatsapp,
-      mapUrl: data.mapUrl ? data.mapUrl : null,
-      updatedAt: new Date(),
-    })
-    .where(eq(settings.id, 1));
+  await getWriteDb().transaction(async (tx) => {
+    await tx
+      .update(settings)
+      .set({
+        shopNameAr: data.shopNameAr,
+        shopNameFr: data.shopNameFr,
+        addressAr: data.addressAr,
+        addressFr: data.addressFr,
+        phoneE164: phone,
+        whatsappE164: whatsapp,
+        mapUrl: data.mapUrl ? data.mapUrl : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(settings.id, 1));
+    await tx.insert(auditLog).values({
+      action: "settings.shop",
+      entity: "settings",
+      entityId: "1",
+      actorStaffId,
+      meta: { section: "shop", locale },
+    });
+  });
 
   updateTag("settings");
   refresh();
@@ -210,7 +244,8 @@ export async function saveGiftSettingsAction(
 ): Promise<SettingsState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin();
+  const actorStaffId = await settingsActor();
+  if (!actorStaffId) return { error: "forbidden" };
 
   const parsed = giftSectionSchema.safeParse({
     locale,
@@ -226,20 +261,29 @@ export async function saveGiftSettingsAction(
   if (!parsed.success) return { error: "invalid" };
 
   const data = parsed.data;
-  await getWriteDb()
-    .update(settings)
-    .set({
-      giftNameAr: data.giftNameAr,
-      giftNameFr: data.giftNameFr,
-      offerTitleAr: data.offerTitleAr,
-      offerTitleFr: data.offerTitleFr,
-      offerSubtitleAr: data.offerSubtitleAr,
-      offerSubtitleFr: data.offerSubtitleFr,
-      offerTermsAr: data.offerTermsAr,
-      offerTermsFr: data.offerTermsFr,
-      updatedAt: new Date(),
-    })
-    .where(eq(settings.id, 1));
+  await getWriteDb().transaction(async (tx) => {
+    await tx
+      .update(settings)
+      .set({
+        giftNameAr: data.giftNameAr,
+        giftNameFr: data.giftNameFr,
+        offerTitleAr: data.offerTitleAr,
+        offerTitleFr: data.offerTitleFr,
+        offerSubtitleAr: data.offerSubtitleAr,
+        offerSubtitleFr: data.offerSubtitleFr,
+        offerTermsAr: data.offerTermsAr,
+        offerTermsFr: data.offerTermsFr,
+        updatedAt: new Date(),
+      })
+      .where(eq(settings.id, 1));
+    await tx.insert(auditLog).values({
+      action: "settings.gift",
+      entity: "settings",
+      entityId: "1",
+      actorStaffId,
+      meta: { section: "gift", locale },
+    });
+  });
 
   updateTag("settings");
   refresh();

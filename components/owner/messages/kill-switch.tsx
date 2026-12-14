@@ -57,13 +57,13 @@ export function KillSwitchCard({
           <OctagonAlert className="size-4" strokeWidth={1.9} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-callout font-semibold text-foreground">
+          <p className="text-callout font-semibold text-foreground break-words">
             {killSwitch ? copy.messages.kill.on : copy.messages.kill.title}
           </p>
-          <p className="mt-0.5 text-footnote text-muted-foreground">
+          <p className="mt-0.5 text-footnote text-muted-foreground break-words">
             {killSwitch ? copy.messages.kill.resume : copy.messages.kill.confirm}
           </p>
-          <p className="mt-1 text-caption text-muted-foreground">
+          <p className="mt-1 text-caption text-muted-foreground break-words">
             {copy.messages.kill.hint}
           </p>
         </div>

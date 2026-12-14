@@ -9,7 +9,11 @@
  *
  * Never point this at production: `guard` refuses any database whose name does
  * not contain `test`/`e2e`/`ci`, and refuses a URL that matches `.env.production*`
- * or `.env.local`. Contract and env vars: `tests/e2e/README.md`.
+ * or `.env.local`. In CI (or with `E2E_REQUIRE_DB=1`) a test database is
+ * mandatory, it must come from the explicit `E2E_DATABASE_URL` secret and its
+ * name must carry an `e2e`/`ci` token — the dedicated Neon branch, never the
+ * shared local `fakarni_test`. Contract: `tests/e2e/README.md`; release setup:
+ * `docs/audit/V2-1/RELEASE.md`.
  *
  * The test database is resolved from E2E_DATABASE_URL, TEST_DATABASE_URL,
  * DATABASE_URL, or `.env.test` (in that order), and only when its name is
@@ -38,7 +42,10 @@ Usage:
 
 Environment:
   E2E_DATABASE_URL (preferred), TEST_DATABASE_URL, DATABASE_URL, or .env.test
-  The database name must contain test, e2e or ci. See tests/e2e/README.md.
+  The database name must contain test, e2e or ci. In CI a database is mandatory
+  and must come from the explicit E2E_DATABASE_URL secret with an e2e/ci token
+  (dedicated Neon branch database, never the shared local fakarni_test).
+  See tests/e2e/README.md and docs/audit/V2-1/RELEASE.md.
 `.trim();
 
 function printTarget(): void {

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Shield } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -108,12 +107,6 @@ export default async function PrivacyPage({
             </form>
           </Section>
         ) : null}
-
-        <p className="pt-2 text-center text-footnote text-muted-foreground">
-          <Link href="/shop" className="font-medium text-muted-foreground underline underline-offset-2">
-            {copy.privacy.ownerLink}
-          </Link>
-        </p>
       </main>
     </div>
   );

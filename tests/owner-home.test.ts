@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -11,6 +14,16 @@ import {
   resolveHomeMode,
   type HomeCandidate,
 } from "@/lib/domain/owner-home";
+
+const ROOT = path.resolve(__dirname, "..");
+const HOME_PAGE = fs.readFileSync(
+  path.join(ROOT, "app", "(shop)", "shop", "(protected)", "page.tsx"),
+  "utf8",
+);
+const NEXT_ACTION = fs.readFileSync(
+  path.join(ROOT, "components", "owner", "home-next-action.tsx"),
+  "utf8",
+);
 
 // Monday 14 December 2026, 10:00 in Africa/Algiers (09:00Z).
 const NOW = new Date("2026-12-14T10:00:00+01:00");
@@ -263,5 +276,30 @@ describe("48-hour return rate math", () => {
       returned: 0,
       percent: null,
     });
+  });
+});
+
+/**
+ * DESIGN-QA P1-8 / P1-5 regression guards (source-level).
+ *
+ * The counts are already covered by the pure tests above; these pin the two
+ * decisions the rendered screen must keep: the visitor line has its own label
+ * (never the screen title), the arrival list has its own empty line (never the
+ * visitors' one), and the primary CTA is not `truncate`d at 320 px.
+ */
+describe("Home surface contracts (DESIGN-QA P1-5/P1-8)", () => {
+  it("labels the day's visitors separately from the outcome list", () => {
+    expect(HOME_PAGE).toContain("copy.today.todayLabel");
+    expect(HOME_PAGE).toContain("copy.today.latest");
+    expect(HOME_PAGE).toContain("copy.today.emptyResults");
+    // The subtitle must not reuse the screen title as the visitor label.
+    expect(HOME_PAGE).not.toContain("{copy.today.title}: {formatVisitors");
+  });
+
+  it("never truncates the primary next-action CTA label", () => {
+    expect(NEXT_ACTION).not.toMatch(/<span className="truncate">/);
+    // The action row wraps the secondary action instead of clipping the CTA.
+    expect(NEXT_ACTION).toContain("flex flex-wrap items-stretch gap-2");
+    expect(NEXT_ACTION).toContain("grow shrink basis-40");
   });
 });

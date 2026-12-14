@@ -2,7 +2,7 @@
 
 ## Daily (owner)
 
-1. Open the installed app or `/{ar|fr}/admin`. If the session is locked, enter the 6-digit PIN.
+1. Open the installed app at `/shop`. If the session is locked, pick your name and enter your 6-digit PIN.
 2. **Today** shows the next-up card, the at-stake strip (expiring <24h, not contacted, promises today), and today's arrivals. Start with the next-up card.
 3. **Queue** is the follow-up screen. Tap **واتساب** to open a prefilled chat in the customer's language, send it, come back and confirm «تواصلت مع {name}؟». One person at a time. The queue is the source of truth for manual WhatsApp.
 4. **Scan** reads the customer's pass QR; phone search is the fallback. Record one outcome: **خذا الهدية / رجع / شرا / ما رجعش**. A 4-second **تراجع** toast reverses a mistake; after that, correct it with a new outcome.
@@ -36,21 +36,24 @@ The default is manual WhatsApp and costs nothing. Enable Cloud only if the shop 
 
 ## Setup
 
-- Fresh install only: `/{locale}/setup?key=<SETUP_KEY>`.
-- Two steps: shop + 6-digit PIN (with the no-recovery acknowledgement), then the gift/reminder defaults.
-- Setup locks permanently. There is no PIN reset; keep the PIN safe.
+- Fresh install only: `/shop/setup?key=<SETUP_KEY>` (the old `/{locale}/setup` URL 307s there).
+- Two steps: shop + 6-digit PIN, then the gift/reminder defaults.
+- v2.1 does **not** generate or print a recovery code; the setup screen does not promise one. Recovery is operator-only (see “Owner/staff recovery” below). Keep the PIN safe.
+- No UI PIN reset backdoor. Staff recovery is “ask the owner”; lost owner PIN = operator recovery.
 - Fixed product durations: the gift window is 48 hours in v2; the reminder lead is 12 h and the final WhatsApp is 6 h by default.
 
 ## Owner access
 
-- `/admin` or `/start`; Settings and lock are in the nav bar. The install shortcuts are **اليوم** and **المسح**.
-- Lock after 5 minutes in the background / 15 minutes idle. The lock clears the owner snapshot cache; offline stays locked until the network returns.
+- `/shop` (owner app). Old `/admin` and `/{locale}/admin` URLs 307 to `/shop`; `/start` is customer-only.
+- Staff sign in at `/shop/login` by picking their name and entering their own PIN. Settings and lock are reachable from More and the header.
+- Lock after 5 minutes in the background / 15 minutes idle. The lock clears the session cookie and the owner snapshot cache; offline stays locked until the network returns.
+- **Lock** («اقفل درك») is the fast path when a customer is watching: it clears the session but keeps the device row so unlock is quick. **Logout** («خروج», More) revokes the device row as well; the next PIN entry registers a new device. Both require the PIN to return.
 - Changing the PIN signs out every device.
-- No PIN reset backdoor. Lost PIN = operator recovery, per the original no-recovery trade-off.
+- No PIN reset backdoor. Lost PIN = operator recovery (see below).
 
 ## Data
 
-- Settings → **حمّل الزوار CSV** exports the visitor list (admin only).
+- Settings → **حمّل الزوار CSV**, or More → «حمّل الزوار CSV» (`/shop/export/contacts`), exports the visitor list. Manager+ (the `visitors.export` capability); deletion stays owner-only. The CSV excludes soft-deleted and `is_test` rows and records an audit row.
 - Scan/Visitors → open a customer → **حيّد الزائر** soft-deletes them and removes them from Today.
 - Consent: WhatsApp consent is captured at claim (optional); push consent is captured on the pass. Opt-out stops pending work.
 - Production data must never be reset or seeded by an agent.
@@ -64,10 +67,10 @@ The default is manual WhatsApp and costs nothing. Enable Cloud only if the shop 
 
 ## Cron / infrastructure
 
-- `GET /api/cron/run` with `Authorization: Bearer CRON_SECRET`; GitHub Actions every 30 minutes. Vercel's daily cron is a backup only.
+- `GET /api/cron/run` with `Authorization: Bearer CRON_SECRET`; GitHub Actions runs it **every 5 minutes** (`.github/workflows/cron.yml`, `08-messaging-engine.md:25`). Vercel's daily cron is a backup only.
 - The route returns 200 when the lease is held; a non-200 means a real failure, not a lock.
 - The app is on Vercel Hobby + Neon Free; no SLA. If the shop depends on it daily, move to a small VPS/Render.
-- Neon Free has a monthly compute-hour budget. The 30-minute cadence is chosen to stay inside it; a 5-minute cron would break the $0 constraint.
+- **Neon Free compute trade-off:** GitHub Actions is free, but a 5-minute tick keeps the Neon database warm far more often than the old 30-minute tick, so the monthly compute-hour allowance can run out. Watch the Neon usage panel weekly. The documented fallback is one line — `cron: "*/30 * * * *"` in `cron.yml` — which accepts up to ~30 minutes of reminder/campaign lateness (OBSERVABILITY SLO-D allows 60 min). Do not change it silently: update this runbook and the owner-facing ETA copy with it.
 - Neon is in `us-east-1`; Vercel functions in `cdg1`. This is the main latency trade-off. Moving the Neon project to an EU region is the next performance step.
 
 ## Production migration
@@ -136,7 +139,7 @@ edit cannot merge without its migration.
 - WhatsApp not installed on the counter phone: use the customer's phone or copy the card link; the queue still records the task.
 - Camera denied: type the phone number in Scan.
 - Push denied / iOS not installed: the reminder row becomes a status line + WhatsApp fallback; never claim the reminder is armed.
-- Cron delayed: reminders can be up to ~30 minutes late; the final WhatsApp is an owner task, not a scheduled send.
+- Cron delayed or mid-run: reminders can be up to a few minutes late (up to ~30 min if the 5-minute cadence was rolled back); the final WhatsApp is an owner task, not a scheduled send.
 - Gift out of stock: do not promise it; update the offer before capturing.
 - Cloud WhatsApp disabled or token expired: the queue falls back to manual; the copy must not claim automation.
 - Duplicate scan / wrong customer: the customer sheet shows the name and last-4 phone; «ماشي هو؟» writes nothing.
@@ -149,6 +152,44 @@ Everything below is for the developer or on-call operator. It is not shown to
 the shop owner or the customer; the owner-facing instructions above stay the
 canonical ones. SLOs, alert routing and launch gates live in
 [`docs/audit/V2-1/OBSERVABILITY.md`](audit/V2-1/OBSERVABILITY.md).
+
+## Owner/staff recovery (operator CLI)
+
+The **only** shipped owner recovery path is the operator CLI, `pnpm staff:recover`
+(`scripts/staff-recover.ts`, ADR 0010). v2.1 does not generate or print a
+one-time recovery code, there is no `/shop/recover` route, and the Security
+screen says so instead of asking the owner to print a code. Implementing the
+printable code means adding `settings.recovery_code_hash`, generating it at
+setup and shipping `/shop/recover`; until then this section is the truth.
+
+Prerequisites: an interactive shell with the production `DATABASE_URL` pinned by
+the same guard as “Production migration”, plus `SHOP_RECOVERY_KEY` (operator
+secret, ≥32 chars, never committed; documented in `.env.example`). Do not run it
+from a machine whose `.env` could redirect `DATABASE_URL` — print the target
+database first.
+
+```bash
+# Set a new owner PIN (6 digits, common PINs rejected). Never echoed by the tool.
+pnpm staff:recover -- --staff "<owner name or uuid>" --pin 654321 --confirm
+
+# Keep the PIN but force every owner device to sign in again.
+pnpm staff:recover -- --staff "<owner name or uuid>" --rotate --confirm
+
+# No owner row yet (shop configured before the staff migration): same command
+# creates the founding Owner; --staff is still required.
+```
+
+What it does: bumps `pin_version` (only with `--pin`) and `session_version`,
+revokes **every** owner `staff_devices` row, and writes one `audit_log` row with
+`actor_staff_id = NULL` and `meta.source = "operator_cli"` (metadata only, never
+the PIN). It refuses without `--confirm`, without `SHOP_RECOVERY_KEY`, for
+ambiguous names, and for non-owner staff — reset a manager/counter PIN from
+Team → the member → «إعادة تعيين الرمز» as the owner.
+
+After recovery: tell the owner every device must sign in again with the new PIN
+(this is expected, not an outage), and never send the PIN over WhatsApp or a
+GitHub issue. Suspected leaked `SHOP_RECOVERY_KEY`: treat as SEV1, rotate the
+secret in Vercel before using the CLI again.
 
 ## Uptime and alerts
 

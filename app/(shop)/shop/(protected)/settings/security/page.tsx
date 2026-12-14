@@ -22,11 +22,19 @@ function InfoRow({ label, value }: { label: string; value?: string }) {
 }
 
 /**
- * Team & security section (D2 §7): own PIN, auto-lock, recovery code and team
- * devices. The team/device management screens are E3's slice; this page states
- * their rules without linking to a route that does not exist yet.
+ * Team & security section (D2 §7): own PIN, auto-lock, recovery and team
+ * devices.
  *
- * Owner-only: `requireStaff("owner")` replaces the legacy guard when E3 lands.
+ * Recovery honesty (ADR 0010, mp-review B-P2-1): v2.1 does not generate or print
+ * a recovery code. The shipped path is the operator CLI (`pnpm staff:recover`
+ * with `SHOP_RECOVERY_KEY`, documented in `docs/runbook.md`), so this page says
+ * recovery goes through support and never asks the owner to print a code that
+ * was never created. Implementing a printable code means adding
+ * `settings.recovery_code_hash`, generating it at setup and shipping
+ * `/shop/recover` first.
+ *
+ * Owner-only: `requireStaffPage("owner")`; the change-PIN form is rendered below
+ * and QA-RUN-2 re-checks that this page answers 200 with the form, not 500.
  */
 export default async function SettingsSecurityPage() {
   const locale = await getShopLocale();
@@ -58,7 +66,15 @@ export default async function SettingsSecurityPage() {
           label={copy.settings.security.autoLock}
           value={copy.settings.security.autoLockValue}
         />
-        <InfoRow label={copy.settings.security.recovery} value={copy.settings.security.recoveryHint} />
+        <div className="border-t border-separator/60 py-2">
+          <p className="text-footnote leading-5 text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {copy.settings.security.recovery}
+            </span>
+            {" — "}
+            {copy.settings.security.recoveryHint}
+          </p>
+        </div>
         <Link
           href="/shop/team"
           className="flex min-h-11 items-center justify-between gap-3 border-t border-separator/60 py-1.5 text-footnote font-semibold text-brand active:bg-overlay-press"

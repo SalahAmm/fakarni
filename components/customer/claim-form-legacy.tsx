@@ -92,7 +92,7 @@ export function ClaimFormLegacy({
             placeholder={labels.phonePlaceholder}
             aria-invalid={invalidPhone || undefined}
             aria-describedby="claim-phone-help-legacy"
-            className="num h-11 min-w-0 flex-1 bg-transparent text-start text-body text-foreground outline-none placeholder:text-muted-foreground/60"
+            className="num h-11 min-w-0 flex-1 bg-transparent text-start text-body text-foreground outline-none placeholder:text-muted-foreground-soft"
           />
         </div>
       </div>

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { readShopSessionClaims } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import {
   evaluateStaffSession,
 } from "@/lib/auth/session-state";
 import { ensureFoundingOwner } from "@/lib/auth/staff";
+import { SHOP_PATH_HEADER, shopLoginHref } from "@/lib/auth/next";
 import {
   authorizeStaffRole,
   isStaffRole,
@@ -142,6 +144,21 @@ export async function getShopContext(): Promise<ShopContext | null> {
 }
 
 /**
+ * Where to send a request that has no valid shop session. `proxy.ts` stamps the
+ * requested `/shop` path on the request, so a deep link keeps its target through
+ * the PIN wall instead of dropping to the bare Home URL (QA-RUN-2 follow-up).
+ */
+async function loginRedirectUrl(): Promise<string> {
+  try {
+    const requestHeaders = await headers();
+    return shopLoginHref(requestHeaders.get(SHOP_PATH_HEADER));
+  } catch {
+    // No request scope (e.g. a unit test) — the bare gate still works.
+    return SHOP_LOGIN;
+  }
+}
+
+/**
  * `owner >= manager >= counter`. Server actions call this before any read/write;
  * a missing session redirects to the PIN wall, an insufficient role throws
  * `ForbiddenError` (403 semantics) so no mutation can run.
@@ -152,7 +169,7 @@ export async function requireStaff(
   required: StaffRole | readonly StaffRole[] = "counter",
 ): Promise<ShopContext> {
   const context = await getShopContext();
-  if (!context) redirect(SHOP_LOGIN);
+  if (!context) redirect(await loginRedirectUrl());
 
   const requiredRole = normalizeRequiredRole(required);
   const actual: StaffRole = isStaffRole(context.staff.role) ? context.staff.role : "counter";

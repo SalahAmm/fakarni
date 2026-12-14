@@ -490,6 +490,7 @@ describe("shop service worker (public/shop/sw.js)", () => {
       `${ORIGIN}/shop/setup?key=abc`,
       `${ORIGIN}/shop/join?code=123456`,
       `${ORIGIN}/shop/recover`,
+      `${ORIGIN}/shop/export/contacts`,
       `${ORIGIN}/shop/sw.js`,
       `${ORIGIN}/shop/offline.html`,
       `${ORIGIN}/api/push/subscribe`,

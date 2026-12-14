@@ -30,6 +30,16 @@ export type PeopleFilterBase = {
   search: string;
 };
 
+/**
+ * Server-computed Messages handoff (D2 §4): the composer URL for the current
+ * filter (select-all) and the composer's recipient cap for an explicit
+ * selection. The island appends the ids itself through `buildComposerHref`.
+ */
+export type PeopleMessageHandoff = {
+  messageHref: string;
+  batchCap: number;
+};
+
 export type PeopleLabels = {
   title: string;
   search: string;
@@ -43,6 +53,8 @@ export type PeopleLabels = {
   filteredEmptyCta: string;
   selectHint: string;
   testBadge: string;
+  /** «للقراءة فقط.» cue shown when the role has no filter/bulk capability. */
+  readOnlyCue: string;
   chips: {
     all: string;
     contact: string;
@@ -170,11 +182,21 @@ export type PeopleLabels = {
     manualHint: string;
     frequency: string;
     reviewTitle: string;
+    /** Primary People → Messages action; the composer is where anything is sent. */
+    compose: string;
+    exclusionTitle: string;
+    exclusionHint: string;
+    exclusion: {
+      noConsent: string;
+      optedOut: string;
+      noChannel: string;
+      alreadyTargeted: string;
+      frequency: string;
+    };
   };
   export: { done: string; empty: string; error: string };
   errors: { generic: string; forbidden: string; stale: string };
 };
 
 export type PeopleSelection =
-  | { kind: "ids"; ids: string[] }
-  | { kind: "filter"; filter: FilterGroup };
+  { kind: "ids"; ids: string[] } | { kind: "filter"; filter: FilterGroup };

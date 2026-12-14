@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UserRound } from "lucide-react";
 
 import {
   InviteForm,
@@ -17,6 +18,21 @@ import { formatExpiry, getShopCopy } from "@/lib/i18n/v2";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Équipe", robots: { index: false } };
+
+/**
+ * First *letter* of a staff name, safe for a one-glyph avatar.
+ *
+ * `name.slice(0, 1)` can land on a leading bidi/format mark, a digit or a
+ * surrogate pair, and a name that starts with punctuation prints as a bare
+ * «!» in the circle. Walk the name, keep the first letter/number, and let the
+ * caller fall back to the person silhouette when there is none.
+ */
+function staffInitial(name: string): string | null {
+  for (const char of name.normalize("NFC").trim()) {
+    if (/[\p{L}\p{N}]/u.test(char)) return char;
+  }
+  return null;
+}
 
 /**
  * Team (ADR 0010): members, roles, invites, devices and PIN resets. Owner-only —
@@ -86,11 +102,15 @@ export default async function TeamPage() {
           const isSelf = member.id === currentStaffId;
           const ownerRow = member.role === "owner";
           const protectedRow = isSelf || ownerRow;
+          const initial = staffInitial(member.name);
           return (
             <section key={member.id} className="rounded-[20px] bg-card p-4">
               <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-callout font-semibold text-brand-soft-foreground">
-                  {member.name.slice(0, 1)}
+                <span
+                  aria-hidden="true"
+                  className="bg-brand-soft text-brand-soft-foreground text-callout flex size-11 shrink-0 items-center justify-center rounded-full font-semibold"
+                >
+                  {initial ?? <UserRound className="size-5" strokeWidth={1.8} />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-headline font-semibold text-foreground">

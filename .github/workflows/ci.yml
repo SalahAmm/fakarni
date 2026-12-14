@@ -1,5 +1,20 @@
 name: CI
 
+# Release gate (ADR 0011, docs/audit/V2-1/RELEASE.md).
+#
+# Jobs:
+#   verify       migration drift + typecheck + lint + production build (no DB)
+#   integration  unit + integration Vitest suites against the isolated test DB
+#   e2e          Playwright smoke + axe against the production build + isolated DB
+#   lighthouse   Lighthouse claim gate on /ar/claim + /fr/claim (npx lighthouse)
+#
+# The test database is mandatory. `E2E_DATABASE_URL` must be the dedicated Neon
+# branch database (name contains `e2e`/`ci`, never the shared local `fakarni_test`).
+# A missing secret fails the job with an explicit message — it never degrades to
+# a green DB-less run. The three DB jobs share one job-concurrency group so two
+# concurrent workflow runs cannot truncate the same branch database under each
+# other (contract: docs/audit/V2-1/RELEASE.md §1–§3).
+
 on:
   push:
     branches: [main]
@@ -13,21 +28,22 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  SESSION_SECRET: ci-session-secret-at-least-32-characters-long
+  CRON_SECRET: ci-cron-secret-at-least-32-characters-long
+  SETUP_KEY: ci-setup-key-at-least-16-characters
+  # Build-time app URL: must match the E2E/Lighthouse base URL so absolute links
+  # and the PWA manifest point at the server the gates drive.
+  NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
+  VAPID_SUBJECT: https://example.com
+  E2E_PORT: "3100"
+  SHOP_TIMEZONE: Africa/Algiers
+
 jobs:
   verify:
+    name: Verify (migration drift, typecheck, lint, production build)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      SESSION_SECRET: ci-session-secret-at-least-32-characters-long
-      CRON_SECRET: ci-cron-secret-at-least-32-characters-long
-      SETUP_KEY: ci-setup-key-at-least-16-characters
-      # Build-time app URL: must match the E2E base URL so absolute links and
-      # the PWA manifest point at the server Playwright drives.
-      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
-      VAPID_SUBJECT: https://example.com
-      E2E_PORT: "3100"
-      # CI always tests the production build (`pnpm build` above), never `next dev`.
-      E2E_WEB_SERVER: start
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -38,6 +54,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
       - name: Migration drift gate
         # Fail if lib/db/schema.ts has changes that were not generated into
         # drizzle/ and committed. `drizzle-kit generate` is offline: it reads
@@ -50,30 +67,114 @@ jobs:
             echo "::error::drizzle/ is out of date. Run pnpm db:generate and commit the generated migration, snapshot and journal."
             exit 1
           fi
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
 
-      # ── E2E release harness (ADR 0011) ─────────────────────────────────────
-      # Runs after the build/typecheck/lint/test gates, against the production
-      # build. Specs are semantic (role/label) and survive the /shop split; the
-      # /shop and legacy-redirect specs skip themselves until E1 lands.
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium webkit
-      - name: E2E smoke + axe (Playwright, Chromium + WebKit, 390/320)
-        # DB-LESS MODE is the default in CI: without the secret, the suite starts
-        # the server with DATABASE_URL="" so no database can be reached
-        # accidentally; /api/health must answer 503 and DB-backed specs skip.
-        #
-        # To enable the full smoke (claim page, bad-token error surface, axe):
-        # create a repository secret E2E_DATABASE_URL pointing at an ISOLATED
-        # Neon branch database whose name contains test/e2e/ci. The harness
-        # refuses anything else and runs migrations + the demo seed on it.
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build (production)
+        # The build must not need a database: every customer/shop page is dynamic.
+        run: pnpm build
+
+  integration:
+    name: Integration tests (Vitest, isolated test DB)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One shared branch database: serialize the DB jobs across workflow runs.
+    concurrency:
+      group: fakarni-isolated-test-db
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Require the isolated test database (never skip in CI)
         env:
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${E2E_DATABASE_URL:-}" ]; then
+            echo "::error title=Missing E2E_DATABASE_URL repository secret::CI is a release gate: the integration DB suites and E2E must run, not skip. Create the dedicated Neon branch database (name must contain e2e/ci, e.g. fakarni_e2e) and set the E2E_DATABASE_URL repository secret. Setup: docs/audit/V2-1/RELEASE.md §1-§3."
+            exit 1
+          fi
+          pnpm exec tsx scripts/test-db.ts guard
+
+      - name: Prepare the isolated test database (migrate + seed)
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: pnpm exec tsx scripts/test-db.ts prepare
+
+      - name: Unit + integration tests (isolated DB)
+        # `--no-file-parallelism` keeps the four database suites from racing on
+        # fixtures in the shared branch database. The DB was migrated + seeded
+        # above; a missing/unmigrated DB fails the run (tests/integration-db.test.ts
+        # and the per-suite CI guards), it never skips.
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: pnpm run test -- --no-file-parallelism
+
+  e2e:
+    name: E2E (Playwright + axe, production build, isolated DB)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: fakarni-isolated-test-db
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Require the isolated test database (never skip in CI)
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${E2E_DATABASE_URL:-}" ]; then
+            echo "::error title=Missing E2E_DATABASE_URL repository secret::Playwright must run against the seeded isolated database, not in DB-less mode. Create the dedicated Neon branch database (name must contain e2e/ci) and set the repository secret. Setup: docs/audit/V2-1/RELEASE.md §1-§3."
+            exit 1
+          fi
+          pnpm exec tsx scripts/test-db.ts guard
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
+
+      - name: Prepare the isolated test database (migrate + seed)
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: pnpm exec tsx scripts/test-db.ts prepare
+
+      - name: Build (production)
+        run: pnpm build
+
+      - name: E2E smoke + axe (Chromium + WebKit, 390/320)
+        # The Playwright webServer starts `pnpm start` (production build) with
+        # DATABASE_URL pinned to the isolated test database and every send path
+        # (WhatsApp Cloud, webhook, push, cron) disabled with an empty value.
+        # E2E_REQUIRE_DB=1 makes a missing database a hard failure, not a skip.
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_WEB_SERVER: start
+          E2E_REQUIRE_DB: "1"
         run: pnpm test:e2e
-      - name: Upload Playwright traces and screenshots
+
+      - name: Upload Playwright report, traces and axe artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -84,20 +185,129 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ── Performance gate (ADR 0011) — documented follow-up, intentionally off ──
-  # Blocked on two things outside this workflow:
-  #   1. an isolated E2E database (E2E_DATABASE_URL) so /ar/claim renders instead
-  #      of redirecting to /setup;
-  #   2. `@lhci/cli` + `lighthouserc.json` (not added in v2.1 yet: the budget must
-  #      be measured on a production build and the claim route budget is
-  #      Lighthouse mobile >=95, LCP <=2.0s, CLS <=0.05, INP <=200ms).
-  # Visual regression baselines (Playwright toHaveScreenshot) are the third
-  # follow-up; see tests/e2e/README.md -> "Release-gate follow-ups".
   lighthouse:
-    if: ${{ false }}
+    name: Lighthouse claim gate (mobile, production build, isolated DB)
+    needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
+    concurrency:
+      group: fakarni-isolated-test-db
+      cancel-in-progress: false
     steps:
-      - name: Lighthouse gate is documented but not enabled
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Require the isolated test database (never skip in CI)
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
         run: |
-          echo "Lighthouse is disabled; see tests/e2e/README.md -> Release-gate follow-ups."
+          set -euo pipefail
+          if [ -z "${E2E_DATABASE_URL:-}" ]; then
+            echo "::error title=Missing E2E_DATABASE_URL repository secret::Lighthouse must measure the seeded claim route, not a redirect to /shop/setup. Create the dedicated Neon branch database (name must contain e2e/ci) and set the repository secret. Setup: docs/audit/V2-1/RELEASE.md §1-§3."
+            exit 1
+          fi
+          pnpm exec tsx scripts/test-db.ts guard
+
+      - name: Prepare the isolated test database (migrate + seed)
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: pnpm exec tsx scripts/test-db.ts prepare
+
+      - name: Build (production)
+        run: pnpm build
+
+      - name: Start the production server against the isolated test database
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          # Pin the test database explicitly: `next start` loads .env.production.local
+          # if one exists, and a CI checkout must never read a deployment database.
+          export DATABASE_URL="${E2E_DATABASE_URL}"
+          export DATABASE_URL_UNPOOLED="${E2E_DATABASE_URL}"
+          export NEXT_PUBLIC_APP_URL="http://127.0.0.1:3100"
+          export SESSION_SECRET="ci-session-secret-at-least-32-characters-long"
+          export SETUP_KEY="ci-setup-key-at-least-16-characters"
+          # No real sends from the gate: push/cron/WhatsApp Cloud stay disabled.
+          export CRON_SECRET=""
+          export WHATSAPP_CLOUD_TOKEN=""
+          export WHATSAPP_PHONE_NUMBER_ID=""
+          export WHATSAPP_WABA_ID=""
+          export WHATSAPP_APP_SECRET=""
+          export WHATSAPP_WEBHOOK_VERIFY_TOKEN=""
+          export NEXT_PUBLIC_VAPID_PUBLIC_KEY=""
+          export VAPID_PRIVATE_KEY=""
+          export VAPID_SUBJECT=""
+          export NEXT_TELEMETRY_DISABLED="1"
+          PORT=3100 pnpm start > lighthouse-server.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent --show-error --max-time 5 \
+              http://127.0.0.1:3100/api/health -o health.json; then
+              if grep -q '"ok":true' health.json && grep -q '"db":true' health.json && grep -q '"schema":true' health.json; then
+                echo "production server ready against the isolated test database"
+                cat health.json
+                exit 0
+              fi
+            fi
+            sleep 2
+          done
+          echo "::error title=Server never became ready::/api/health did not report db+schema ready within 180s."
+          tail -n 100 lighthouse-server.log || true
+          exit 1
+
+      - name: Lighthouse /ar/claim and /fr/claim (3 runs each, median)
+        # `npx -y lighthouse` keeps Lighthouse out of package.json/pnpm-lock
+        # (ADR 0011: no new client dependency, no third-party client script).
+        # Three runs per route make the CI median robust against single-run
+        # runner noise (QA.md §0: acceptance claims use the 5-run median; the RC
+        # gate runs that procedure — this is the CI tripwire).
+        run: |
+          set -euo pipefail
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || true)"
+          if [ -z "${CHROME_BIN}" ]; then
+            echo "::error title=Chrome unavailable::The runner image must provide Google Chrome for Lighthouse."
+            exit 1
+          fi
+          export CHROME_PATH="${CHROME_BIN}"
+          mkdir -p docs/audit/V2-1/perf
+          for locale in ar fr; do
+            echo "::group::Lighthouse /${locale}/claim"
+            for run in 1 2 3; do
+              npx -y lighthouse "http://127.0.0.1:3100/${locale}/claim" \
+                --output=json \
+                --output-path="docs/audit/V2-1/perf/lighthouse-${locale}-claim-ci-${run}.json" \
+                --only-categories=performance,accessibility,best-practices \
+                --max-wait-for-load=45000 \
+                --quiet \
+                --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu"
+            done
+            echo "::endgroup::"
+          done
+
+      - name: Gate and summarize Lighthouse scores
+        # Hard gate: LCP/CLS budgets, zero third-party origins, a11y floor and the
+        # QA §10 performance floor (90). The aspirational ≥95 + TBT ≤200 ms target
+        # is reported as a known gap (PERF.md §9.5) unless LIGHTHOUSE_STRICT=1.
+        env:
+          LIGHTHOUSE_MIN_RUNS: "3"
+        run: node scripts/perf/lighthouse-gate.mjs
+
+      - name: Upload Lighthouse reports and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-artifacts
+          path: |
+            docs/audit/V2-1/perf/lighthouse-*-claim-ci*.json
+            docs/audit/V2-1/perf/lighthouse-ci-summary.md
+            lighthouse-server.log
+            health.json
+          retention-days: 14
+          if-no-files-found: ignore

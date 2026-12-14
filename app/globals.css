@@ -22,6 +22,11 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  /* A second muted step for text that used to be an opacity modifier
+     (`text-muted-foreground/60|/72`). Opacity modifiers blend at render time
+     and failed AA: `/60` measured 2.53:1 on background, `/72` 3.36:1 on card.
+     This token is opaque and AA on every surface it sits on. */
+  --color-muted-foreground-soft: var(--muted-foreground-soft);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -131,12 +136,19 @@
   --secondary-foreground: var(--foreground);
   --muted: #e9e9e5;
   --muted-foreground: #5d5f67;
+  /* Opaque replacement for `text-muted-foreground/60` (placeholder) and
+     `/72` (segmented control): #666870 on --background 5.00:1, on --card
+     5.56:1, on --muted/--fill 4.57:1, on --brand-soft 4.76:1 (all AA). The
+     opacity versions measured 2.53:1 and 3.36:1. */
+  --muted-foreground-soft: #666870;
   --accent: #e9edfb;
   --accent-foreground: #1b3acf;
   --destructive: #c22b24;
   --destructive-foreground: #ffffff;
   --border: #cfcec7;
-  --input: #8b8d95;
+  /* Non-text 3:1 floor (WCAG 1.4.11): #8b8d95 measured 2.98:1 on --background;
+     #84868e is 3.27:1 and still a quiet outline. */
+  --input: #84868e;
   --ring: #1b3acf;
   --brand: #1b3acf;
   --brand-deep: #1428a1;
@@ -198,6 +210,9 @@
   --secondary-foreground: var(--foreground);
   --muted: #24262d;
   --muted-foreground: #a0a2ac;
+  /* Dark twin of the soft step: #b4b6bf on --background 9.73:1, --card 8.78:1,
+     --muted/--fill 6.88:1, --popover 7.87:1. */
+  --muted-foreground-soft: #b4b6bf;
   --accent: #1a2350;
   --accent-foreground: #7c9bff;
   --destructive: #ff6f66;

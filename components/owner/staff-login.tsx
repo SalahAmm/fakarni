@@ -197,8 +197,16 @@ export function StaffLogin({
             </span>
           </div>
 
+          {/*
+            Elastic PIN dots (QA-RUN-2 B3 / WCAG 1.4.4): the row used to be
+            `w-fit` with rem-sized 56 × 44 cells, so at 200 % text six cells plus
+            gaps measured 608 px and the page overflowed by 250 px at 390.
+            The grid fills the screen width (max 304 px = the original 6 × 44 +
+            5 × 8 row), and the gaps are fixed px so the cells keep ≥44 px at
+            any root font size. `aspect-[11/14]` restores the 44 × 56 shape.
+          */}
           <div
-            className="mx-auto mt-5 flex w-fit items-center gap-2"
+            className="mx-auto mt-5 grid w-full max-w-[304px] grid-cols-6 gap-[4px] min-[360px]:gap-[8px]"
             role="status"
             aria-live="polite"
             aria-label={`${filled} / ${PIN_MAX_LENGTH}`}
@@ -207,7 +215,7 @@ export function StaffLogin({
               <span
                 key={index}
                 aria-hidden="true"
-                className={`flex h-14 w-11 items-center justify-center rounded-[10px] border bg-card transition-colors ${
+                className={`flex aspect-[11/14] min-h-[44px] min-w-0 items-center justify-center rounded-[10px] border bg-card transition-colors ${
                   index === filled
                     ? "border-brand"
                     : index < filled

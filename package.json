@@ -11,6 +11,7 @@
     "build": "next build",
     "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
+    "start:dev": "node scripts/start-dev.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -27,6 +27,8 @@ They are an advisory baseline and a tooling contract, **not** release acceptance
 | Dark-mode text contrast (QA-RUN-1 B2) | **PASS** — dark `--brand` link text 7.49:1 (was 3.35:1); live browser recheck on claim FR + shop login | §5.5 |
 | `/shop/sw.js` headers (QA-RUN-1 B5) | **PASS** — worker rule now wins: `no-cache, no-store, must-revalidate` + `Service-Worker-Allowed: /shop` (dev-verified; e2e gate after build) | §5.5 |
 | No secrets in client bundles | **PASS** — grep of `.next/static/**/*.js` clean | §5.6 |
+| Claim first-load JS > floor (E14 update) | **REDUCED** — 176.2 → 198.6 → **162.6 KiB** across E6/E14 builds; gate ≤130 KiB still FAIL | §9.2 |
+| Claim Lighthouse ≥ 95 (E14 update) | **STILL NOT ACHIEVED** — npx Lighthouse 13.8.0 measured 92–94 (best 94); TBT is the only sub-1 metric | §9.5 |
 
 ## 1. Measurement method
 
@@ -398,3 +400,166 @@ running until the next update. No customer data touched.
 - `scripts/perf/measure.mjs` — measurement script; `pnpm perf:measure` shortcut. `--gate` exits
   non-zero on budget failure for CI; `--lighthouse` drives Lighthouse when installed.
 - Tests: `tests/service-worker.test.ts`, `tests/pwa-config.test.ts`, `tests/e2e/offline.spec.ts`.
+
+## 9. E14 — claim performance proof: lazy customer error boundaries + font audit
+
+- Status: **implemented + measured** · Owner: E14 · Date: 2026-12-14 (Africa/Algiers) · Branch
+  `feat/v2-1-production`, no commit.
+- Builds: before `pP8zIlOG5mCYs_kljMuax` (HEAD `80af899`, dirty tree), after
+  `GxuU0Gvgp6wlhCoUBYfJT` (same HEAD + this section's uncommitted changes, built 13:49:54Z).
+- Touched: `components/system/error-fallback.tsx` (new), `components/system/error-boundary-fallback.tsx`
+  (new), `app/(customer)/[locale]/error.tsx`, `app/(customer)/[locale]/not-found.tsx`,
+  `app/(customer)/[locale]/(store)/error.tsx`, this document, `perf/claim-e14-*.{json,md}`,
+  `perf/lighthouse-*-claim-after.json`.
+- Unchanged (no safe win found): `app/fonts.ts`, both root layouts, `next.config.ts`.
+- Not touched: claim page/island/copy (E6-owned), owner business logic, schema, auth.
+
+### 9.1 Root cause of the ~32 KiB of eager "error-boundary" JS
+
+Next ships every `not-found.js` with every route in its segment and loads the Client Components it
+imports on those pages (Next 16 docs, `app/api-reference/file-conventions/not-found.md`). The customer
+`not-found.tsx` was a Client Component that statically imported `getCopy` + `ErrorSurface`, and both
+customer `error.tsx` boundaries did the same. So on a **healthy `/ar/claim`** the first load contained:
+
+| Chunk | Transfer | Content | Rendered on claim? |
+|---|---|---|---|
+| `1l6u4-ym4z0g9.js` | 29,479 B | the whole AR/FR copy deck (`lib/i18n/v2`, 99,358 B raw) | no |
+| `3o9qgdng5v7cq.js` | 10,896 B | `ErrorSurface` + button/cn graph | no |
+| `0cnfq8uf1q78a.js`, `38f6t3q5y3mm2.js`, `1s790xl63km7o.js` | 770 + 795 + 749 B | the three boundary wrappers | no |
+
+Fix: the heavy half moved to `components/system/error-fallback.tsx` — a literal copy of the previous
+`ErrorSurface` calls, props, copy keys and links (variants `customer-error`, `store-error`, `not-found`).
+The boundary files are now thin loaders (`CustomerErrorFallback` + `next/dynamic`), so the copy deck and
+error-surface chunks are fetched only when an error/404 actually renders. Healthy-page markup is
+unchanged (§9.4).
+
+### 9.2 Measured before/after — 5-run median, 412×823, 4× CPU, Slow 4G, cold context, cache off
+
+```bash
+# server: pnpm build && pnpm start -- --port 4555   (see §9.7 for the DATABASE_URL note)
+pnpm perf:measure --gate --routes '/ar/claim,/fr/claim' --runs 5 \
+  --json docs/audit/V2-1/perf/claim-e14-after.json \
+  --md   docs/audit/V2-1/perf/claim-e14-after.md
+```
+
+| Metric (median) | `/ar/claim` before | `/ar/claim` after | Δ |
+|---|---|---|---|
+| **JS transfer** | 203,395 B = 198.6 KiB, 15 script requests | **166,486 B = 162.6 KiB, 12 script requests** | **−36,909 B (−36.0 KiB, −18.1 %)** |
+| **Total transfer** | 481,507 B = 470.2 KiB, 21 requests | **445,667 B = 435.2 KiB, 18 requests** | −35,840 B (−35.0 KiB, −7.4 %) |
+| Fonts | 239,768 B = 234.1 KiB (2 files) | 239,768 B = 234.1 KiB | 0 |
+| CSS | 25,391 B = 24.8 KiB (2 files) | 25,548 B = 24.9 KiB | +157 B |
+| LCP | 1,164 ms | 1,224 ms (quiet 3-run) / 1,292 ms (co-tenant 5-run) | noise |
+| CLS | 0.0000 | 0.0000 | 0 |
+| TBT (lab INP proxy) | 621 ms | 661 ms (quiet 3-run) / 883 ms (co-tenant 5-run) | noise |
+| TTFB | 152 ms | 152 ms | 0 |
+| Third-party origins | 0 | 0 | 0 |
+
+- The byte numbers are deterministic build artifacts; the after 5-run window had several co-tenant
+  agents building/testing (93 uncommitted paths), so LCP/TBT there are inflated. A quiet 3-run re-check
+  on the same build (median `661` ms, run values `858/661/642`) shows TBT inside the before-window noise
+  band; both builds produce the **same 3 long tasks**, i.e. the cut removed download/parse weight, not
+  the React hydration floor.
+- `/fr/claim` shipped the same bytes (166,486 B) with LCP 1,220–1,508 ms and TBT 716–1,528 ms across the
+  two windows (same noise caveat; FR was 1,052 ms / 471 ms in E9's E6-preceding build).
+- Requests dropped 21 → 18 because the three boundary chunks plus two heavy shared chunks left the
+  eager graph; the lazy loaders add three ~2.2 KiB eager chunks, already included above.
+
+### 9.3 Fonts — the E9 "static weights" recommendation is a no-op with next/font/google
+
+E9 §3.1/§6.8 recommended declaring `400/600` instead of `weight: "variable"` (~60–80 KiB saving). That
+does **not** work through `next/font/google`: Google Fonts CSS v2 serves the **same variable woff2** for
+`wght@400;600`, for `wght@400..600`, and for the full variable axis. Verified by downloading the URLs:
+
+| Request | File returned | Size |
+|---|---|---|
+| `Noto_Sans_Arabic:wght@400;600` (arabic subset) | `…Flj4wv4r4xA.woff2` | 165,960 B |
+| `Noto_Sans_Arabic:wght@400..600` | **same** `…Flj4wv4r4xA.woff2` | 165,960 B |
+| ship today (`weight: "variable"`, arabic subset) | same file | 166,152 B in build |
+
+So `app/fonts.ts` is left unchanged: same two families, same subsets, same preloads. The real font
+levers need a font-asset/typography decision (measured with fontTools 4.69.1 on the shipped arabic
+subset):
+
+| Option | Files | Total | vs today | Visual risk |
+|---|---|---|---|---|
+| today: Noto Arabic variable + Inter opsz variable | 166,152 + 73,016 | 239,168 B = 233.6 KiB | — | none |
+| Noto static instances 400 + 600 (full arabic subset) | 48,880 + 53,404 | 102,284 B = 99.9 KiB | **−62.2 KiB** | none at 400/600; loses 500 (see below) |
+| + slim app subset (Arabic block + marks, no presentation forms/math) | 20,952 + 22,436 | 43,388 B = 42.4 KiB | **−119.7 KiB** | needs glyph-coverage QA |
+| Inter without `opsz` axis | 48,368 B | 121,384 B = 118.5 KiB | **−23.6 KiB** | optical sizing changes at 15–34 px (typography sign-off) |
+
+Design intent is "exactly two weights, 400 and 600" (`docs/design/DIRECTION.md` §4.1) while the current
+UI classes also use `font-medium` (500); a static-400/600 pipeline must either accept 500→400 matching
+(no faux bold — the browser picks the nearest real face) or ship a third 500 instance. **Not applied:**
+it requires committing self-hosted woff2 assets + a visual-metrics verification, which is a typography
+(D4) decision, not a config change.
+
+### 9.4 No UX/copy change (DOM parity proof)
+
+Same-build DB settings and **arm B pinned** (`CLAIM_V21_VARIANT=b`); rendered HTML of `/ar/claim`
+before vs after, scripts/stylesheet tags stripped:
+
+| Check | Before | After | Equal |
+|---|---|---|---|
+| Body text | 732 chars | 732 chars | yes (byte-identical) |
+| Links (href + label) | 3 | 3 | yes |
+| Inputs (name/type/id) | 8 | 8 | yes |
+| Buttons | 1 | 1 | yes |
+| Element sequence (`<tag>` list) | 79 tags | 79 tags | yes |
+
+### 9.5 Lighthouse — npx Lighthouse 13.8.0, mobile, simulated throttling, localhost production build
+
+```bash
+CHROME_PATH=<playwright chromium> npx --yes lighthouse http://127.0.0.1:4555/ar/claim \
+  --output=json --output-path=docs/audit/V2-1/perf/lighthouse-ar-claim-after.json \
+  --quiet --only-categories=performance,accessibility,best-practices
+```
+
+| Run | Performance | FCP | LCP | SI | TBT | CLS | Accessibility | Best-practices |
+|---|---|---|---|---|---|---|---|---|
+| `/ar/claim` #1 | **94** | 1,057 ms | 1,057 ms | 1,057 ms | 282 ms | 0 | 100 | 100 |
+| `/ar/claim` #2 | 93 | 1,056 | 1,056 | 1,056 | 329 | 0 | — | — |
+| `/ar/claim` #3 | 92 | 1,056 | 1,056 | 1,056 | 351 | 0 | — | — |
+| `/fr/claim` | 84 | 1,059 | 1,059 | 1,059 | 653 | 0 | — | — |
+
+**Claim Lighthouse ≥ 95 is NOT achieved / not proven.** FCP, SI, LCP and CLS all score 1.0 (LCP 1.06 s
+is comfortably inside the 2.0 s budget); the only sub-1 metric is `total-blocking-time` (score 0.81 at
+282 ms, weight 30 → the 94). The trace puts 466 ms of scripting inside the `react-dom` chunk
+(`2f2-l9--vjmxo.js`, 74.1 KiB transfer) on the simulated mobile CPU — that is the React 19/Next
+hydration floor, not the copy-deck bytes removed here. Reaching 95 needs simulated TBT ≲ 200–240 ms,
+which means either JS below the React/Next floor or deferring claim-island hydration — both outside this
+task's allowed scope (claim components are E6-owned; no claim UX changes permitted). Report JSONs:
+`perf/lighthouse-ar-claim-after.json`, `perf/lighthouse-fr-claim-after.json`.
+
+### 9.6 Other levers checked, not applied
+
+- `global-error` content lazy-load (3,007 B transfer): the document-level boundary must render on a
+  global error, including when a chunk request is already failing; not worth the risk for ~2 KiB.
+- `tailwind-merge` (~7 KiB gzip, inside `3o39blipky63t.js`): pulled by `cn` in `claim-form.tsx`
+  (E6-owned, cannot edit) and shared chrome; replacing the merge globally is an owner-kit risk.
+- CSS split (customer vs shop utilities in one 22.6 KiB stylesheet): architectural, not this task.
+- Preloads/cache headers: fonts are correctly preloaded (2 `<link rel=preload as=font>`), `/_next/static`
+  is immutable, the claim document is `no-store` by design (dynamic, session-aware). Nothing to change.
+
+### 9.7 Caveats / handoff
+
+1. **Dirty-tree build, not a clean RC SHA.** The after build is HEAD `80af899` + uncommitted lane
+   changes at 13:49:54Z; E15's typecheck fixes landed after the build (claim route unaffected). Re-run
+   at the RC SHA before release acceptance.
+2. **DB env trap (important).** `next start` loads `.env.production.local` **first**, so a plain
+   `pnpm start` measurement reads the env-configured DB (neondb), not `.env.local`. The before run
+   therefore hit that DB: read-only GETs plus the claim page's fail-open, PII-free `claim_view` funnel
+   insert (`lib/funnel/track.ts` catches errors). The after run injected
+   `DATABASE_URL`/`DATABASE_URL_UNPOOLED` from `.env.local` and pinned the arm. For every perf run:
+   inject the dev DB, or set `FUNNEL_DISABLED=1`. QA-RUN-2 confirmed neondb has no v2.1 staff tables and
+   nothing was migrated there.
+3. **A/B arms.** `proxy.ts` assigns `claim_v21.a|b` randomly on a new request. JS/font bytes are
+   arm-invariant (verified: 203,395 B on both arms before, 166,486 B on both arms after), but DOM nodes
+   (106 vs 136) and LCP/TBT differ per arm. The before median mixed arms; the after numbers pin arm B
+   (the shipped checkout). A per-arm baseline should be taken at RC.
+4. **Boundary rendering not triggerable in this window.** An invalid locale returns Next's built-in 404
+   (not the customer `not-found`), and no customer page throws in a healthy build, so the lazy
+   `ErrorFallback` path was not exercised end-to-end. The module is a literal copy of the previous
+   `ErrorSurface` calls, `pnpm typecheck`/`eslint` are clean, and both builds compile; verify once an
+   error/404 state is seeded (e.g. by throwing from a dev-only page).
+5. TBT is a lab proxy; real INP still needs a mid-range device / field measurement. Lighthouse scores
+   vary ±2 with co-tenant load (92–94 observed); the 94 run is the recorded best.

@@ -72,9 +72,11 @@ export default async function OnboardingPage({
         title={copy.title}
         subtitle={copy.sub}
         actions={
+          // A quiet counter pill, not floating digits: «0/6» stays legible at
+          // arm's length and `.num` keeps the Latin digits LTR inside RTL.
           <span
-            className="num text-headline text-foreground font-semibold"
             aria-label={progressLabel}
+            className="num bg-fill text-foreground inline-flex items-center rounded-full px-3 py-1.5 text-callout font-semibold"
           >
             {progressLabel}
           </span>
@@ -86,8 +88,9 @@ export default async function OnboardingPage({
         aria-valuemin={0}
         aria-valuemax={progress.total}
         aria-valuenow={progress.done}
+        aria-valuetext={progressLabel}
         aria-label={progressLabel}
-        className="bg-fill h-1.5 overflow-hidden rounded-full"
+        className="bg-fill ring-separator/60 h-2 overflow-hidden rounded-full ring-1 ring-inset"
       >
         <div
           className="bg-primary h-full rounded-full"
@@ -139,6 +142,7 @@ export default async function OnboardingPage({
         >
           <DemoPassButton
             locale={locale}
+            variant={variantFor(2)}
             initialHref={demoHref}
             hasDemo={demo !== null}
             labels={{
@@ -177,6 +181,7 @@ export default async function OnboardingPage({
         >
           <WhatsappTestButton
             locale={locale}
+            variant={variantFor(4)}
             labels={{
               cta: copy.step4.cta,
               open: ownerCopy.queue.openWhatsapp,

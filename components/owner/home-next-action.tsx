@@ -181,10 +181,13 @@ export function HomeNextAction({
           <p className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
             {copy.today.nextLabel}
           </p>
+          {/*
+            One name, not two: the customer name is the heading below, so the
+            chip carries only the reason sentence. The full `{name}: {reason}`
+            sentence stays in the card's accessible name (`ariaLabel`).
+          */}
           <span className="inline-flex max-w-[65%] items-center truncate rounded-full bg-brand-soft px-2.5 py-1 text-caption font-semibold text-brand-soft-foreground">
-            {copy.today.next.card
-              .replace("{name}", active.name)
-              .replace("{reason}", active.reason)}
+            {active.reason}
           </span>
         </div>
         <h2 className="mt-2 line-clamp-2 text-title-2 font-semibold text-foreground">
@@ -194,7 +197,7 @@ export function HomeNextAction({
           <Num>{active.phoneLocal}</Num>
         </p>
         {active.giftLine ? (
-          <p className="mt-1 line-clamp-2 text-callout text-foreground/80">
+          <p className="mt-1 line-clamp-2 text-callout text-muted-foreground">
             {active.giftLine}
           </p>
         ) : null}
@@ -235,24 +238,24 @@ export function HomeNextAction({
             </a>
           </div>
         ) : (
-          <div className="mt-3 flex items-stretch gap-2">
+          <div className="mt-3 flex flex-wrap items-stretch gap-2">
             {active.whatsappOptIn ? (
               <button
                 type="button"
                 onClick={openWhatsapp}
-                className="inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-body font-semibold text-primary-foreground active:bg-primary-pressed"
+                className="inline-flex h-14 min-w-0 grow shrink basis-40 items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-body font-semibold text-primary-foreground active:bg-primary-pressed"
               >
                 <MessageCircle className="size-5 shrink-0" aria-hidden="true" strokeWidth={1.9} />
-                <span className="truncate">{copy.today.verb.whatsapp}</span>
+                <span className="text-balance">{copy.today.verb.whatsapp}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setRecordFor(active.customerId)}
-                className="inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-body font-semibold text-primary-foreground active:bg-primary-pressed"
+                className="inline-flex h-14 min-w-0 grow shrink basis-40 items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-body font-semibold text-primary-foreground active:bg-primary-pressed"
               >
                 <PenLine className="size-5 shrink-0" aria-hidden="true" strokeWidth={1.8} />
-                <span className="truncate">{copy.today.verb.record}</span>
+                <span className="text-balance">{copy.today.verb.record}</span>
               </button>
             )}
             {active.whatsappOptIn ? (

@@ -224,7 +224,6 @@ export type CampaignDetailData = {
  */
 export async function getCampaignDetail(
   campaignId: string,
-  now: Date = new Date(),
 ): Promise<CampaignDetailData | null> {
   const record = await getCampaignRecord(campaignId);
   if (!record) return null;

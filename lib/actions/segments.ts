@@ -1,9 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
+import { isStaffRole } from "@/lib/auth/roles";
 import {
   AUDIENCE_CHANNELS,
   SEGMENT_KEYS,
@@ -36,23 +38,27 @@ import {
   type SegmentKey,
   type UndoResult,
 } from "@/lib/db/queries/segments";
+import { checkRateLimit, clientIpFromHeaders } from "@/lib/security/rate-limit";
 
 /**
  * People / segments / bulk Server Actions (v2.1 E5).
  *
  * Every export is a thin, authenticated wrapper:
- * 1. `requireSegmentsActor()` — the current shop guard (owner PIN) with the
- *    ADR 0010 role seam. TODO(E3): swap for `requireStaff("manager")` and a
- *    real `staffId` once staff auth lands; until then the actor is owner.
+ * 1. `requireSegmentsActor()` — `requireStaff("manager")` (ADR 0010) with the
+ *    real acting `staff.id`/role. Counter is read-only on People and has no
+ *    selection/bulk surface, so it is refused here; the data layer re-applies
+ *    the capability matrix (owner-only delete/share; export is manager+ per
+ *    `roles.ts` `visitors.export`).
  * 2. Zod-validate the untrusted payload (the AST is re-validated again in the
- *    data layer, which also re-applies the capability matrix).
+ *    data layer).
  * 3. Call the data layer; it writes `audit_log` with the actor inside the same
  *    transaction as the mutation.
  * 4. `refresh()` so the server-rendered People list re-renders in the same
  *    response (Next 16 single-roundtrip model).
  *
  * Refusals are returned as `{ ok: false, error }` codes, never thrown to the
- * client, so the UI can say «ماشي عندك صلاحية» instead of a stack trace.
+ * client, so the UI can say «ماشي عندك صلاحية» instead of a stack trace. A role
+ * that is too low is `denied` — never a silent pass.
  */
 
 export type SegmentActionFailure = {
@@ -64,13 +70,19 @@ export type SegmentActionFailure = {
 export type SegmentActionResult<T> = ({ ok: true } & T) | SegmentActionFailure;
 
 /**
- * The only session boundary available today: the owner PIN. TODO(E3): replace
- * with `requireStaff("manager")` and pass the real `staff.id`; audit rows stay
- * attributable because the column already exists (`actor_staff_id`).
+ * Session boundary for the People/segments/bulk lane: manager+ (ADR 0010).
+ * Returns `null` for a forbidden role so the action can answer `denied`; a
+ * missing session still redirects to the PIN wall inside `requireStaff`.
  */
-async function requireSegmentsActor(): Promise<SegmentActor> {
-  await requireAdmin();
-  return { role: "owner", staffId: null };
+async function requireSegmentsActor(): Promise<SegmentActor | null> {
+  try {
+    const context = await requireStaff("manager");
+    const role = isStaffRole(context.staff.role) ? context.staff.role : "counter";
+    return { role, staffId: context.staff.id };
+  } catch (error) {
+    if (isForbiddenError(error)) return null;
+    throw error;
+  }
 }
 
 function badInput(): SegmentActionFailure {
@@ -82,10 +94,7 @@ function failure(error: unknown): SegmentActionFailure {
     return { ok: false, error: error.code, detail: error.detail };
   }
   // Never leak a stack or SQL to the owner; the server log keeps the message.
-  console.error(
-    "segment_action_failed",
-    error instanceof Error ? error.message : "unknown error",
-  );
+  console.error("segment_action_failed", error instanceof Error ? error.message : "unknown error");
   return { ok: false, error: "internal" };
 }
 
@@ -151,6 +160,7 @@ export type PreviewCountState = { ok: true; count: number } | SegmentActionFailu
  */
 export async function previewFilterCountAction(input: unknown): Promise<PreviewCountState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   if (!bulkPolicyForRole(actor.role).filters) return { ok: false, error: "denied" };
   const parsed = filterInputSchema.safeParse(input);
   if (!parsed.success) return badInput();
@@ -163,9 +173,7 @@ export async function previewFilterCountAction(input: unknown): Promise<PreviewC
   }
 }
 
-export type PrepareFilterState =
-  | { ok: true; count: number; href: string }
-  | SegmentActionFailure;
+export type PrepareFilterState = { ok: true; count: number; href: string } | SegmentActionFailure;
 
 /**
  * Counts the draft AST server-side and returns the bookmarkable People href.
@@ -173,6 +181,7 @@ export type PrepareFilterState =
  */
 export async function prepareFilterAction(input: unknown): Promise<PrepareFilterState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   if (!bulkPolicyForRole(actor.role).filters) return { ok: false, error: "denied" };
   const parsed = filterInputSchema.safeParse(input);
   if (!parsed.success) return badInput();
@@ -193,6 +202,7 @@ export type SaveSegmentState = { ok: true; segment: SavedSegmentView } | Segment
 
 export async function saveSegmentAction(input: unknown): Promise<SaveSegmentState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return badInput();
   const filter = toFilter(parsed.data.filter);
@@ -211,13 +221,11 @@ export async function saveSegmentAction(input: unknown): Promise<SaveSegmentStat
 
 export async function renameSegmentAction(input: unknown): Promise<SaveSegmentState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = renameSchema.safeParse(input);
   if (!parsed.success) return badInput();
   try {
-    const segment = await renameSavedSegment(
-      { id: parsed.data.id, name: parsed.data.name },
-      actor,
-    );
+    const segment = await renameSavedSegment({ id: parsed.data.id, name: parsed.data.name }, actor);
     refresh();
     return { ok: true, segment };
   } catch (error) {
@@ -229,6 +237,7 @@ export type DeleteSegmentState = { ok: true; id: string } | SegmentActionFailure
 
 export async function deleteSegmentAction(input: unknown): Promise<DeleteSegmentState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = deleteSchema.safeParse(input);
   if (!parsed.success) return badInput();
   try {
@@ -248,6 +257,7 @@ export type BulkTagState = ({ ok: true } & BulkTagResult) | SegmentActionFailure
 
 export async function bulkTagAction(input: unknown): Promise<BulkTagState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = bulkTagSchema.safeParse(input);
   if (!parsed.success) return badInput();
   const selection = parseSelection(parsed.data.selection);
@@ -278,6 +288,7 @@ export type BulkDeleteState = ({ ok: true } & BulkDeleteResult) | SegmentActionF
 
 export async function bulkDeleteAction(input: unknown): Promise<BulkDeleteState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = selectionSchema.safeParse(input);
   if (!parsed.success) return badInput();
   const selection = parseSelection(parsed.data.selection);
@@ -303,6 +314,7 @@ export type UndoState = ({ ok: true } & UndoResult) | SegmentActionFailure;
 /** The one 30 s undo lane for tag add/remove and bulk soft-delete. */
 export async function undoBulkAction(input: unknown): Promise<UndoState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = undoSchema.safeParse(input);
   if (!parsed.success) return badInput();
   try {
@@ -322,15 +334,37 @@ export type BulkExportState = ({ ok: true } & BulkExportResult) | SegmentActionF
 
 /**
  * Returns the CSV text to the client island, which turns it into a download.
+ * Manager+ (same audience the role can already read; deletion stays owner).
  * No secrets, no phone in the audit row; the browser never round-trips through
- * a public route for an owner-only selection.
+ * a public route for a manager+ selection.
+ *
+ * It shares the `/api/export/contacts` budget (same `contacts-export` bucket,
+ * 10 exports/hour per staff+IP, 15 min block) so the id snapshot lane cannot be
+ * used to bypass the rate limit on the audited CSV route.
  */
 export async function bulkExportAction(input: unknown): Promise<BulkExportState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = selectionSchema.safeParse(input);
   if (!parsed.success) return badInput();
   const selection = parseSelection(parsed.data.selection);
   if (!selection) return { ok: false, error: "nothing_selected" };
+  const requestHeaders = await headers();
+  const rate = await checkRateLimit({
+    action: "contacts-export",
+    identity: `${actor.staffId}:${clientIpFromHeaders(requestHeaders)}`,
+    limit: 10,
+    windowSeconds: 60 * 60,
+    blockSeconds: 15 * 60,
+  });
+  if (!rate.allowed) {
+    // Typed refusal, not a stack: the island maps it to the generic retry copy.
+    return {
+      ok: false,
+      error: "internal",
+      detail: { reason: "rate_limited", retryAfterSeconds: rate.retryAfterSeconds },
+    };
+  }
   try {
     const result = await runBulkExport(
       { selection, expectedCount: parsed.data.expectedCount },
@@ -347,8 +381,7 @@ export async function bulkExportAction(input: unknown): Promise<BulkExportState>
 /* -------------------------------------------------------------------------- */
 
 export type AudiencePrepState =
-  | { ok: true; snapshot: AudienceSnapshot; auditId: string }
-  | SegmentActionFailure;
+  { ok: true; snapshot: AudienceSnapshot; auditId: string } | SegmentActionFailure;
 
 /**
  * Freezes an audience snapshot for the Messages composer: AST/ids + selected /
@@ -357,6 +390,7 @@ export type AudiencePrepState =
  */
 export async function prepareAudienceAction(input: unknown): Promise<AudiencePrepState> {
   const actor = await requireSegmentsActor();
+  if (!actor) return { ok: false, error: "denied" };
   const parsed = audienceSchema.safeParse(input);
   if (!parsed.success) return badInput();
   const selection = parseSelection(parsed.data.selection);

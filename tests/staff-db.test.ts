@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { assertIntegrationDatabaseAvailable } from "./support/integration-db";
+
 // The auth data layer is server-only; this suite runs it against the isolated
 // test database. Cookie/header access is mocked with an in-memory jar so the
 // device-reuse behavior is exercised end-to-end.
@@ -125,6 +127,7 @@ if (databaseUrl) {
   }
 }
 
+assertIntegrationDatabaseAvailable("staff identity on the isolated test database", available);
 const suite = available ? describe : describe.skip;
 
 suite("staff identity on the isolated test database", () => {

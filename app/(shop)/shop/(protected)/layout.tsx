@@ -23,6 +23,10 @@ export const metadata: Metadata = {
  * The document, direction provider and shop service worker live in the shop
  * root layout (`app/(shop)/shop/layout.tsx`); this layout only adds the
  * console chrome after the guard accepts the shop session.
+ *
+ * `main` uses `.screen` (safe-area bottom only): the tab bar renders its own
+ * reserved lane on the four tab roots, and pushed screens carry the back bar
+ * from `OwnerNav` instead — no fixed bar can cover a screen's last row.
  */
 export default async function ShopProtectedLayout({
   children,
@@ -45,7 +49,7 @@ export default async function ShopProtectedLayout({
           <div className="print:hidden">
             <OwnerOfflineBanner locale={locale} />
           </div>
-          <main className="screen-tabs print:max-w-none print:px-0 print:pt-0 print:pb-0">
+          <main className="screen print:max-w-none print:px-0 print:pt-0 print:pb-0">
             {children}
           </main>
           <TabBar locale={locale} role={role} />

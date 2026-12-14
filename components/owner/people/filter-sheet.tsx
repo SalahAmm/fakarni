@@ -63,11 +63,17 @@ export function FilterSheet({
   const [applying, startApplying] = useTransition();
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Re-sync when the URL filter changes underneath an open sheet.
-  useEffect(() => {
+  // Re-sync the draft when the URL filter changes underneath an open sheet, and
+  // reset it each time the sheet opens. Adjusting state during render (guarded
+  // by the previous prop snapshot) is React's documented alternative to an
+  // effect here, and avoids the cascading re-render that
+  // `react-hooks/set-state-in-effect` flags.
+  const filterKey = JSON.stringify(filter);
+  const [synced, setSynced] = useState({ filterKey, open });
+  if (synced.filterKey !== filterKey || synced.open !== open) {
+    setSynced({ filterKey, open });
     setDraft(filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(filter), open]);
+  }
 
   useEffect(() => {
     if (!open) return;

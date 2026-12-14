@@ -7,25 +7,17 @@ import { QueueFocus, type QueueFocusItem } from "@/components/owner/queue-focus"
 import { buttonVariants } from "@/components/system/button";
 import { EmptyState } from "@/components/system/empty-state";
 import { PageTitle } from "@/components/system/stat-tile";
-import { requireAdmin } from "@/lib/auth/guard";
+import { requireStaffPage } from "@/lib/auth/guard";
 import { getShopLocale } from "@/lib/shop/locale";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { formatDate, formatTime, hoursBetween } from "@/lib/domain/time";
 import { formatExpiry, formatHours, getCopy } from "@/lib/i18n/v2";
 
-import {
-  QUEUE_SEGMENTS,
-  getQueueData,
-  type QueueCard,
-  type QueueSegment,
-} from "./queue-data";
+import { QUEUE_SEGMENTS, getQueueData, type QueueCard, type QueueSegment } from "./queue-data";
 
 export const metadata: Metadata = { title: "Relances", robots: { index: false } };
 
-function parseSegment(
-  raw: string | undefined,
-  counts: Record<QueueSegment, number>,
-): QueueSegment {
+function parseSegment(raw: string | undefined, counts: Record<QueueSegment, number>): QueueSegment {
   const explicit = QUEUE_SEGMENTS.find((segment) => segment === raw);
   if (explicit) return explicit;
   return QUEUE_SEGMENTS.find((segment) => counts[segment] > 0) ?? "expiring";
@@ -38,7 +30,9 @@ export default async function QueuePage({
 }) {
   const locale = await getShopLocale();
   const copy = getCopy(locale);
-  const settings = await requireAdmin();
+  // The manual-WhatsApp queue is a manager+ surface (ADR 0010): a counter is
+  // redirected Home instead of seeing tasks it cannot claim.
+  const settings = (await requireStaffPage("manager")).settings;
   const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
 
   const { segment: rawSegment } = await searchParams;
@@ -67,11 +61,18 @@ export default async function QueuePage({
               formatHours(locale, Math.max(1, hoursBetween(now, card.expiresAt))),
             )
           : null;
-    return [settings.giftNameAr && settings.giftNameFr
-      ? locale === "ar"
-        ? settings.giftNameAr
-        : settings.giftNameFr
-      : null, status].filter(Boolean).join(" · ") || null;
+    return (
+      [
+        settings.giftNameAr && settings.giftNameFr
+          ? locale === "ar"
+            ? settings.giftNameAr
+            : settings.giftNameFr
+          : null,
+        status,
+      ]
+        .filter(Boolean)
+        .join(" · ") || null
+    );
   };
 
   const reasonLine = (card: QueueCard): string => {
@@ -98,8 +99,7 @@ export default async function QueuePage({
   };
 
   const deadlineLine = (card: QueueCard): string | null => {
-    const value =
-      card.kind === "promise" ? card.promise?.slotAt : card.expiresAt;
+    const value = card.kind === "promise" ? card.promise?.slotAt : card.expiresAt;
     return value ? formatExpiry(locale, value, now) : null;
   };
 
@@ -135,10 +135,7 @@ export default async function QueuePage({
         ? `${shortDate(card.lastContactedAt)} · ${clock(card.lastContactedAt)}`
         : copy.queue.noContact,
       gift: giftLine(card),
-      promise:
-        card.promise?.slotAt && card.kind !== "promise"
-          ? clock(card.promise.slotAt)
-          : null,
+      promise: card.promise?.slotAt && card.kind !== "promise" ? clock(card.promise.slotAt) : null,
       note: card.note,
       message,
       variantLabel: messageVariantLabel(locale, variant),
@@ -149,12 +146,9 @@ export default async function QueuePage({
   });
 
   const segmentCount = data.counts[segment];
-  const everythingEmpty = QUEUE_SEGMENTS.every(
-    (key) => data.counts[key] === 0,
-  );
+  const everythingEmpty = QUEUE_SEGMENTS.every((key) => data.counts[key] === 0);
 
-  const hrefFor = (key: QueueSegment) =>
-    `/shop/queue?segment=${key}`;
+  const hrefFor = (key: QueueSegment) => `/shop/queue?segment=${key}`;
 
   return (
     <div className="space-y-3">
@@ -162,12 +156,8 @@ export default async function QueuePage({
         title={copy.queue.title}
         subtitle={
           <>
-            <span className="block">
-              {copy.queue.count.replace("{n}", String(segmentCount))}
-            </span>
-            <span className="block text-caption text-muted-foreground">
-              {copy.queue.hint}
-            </span>
+            <span className="block">{copy.queue.count.replace("{n}", String(segmentCount))}</span>
+            <span className="text-caption text-muted-foreground block">{copy.queue.hint}</span>
           </>
         }
       />
@@ -183,7 +173,7 @@ export default async function QueuePage({
               key={key}
               href={hrefFor(key)}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-footnote font-semibold ${
+              className={`text-footnote inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-semibold ${
                 active
                   ? "bg-primary text-primary-foreground"
                   : "bg-card text-foreground/70 active:bg-overlay-press"
@@ -203,15 +193,12 @@ export default async function QueuePage({
       </nav>
 
       {items.length === 0 ? (
-        <div className="rounded-[20px] bg-card">
+        <div className="bg-card rounded-[20px]">
           <EmptyState
             icon={<ListChecks aria-hidden="true" />}
             title={everythingEmpty ? copy.queue.done : copy.queue.empty}
             primary={
-              <Link
-                href={`/shop`}
-                className={buttonVariants({ variant: "secondary", size: "lg" })}
-              >
+              <Link href={`/shop`} className={buttonVariants({ variant: "secondary", size: "lg" })}>
                 {copy.today.title}
               </Link>
             }

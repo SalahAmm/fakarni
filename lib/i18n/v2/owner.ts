@@ -272,6 +272,8 @@ export const ownerAr = {
     scan: "امسح بالكاميرا",
     printHint: "اختار A4، الحجم 100%، صفحة وحدة.",
     testHint: "جرّب تمسح قبل ما تلصق.",
+    urlLabel: "الرابط المطبوع",
+    urlWarn: "الرابط ماشي على الدومين الرسمي. اطبع من دومين المحل.",
   },
 };
 
@@ -542,5 +544,7 @@ export const ownerFr: OwnerCopy = {
     scan: "Scannez avec l'appareil photo",
     printHint: "Choisissez A4, taille 100 %, une page.",
     testHint: "Testez le scan avant de coller.",
+    urlLabel: "Lien imprimé",
+    urlWarn: "Le lien n'est pas sur le domaine officiel. Imprimez depuis le domaine de la boutique.",
   },
 };

@@ -1,8 +1,18 @@
 name: cron
 
+# Campaign scheduling, quiet-window shifts, reminder lateness and the "send now"
+# ETA are derived from this tick: `docs/design/v2-1/08-messaging-engine.md:25`
+# specifies a 5-minute cadence, and the owner-facing ETA copy assumes it. The
+# 30-minute cadence used earlier made reminders up to ~30 min late (mp-review
+# B-P2-3). Keep this in sync with `docs/runbook.md` § Cron / infrastructure.
+#
+# Trade-off recorded in the runbook: GitHub Actions is free for this, but a
+# 5-minute tick keeps the Neon Free database warm far more often. Monitor the
+# Neon compute hours; the documented fallback is a one-line change back to
+# `*/30` (accepting up to ~30 min lateness) if the free allowance is at risk.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 concurrency:

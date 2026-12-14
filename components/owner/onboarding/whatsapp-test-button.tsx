@@ -17,9 +17,12 @@ import type { Locale } from "@/lib/domain/locales";
  */
 export function WhatsappTestButton({
   locale,
+  variant,
   labels,
 }: {
   locale: Locale;
+  /** One primary per card: only the current step's CTA is filled. */
+  variant: "primary" | "secondary";
   labels: {
     cta: string;
     open: string;
@@ -152,7 +155,7 @@ export function WhatsappTestButton({
         type="button"
         onClick={start}
         disabled={pending}
-        className={buttonVariants({ variant: "primary" })}
+        className={buttonVariants({ variant })}
       >
         <MessageCircle className="size-4" aria-hidden="true" strokeWidth={1.9} />
         {labels.cta}

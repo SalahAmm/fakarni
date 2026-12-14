@@ -17,11 +17,14 @@ import type { Locale } from "@/lib/domain/locales";
  */
 export function DemoPassButton({
   locale,
+  variant,
   initialHref,
   hasDemo,
   labels,
 }: {
   locale: Locale;
+  /** One primary per card: only the current step's CTA is filled. */
+  variant: "primary" | "secondary";
   initialHref: string | null;
   hasDemo: boolean;
   labels: {
@@ -73,7 +76,7 @@ export function DemoPassButton({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({ variant: "secondary" })}
+          className={buttonVariants({ variant })}
         >
           <ExternalLink className="size-4" aria-hidden="true" strokeWidth={1.8} />
           {labels.cta}
@@ -83,7 +86,7 @@ export function DemoPassButton({
           type="button"
           onClick={create}
           disabled={pending}
-          className={buttonVariants({ variant: "primary" })}
+          className={buttonVariants({ variant })}
         >
           {labels.cta}
         </button>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { MessagesComposer, type ComposerInitial } from "@/components/owner/messages/composer";
+import { segmentOptionName } from "@/components/owner/messages/segment-labels";
 import { EmptyState } from "@/components/system/empty-state";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { isStaffRole } from "@/lib/auth/roles";
@@ -141,7 +142,9 @@ export default async function NewMessagePage({
     ? [...savedSegments.seeded, ...savedSegments.shared, ...savedSegments.personal].map(
         (segment) => ({
           id: segment.id,
-          name: segment.name,
+          // Seeded rows store the internal camelCase key as their name; the
+          // owner only ever sees the approved deck label (DESIGN-QA P1-3).
+          name: segmentOptionName(copy, segment),
           seeded: segment.seeded,
           key: segment.key,
           count: segment.count,

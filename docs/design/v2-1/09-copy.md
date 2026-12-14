@@ -81,6 +81,8 @@ Recommended API: keep `getCopy(locale)` for the customer app and add `getShopCop
 | `shop.more.helpHint` | حالة التطبيق والمساعدة. | État de l'app et aide. |
 | `shop.more.rosterHint` | المسؤول ياخد أكثر من الكاشير. | Le responsable a plus d'accès que le vendeur. |
 | `shop.more.lockHint` | اقفل الشاشة قدام الزبون. | Verrouiller devant le client. |
+| `shop.more.logout` | خروج | Se déconnecter |
+| `shop.more.logoutHint` | يتحيّد هذا الجهاز. الرمز مطلوب باش تدخل من جديد. | Cet appareil est révoqué. Code requis pour revenir. |
 | `shop.offline` | بلا شبكة. آخر نسخة {time}. | Hors ligne. Dernière version {time}. |
 | `shop.offlineWrites` | بلا شبكة. ما تقدرش تسجّل درك. | Hors ligne. Actions désactivées. |
 | `shop.onlineBack` | رجعت الشبكة. | Connexion rétablie. |
@@ -977,8 +979,8 @@ STOP suppresses marketing, cancels pending marketing rows, and records the opt-o
 | `settings.messages.error` | ما تحفظش. عاود. | Non enregistré. Réessayez. |
 | `settings.security.devices` | الأجهزة | Appareils |
 | `settings.security.devicesHint` | كل جهاز داخل بحساب. حيّد اللي ما تستعملوش. | Chaque appareil connecté. Révoquez ceux inutilisés. |
-| `settings.security.recovery` | كود الاسترجاع | Code de récupération |
-| `settings.security.recoveryHint` | اطبعو وحطّو في مكان آمن. | Imprimez-le et rangez-le en lieu sûr. |
+| `settings.security.recovery` | الاسترجاع | Récupération |
+| `settings.security.recoveryHint` | ما كانش كود استرجاع يتطبع. إلا ضاع الرمز، الدعم يعاود يفتحو. | Aucun code de récupération n'est imprimé. Code perdu : le support rouvre l'accès. |
 | `settings.security.autoLock` | القفل التلقائي | Verrouillage automatique |
 | `settings.security.autoLockValue` | بعد 5 دقائق في الخلفية، 15 دقيقة بلا حركة. | 5 min en arrière-plan, 15 min d'inactivité. |
 | `settings.security.ownerPin` | رمزك | Votre code |

@@ -8,6 +8,7 @@ import {
   Globe2,
   HelpCircle,
   Lock,
+  LogOut,
   Plus,
   Printer,
   Settings,
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 
 import packageJson from "@/package.json";
-import { lockAdminAction } from "@/lib/actions/auth";
+import { lockAdminAction, logoutAction } from "@/lib/actions/auth";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { isStaffRole } from "@/lib/auth/roles";
 import { getShopLocale } from "@/lib/shop/locale";
@@ -45,18 +46,16 @@ function Row({
 }) {
   const inner = (
     <>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-fill text-foreground/70">
+      <span className="bg-fill text-foreground/70 flex size-10 shrink-0 items-center justify-center rounded-full">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-callout font-medium text-foreground">{label}</span>
-        <span className="block text-caption text-muted-foreground">
-          {disabled ?? hint}
-        </span>
+        <span className="text-callout text-foreground block font-medium">{label}</span>
+        <span className="text-caption text-muted-foreground block">{disabled ?? hint}</span>
       </span>
       {href && !disabled ? (
         <ChevronLeft
-          className="size-4 shrink-0 text-muted-foreground/70 rotate-180 rtl:rotate-0"
+          className="text-muted-foreground/70 size-4 shrink-0 rotate-180 rtl:rotate-0"
           aria-hidden="true"
         />
       ) : null}
@@ -68,8 +67,8 @@ function Row({
       <li>
         <Link
           href={href}
-          className={`flex min-h-14 items-center gap-3 px-4 py-2.5 active:bg-overlay-press ${
-            last ? "" : "border-b border-separator/70"
+          className={`active:bg-overlay-press flex min-h-14 items-center gap-3 px-4 py-2.5 ${
+            last ? "" : "border-separator/70 border-b"
           }`}
         >
           {inner}
@@ -81,7 +80,7 @@ function Row({
     <li
       aria-disabled="true"
       className={`flex min-h-14 items-center gap-3 px-4 py-2.5 ${
-        last ? "" : "border-b border-separator/70"
+        last ? "" : "border-separator/70 border-b"
       } ${disabled ? "opacity-70" : ""}`}
     >
       {inner}
@@ -92,9 +91,15 @@ function Row({
 /**
  * More — the role-filtered secondary menu (D2 §7).
  *
- * Counter sees language, lock and install; manager adds Poster/New/Help;
- * owner adds Insights, Settings, Team and the CSV export. Disabled rows name the
- * reason (a missing Insights route included) instead of linking into a 404.
+ * Counter sees language, lock, logout and install; manager adds
+ * Insights/Poster/New/Help and the CSV export (D2 §1: «export» is manager+);
+ * owner adds Settings and Team. Disabled rows name the reason (a missing
+ * Insights route included) instead of linking into a 404.
+ *
+ * Logout (mp-review B-P2-5) is the device-revocation path on a shared counter
+ * phone: unlike «اقفل درك», it revokes this `staff_devices` row and clears the
+ * session, so the next PIN entry creates a new device and the revoked one can
+ * never be reused. Lock stays the fast path for a customer watching the screen.
  */
 export default async function MorePage() {
   const locale = await getShopLocale();
@@ -107,13 +112,13 @@ export default async function MorePage() {
   return (
     <div className="space-y-3">
       <header className="space-y-1 px-1 pt-1 pb-2">
-        <h1 className="text-title-1 font-semibold text-foreground">{copy.shop.more.title}</h1>
+        <h1 className="text-title-1 text-foreground font-semibold">{copy.shop.more.title}</h1>
         <p className="text-footnote text-muted-foreground">
           {context.staff.name} · {copy.shop.role[role]}
         </p>
       </header>
 
-      <section className="overflow-hidden rounded-[20px] bg-card">
+      <section className="bg-card overflow-hidden rounded-[20px]">
         <ul>
           {/* `/shop/insights` is E7's read-only numbers screen (owner/manager). */}
           <Row
@@ -151,12 +156,12 @@ export default async function MorePage() {
             href={isManager ? "/shop/new" : undefined}
             disabled={isManager ? undefined : copy.flags.managerOnly}
           />
-          {isOwner ? (
+          {isManager ? (
             <Row
               icon={<Download className="size-5" aria-hidden="true" strokeWidth={1.8} />}
               label={copy.shop.more.export}
               hint={copy.shop.more.exportHint}
-              href="/api/export/contacts"
+              href="/shop/export/contacts"
             />
           ) : null}
           <Row
@@ -175,12 +180,10 @@ export default async function MorePage() {
         </ul>
       </section>
 
-      <section className="rounded-[20px] bg-card px-4 py-3">
+      <section className="bg-card rounded-[20px] px-4 py-3">
         <div className="flex items-center gap-2">
-          <Globe2 className="size-4 text-muted-foreground" aria-hidden="true" strokeWidth={1.8} />
-          <p className="text-callout font-semibold text-foreground">
-            {copy.shop.header.language}
-          </p>
+          <Globe2 className="text-muted-foreground size-4" aria-hidden="true" strokeWidth={1.8} />
+          <p className="text-callout text-foreground font-semibold">{copy.shop.header.language}</p>
         </div>
         <form action={setShopLanguageAction} className="mt-2 flex gap-2">
           {(["ar", "fr"] as const).map((option) => (
@@ -190,7 +193,7 @@ export default async function MorePage() {
               name="locale"
               value={option}
               aria-pressed={locale === option}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-[12px] px-4 text-footnote font-semibold ${
+              className={`text-footnote inline-flex h-11 items-center gap-1.5 rounded-[12px] px-4 font-semibold ${
                 locale === option
                   ? "bg-primary text-primary-foreground"
                   : "bg-fill text-foreground active:bg-overlay-press"
@@ -203,23 +206,43 @@ export default async function MorePage() {
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-[20px] bg-card">
+      <section className="bg-card overflow-hidden rounded-[20px]">
         <ul>
           <li>
             <form action={lockAdminAction}>
               <button
                 type="submit"
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-start active:bg-overlay-press"
+                className="active:bg-overlay-press flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-start"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-fill text-foreground/70">
+                <span className="bg-fill text-foreground/70 flex size-10 shrink-0 items-center justify-center rounded-full">
                   <Lock className="size-5" aria-hidden="true" strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-callout font-medium text-foreground">
+                  <span className="text-callout text-foreground block font-medium">
                     {copy.shop.lockNow}
                   </span>
-                  <span className="block text-caption text-muted-foreground">
+                  <span className="text-caption text-muted-foreground block">
                     {copy.shop.more.lockHint}
+                  </span>
+                </span>
+              </button>
+            </form>
+          </li>
+          <li className="border-t border-separator/70">
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="active:bg-overlay-press flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-start"
+              >
+                <span className="bg-fill text-foreground/70 flex size-10 shrink-0 items-center justify-center rounded-full">
+                  <LogOut className="size-5" aria-hidden="true" strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="text-callout text-foreground block font-medium">
+                    {copy.shop.more.logout}
+                  </span>
+                  <span className="text-caption text-muted-foreground block">
+                    {copy.shop.more.logoutHint}
                   </span>
                 </span>
               </button>
@@ -228,11 +251,11 @@ export default async function MorePage() {
         </ul>
       </section>
 
-      <section className="rounded-[20px] bg-card px-4 py-3">
-        <p className="text-callout font-semibold text-foreground">{copy.shop.install.title}</p>
-        <p className="mt-0.5 text-footnote text-muted-foreground">{copy.shop.install.body}</p>
-        <p className="mt-1 text-caption text-muted-foreground">{copy.shop.install.steps}</p>
-        <p className="mt-2 text-caption text-muted-foreground">
+      <section className="bg-card rounded-[20px] px-4 py-3">
+        <p className="text-callout text-foreground font-semibold">{copy.shop.install.title}</p>
+        <p className="text-footnote text-muted-foreground mt-0.5">{copy.shop.install.body}</p>
+        <p className="text-caption text-muted-foreground mt-1">{copy.shop.install.steps}</p>
+        <p className="text-caption text-muted-foreground mt-2">
           {copy.settings.about.version.replace("{version}", packageJson.version)} ·{" "}
           {copy.shop.appName}
         </p>

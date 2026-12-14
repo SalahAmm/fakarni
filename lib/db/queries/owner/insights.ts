@@ -8,6 +8,14 @@ import {
   HOME_RETURN_RATE_MIN_SAMPLE,
   type ReturnRate,
 } from "@/lib/domain/owner-home";
+import {
+  FUNNEL_EVENT_TYPES,
+  FUNNEL_STAGE_EVENT_TYPES,
+  buildFunnelSummary,
+  type FunnelAttemptCounts,
+  type FunnelEventCounts,
+  type FunnelSummary,
+} from "@/lib/funnel/math";
 
 /**
  * Owner Insights read model (D2 §7).
@@ -16,25 +24,39 @@ import {
  * as an observation (not causation) and the funnel is the first-party `events`
  * table the customer app writes. Test customers and deleted customers are
  * excluded everywhere. The return-rate math is the shared pure helper.
+ *
+ * The funnel is not a group-by of raw event types (that is what produced the
+ * impossible «234 opened · 0 started · 5 completed» screen). Every stage is a
+ * distinct-attempt set built cumulatively (view ⊇ start ⊇ submit ⊇ success), so
+ * a best-effort client beacon that never arrived can never make a real
+ * completion disappear from the earlier stages. The union/clamp math lives in
+ * `lib/funnel/math.ts` (unit-tested) and is applied again here on the SQL
+ * counts as defense in depth.
  */
 
 export const INSIGHTS_FUNNEL_DAYS = 7;
 export const INSIGHTS_CAMPAIGN_DAYS = 30;
 export const INSIGHTS_STAFF_DAYS = 7;
 
-const FUNNEL_TYPES = [
-  "claim_view",
-  "claim_start",
-  "claim_submit",
-  "claim_success",
-  "claim_error",
-  "claim_blocked",
-] as const;
+/** Postgres `IN (...)` list for the funnel stage sets (cumulative on purpose). */
+function funnelTypeList(types: readonly string[]) {
+  return sql.join(
+    types.map((type) => sql`${type}`),
+    sql`, `,
+  );
+}
 
 export type FunnelStep = {
-  /** Distinct attempts (deduped by `meta.attemptId` when present). */
+  /**
+   * Distinct attempts that reached this stage. Cumulative by construction: a
+   * later event proves the earlier stage, so this can exceed `events`.
+   */
   attempts: number;
-  /** Raw event count, kept for error/blocked states. */
+  /**
+   * Literal row count of this stage's own event type(s). Kept for evidence/QA;
+   * `claim_start`/`claim_submit` are best-effort client beacons and may be 0
+   * while `attempts` correctly reports the attempts that went through them.
+   */
   events: number;
 };
 
@@ -48,8 +70,14 @@ export type InsightsFunnel = {
   blocked: FunnelStep;
   /** success / view, whole percent, null while there is no view. */
   completionPercent: number | null;
-  /** True once there is at least one success, so the empty state is honest. */
+  /**
+   * True only once the view sample is large enough for the funnel to mean
+   * something; below it the screen shows the «collecting» line instead of the
+   * counts (the same n>=10 stance as the 48 h return rate).
+   */
   hasData: boolean;
+  /** Distinct view attempts required for `hasData` (D2 §7 sample gate). */
+  minViewAttempts: number;
 };
 
 export type CampaignObservation = {
@@ -111,11 +139,34 @@ function isoOrNull(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-function stepFrom(rows: Array<Record<string, unknown>>, type: string): FunnelStep {
-  const row = rows.find((entry) => String(entry.type) === type);
+type FunnelCountKey = keyof FunnelAttemptCounts;
+
+function funnelStep(summary: FunnelSummary, stage: FunnelCountKey): FunnelStep {
   return {
-    attempts: row ? numberOrZero(row.attempts) : 0,
-    events: row ? numberOrZero(row.events) : 0,
+    attempts: summary.attempts[stage],
+    events: summary.events[stage],
+  };
+}
+
+function funnelAttemptsFromRow(row: Record<string, unknown>): FunnelAttemptCounts {
+  return {
+    view: numberOrZero(row.view_attempts),
+    start: numberOrZero(row.start_attempts),
+    submit: numberOrZero(row.submit_attempts),
+    success: numberOrZero(row.success_attempts),
+    error: numberOrZero(row.error_attempts),
+    blocked: numberOrZero(row.blocked_attempts),
+  };
+}
+
+function funnelEventsFromRow(row: Record<string, unknown>): FunnelEventCounts {
+  return {
+    view: numberOrZero(row.view_events),
+    start: numberOrZero(row.start_events),
+    submit: numberOrZero(row.submit_events),
+    success: numberOrZero(row.success_events),
+    error: numberOrZero(row.error_events),
+    blocked: numberOrZero(row.blocked_events),
   };
 }
 
@@ -164,19 +215,36 @@ export async function getOwnerInsights(options: { now?: Date } = {}): Promise<Ow
         (SELECT total FROM gift_used) AS gift_used
     `),
     db.execute(sql`
+      WITH scoped AS (
+        SELECT
+          e.type AS type,
+          COALESCE(
+            NULLIF(e.meta->>'attemptId', ''),
+            CASE
+              WHEN e.customer_id IS NOT NULL THEN 'customer:' || e.customer_id::text
+              ELSE 'event:' || e.id::text
+            END
+          ) AS identity
+        FROM events e
+        LEFT JOIN customers c ON c.id = e.customer_id
+        WHERE e.type IN (${funnelTypeList(FUNNEL_EVENT_TYPES)})
+          AND e.created_at >= ${nowIso}::timestamptz - make_interval(days => ${INSIGHTS_FUNNEL_DAYS}::int)
+          AND (e.customer_id IS NULL OR (c.deleted_at IS NULL AND c.is_test = false))
+      )
       SELECT
-        e.type,
-        count(*)::int AS events,
-        count(DISTINCT COALESCE(e.meta->>'attemptId', e.id::text))::int AS attempts
-      FROM events e
-      LEFT JOIN customers c ON c.id = e.customer_id
-      WHERE e.type IN (${sql.join(
-        FUNNEL_TYPES.map((type) => sql`${type}`),
-        sql`, `,
-      )})
-        AND e.created_at >= ${nowIso}::timestamptz - make_interval(days => ${INSIGHTS_FUNNEL_DAYS}::int)
-        AND (e.customer_id IS NULL OR (c.deleted_at IS NULL AND c.is_test = false))
-      GROUP BY e.type
+        count(DISTINCT identity) FILTER (WHERE type IN (${funnelTypeList(FUNNEL_STAGE_EVENT_TYPES.view)}))::int AS view_attempts,
+        count(DISTINCT identity) FILTER (WHERE type IN (${funnelTypeList(FUNNEL_STAGE_EVENT_TYPES.start)}))::int AS start_attempts,
+        count(DISTINCT identity) FILTER (WHERE type IN (${funnelTypeList(FUNNEL_STAGE_EVENT_TYPES.submit)}))::int AS submit_attempts,
+        count(DISTINCT identity) FILTER (WHERE type IN (${funnelTypeList(FUNNEL_STAGE_EVENT_TYPES.success)}))::int AS success_attempts,
+        count(DISTINCT identity) FILTER (WHERE type = ${"claim_error"})::int AS error_attempts,
+        count(DISTINCT identity) FILTER (WHERE type = ${"claim_blocked"})::int AS blocked_attempts,
+        count(*) FILTER (WHERE type = 'claim_view')::int AS view_events,
+        count(*) FILTER (WHERE type = 'claim_start')::int AS start_events,
+        count(*) FILTER (WHERE type = 'claim_submit')::int AS submit_events,
+        count(*) FILTER (WHERE type = 'claim_success')::int AS success_events,
+        count(*) FILTER (WHERE type = 'claim_error')::int AS error_events,
+        count(*) FILTER (WHERE type = 'claim_blocked')::int AS blocked_events
+      FROM scoped
     `),
     db.execute(sql`
       SELECT
@@ -296,20 +364,22 @@ export async function getOwnerInsights(options: { now?: Date } = {}): Promise<Ow
     HOME_RETURN_RATE_MIN_SAMPLE,
   );
 
-  const funnelRows = funnelResult.rows as unknown as Array<Record<string, unknown>>;
-  const view = stepFrom(funnelRows, "claim_view");
-  const success = stepFrom(funnelRows, "claim_success");
+  const funnelRow = (funnelResult.rows[0] ?? {}) as Record<string, unknown>;
+  const funnelSummary = buildFunnelSummary({
+    attempts: funnelAttemptsFromRow(funnelRow),
+    events: funnelEventsFromRow(funnelRow),
+  });
   const funnel: InsightsFunnel = {
     windowDays: INSIGHTS_FUNNEL_DAYS,
-    view,
-    start: stepFrom(funnelRows, "claim_start"),
-    submit: stepFrom(funnelRows, "claim_submit"),
-    success,
-    error: stepFrom(funnelRows, "claim_error"),
-    blocked: stepFrom(funnelRows, "claim_blocked"),
-    completionPercent:
-      view.attempts > 0 ? Math.round((success.attempts / view.attempts) * 100) : null,
-    hasData: success.attempts > 0,
+    view: funnelStep(funnelSummary, "view"),
+    start: funnelStep(funnelSummary, "start"),
+    submit: funnelStep(funnelSummary, "submit"),
+    success: funnelStep(funnelSummary, "success"),
+    error: funnelStep(funnelSummary, "error"),
+    blocked: funnelStep(funnelSummary, "blocked"),
+    completionPercent: funnelSummary.completionPercent,
+    hasData: funnelSummary.hasData,
+    minViewAttempts: funnelSummary.minViewAttempts,
   };
 
   const giftRow = (giftResult.rows[0] ?? {}) as Record<string, unknown>;

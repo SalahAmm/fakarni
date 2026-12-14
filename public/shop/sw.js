@@ -89,6 +89,10 @@ function isPrivateShopSurface(pathname) {
     pathname.startsWith("/shop/setup/") ||
     pathname === "/shop/join" ||
     pathname.startsWith("/shop/join/") ||
+    // Customer PII CSV download: never cache a `content-disposition: attachment`
+    // response in the offline page snapshot.
+    pathname === "/shop/export" ||
+    pathname.startsWith("/shop/export/") ||
     pathname === "/shop/recover" ||
     pathname.startsWith("/shop/recover/")
   );

@@ -283,7 +283,7 @@ export function ClaimForm({
               aria-invalid={phoneErrorText ? true : undefined}
               aria-describedby="claim-phone-help"
               onFocus={() => trackStart("phone")}
-              className="num h-6 min-w-0 bg-transparent text-start text-body text-foreground outline-none placeholder:text-muted-foreground/60"
+              className="num h-6 min-w-0 bg-transparent text-start text-body text-foreground outline-none placeholder:text-muted-foreground-soft"
             />
           </div>
           <div className="mx-4 h-px bg-separator" aria-hidden="true" />
@@ -304,7 +304,7 @@ export function ClaimForm({
               enterKeyHint="go"
               maxLength={80}
               onFocus={() => trackStart("name")}
-              className="h-6 min-w-0 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground/60"
+              className="h-6 min-w-0 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground-soft"
             />
           </div>
         </div>

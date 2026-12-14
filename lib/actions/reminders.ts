@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
+import type { StaffRole } from "@/lib/auth/roles";
 import { getWriteDb } from "@/lib/db/write";
 import {
   auditLog,
@@ -33,6 +34,24 @@ function resolveLocale(value: string): Locale {
   return isLocale(value) ? value : defaultLocale;
 }
 
+type ActionAuth = { ok: true; staffId: string } | { ok: false; error: "forbidden" };
+
+/**
+ * Server-Action variant of `requireStaff` (ADR 0010): a role that is too low is
+ * a typed 403 refusal — the manual WhatsApp task is never claimed/confirmed by
+ * a role that may not use the queue, and the client shows «ماشي عندك صلاحية»
+ * instead of a fake success. A missing session still redirects to login.
+ */
+async function requireActor(role: StaffRole): Promise<ActionAuth> {
+  try {
+    const context = await requireStaff(role);
+    return { ok: true, staffId: context.staff.id };
+  } catch (error) {
+    if (isForbiddenError(error)) return { ok: false, error: "forbidden" };
+    throw error;
+  }
+}
+
 // ── Owner: claim one manual WhatsApp task ──────────────────────────────────
 
 const claimTaskSchema = z
@@ -57,7 +76,7 @@ export type ClaimWhatsappTaskResult =
     }
   | {
       ok: false;
-      error: "invalid" | "not_found" | "already_claimed" | "not_manual";
+      error: "invalid" | "not_found" | "already_claimed" | "not_manual" | "forbidden";
     };
 
 /**
@@ -71,7 +90,8 @@ export type ClaimWhatsappTaskResult =
 export async function claimWhatsappTaskAction(input: unknown): Promise<ClaimWhatsappTaskResult> {
   const parsed = claimTaskSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  await requireAdmin();
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
 
   const match = parsed.data.outboxId
     ? sql`id = ${parsed.data.outboxId}::uuid`
@@ -136,6 +156,16 @@ export async function claimWhatsappTaskAction(input: unknown): Promise<ClaimWhat
   const detail = body.rows[0] as { body_text: string; name: string; phone: string } | undefined;
   if (!detail) return { ok: false, error: "not_found" };
 
+  // The claim is a staff mutation (it leases the task to a real person), so it
+  // carries the actor even though nothing is marked "sent" yet.
+  await db.insert(auditLog).values({
+    action: "reminder.whatsapp_claimed",
+    entity: "whatsapp_outbox",
+    entityId: row.id,
+    actorStaffId: auth.staffId,
+    meta: { planId: row.plan_id, customerId: row.customer_id, locale: parsed.data.locale },
+  });
+
   refresh();
   return {
     ok: true,
@@ -159,14 +189,15 @@ const confirmSentSchema = z.object({
 
 export type ConfirmWhatsappSentResult =
   | { ok: true; alreadyConfirmed: boolean }
-  | { ok: false; error: "invalid" | "not_found" | "not_manual" };
+  | { ok: false; error: "invalid" | "not_found" | "not_manual" | "forbidden" };
 
 /**
- * Records the owner's confirmation for a manual WhatsApp task.
+ * Records the staff member's confirmation for a manual WhatsApp task.
  *
- * Only the owner can move a manual delivery to `sent`; the engine never does.
- * The write is idempotent: confirming twice does not duplicate the outreach
- * log, and an already-confirmed task answers `alreadyConfirmed`.
+ * Only staff can move a manual delivery to `sent`; the engine never does. The
+ * write is idempotent: confirming twice does not duplicate the outreach log, and
+ * an already-confirmed task answers `alreadyConfirmed`. The acting staff id is
+ * stored on the delivery (`confirmed_by`) and on the audit row (ADR 0010).
  */
 export async function confirmWhatsappSentAction(
   input: unknown,
@@ -174,7 +205,8 @@ export async function confirmWhatsappSentAction(
   const parsed = confirmSentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale = resolveLocale(parsed.data.locale);
-  await requireAdmin();
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
 
   const db = getWriteDb();
   const result = await db.transaction(async (tx) => {
@@ -215,7 +247,8 @@ export async function confirmWhatsappSentAction(
           status: "sent",
           sentAt: sql`coalesce(${reminderDeliveries.sentAt}, now())`,
           confirmedAt: now,
-          confirmedBy: "owner",
+          // The actor who really sent it, not a generic "owner".
+          confirmedBy: auth.staffId,
           leaseUntil: null,
           lastError: null,
           updatedAt: now,
@@ -239,6 +272,7 @@ export async function confirmWhatsappSentAction(
       action: "reminder.whatsapp_confirmed",
       entity: "whatsapp_outbox",
       entityId: task.id,
+      actorStaffId: auth.staffId,
       meta: {
         planId: task.planId,
         customerId: task.customerId,
@@ -253,7 +287,7 @@ export async function confirmWhatsappSentAction(
   return result;
 }
 
-// ── Owner: retry a failed/skipped reminder plan ────────────────────────────
+// ── Queue: retry a failed/skipped reminder plan ────────────────────────────
 
 const retrySchema = z.object({
   locale: localeSchema,
@@ -262,20 +296,24 @@ const retrySchema = z.object({
 
 export type RetryReminderResult =
   | { ok: true; status: "queued" }
-  | { ok: false; error: "invalid" | "not_found" | "not_retryable" | "expired" };
+  | {
+      ok: false;
+      error: "invalid" | "not_found" | "not_retryable" | "expired" | "forbidden";
+    };
 
 /**
  * Re-opens one failed or skipped reminder plan.
  *
- * A manual retry is an owner decision, so the attempt counter is reset and the
- * plan becomes `due` for the next cron tick. A plan past its own expiry (or a
- * voucher already used/expired) is never revived: the engine would skip it.
+ * A manual retry is a queue decision (manager+): the attempt counter is reset
+ * and the plan becomes `due` for the next cron tick. A plan past its own expiry
+ * (or a voucher already used/expired) is never revived: the engine would skip it.
  */
 export async function retryReminderAction(input: unknown): Promise<RetryReminderResult> {
   const parsed = retrySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale = resolveLocale(parsed.data.locale);
-  await requireAdmin();
+  const auth = await requireActor("manager");
+  if (!auth.ok) return auth;
 
   const db = getWriteDb();
   const result = await db.transaction(async (tx) => {
@@ -340,6 +378,7 @@ export async function retryReminderAction(input: unknown): Promise<RetryReminder
       action: "reminder.retry",
       entity: "reminder_plan",
       entityId: plan.id,
+      actorStaffId: auth.staffId,
       meta: { customerId: plan.customerId, kind: plan.kind, locale },
     });
 

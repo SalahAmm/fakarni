@@ -55,6 +55,8 @@ export const shopAr = {
       helpHint: "حالة التطبيق والمساعدة.",
       rosterHint: "المسؤول ياخد أكثر من الكاشير.",
       lockHint: "اقفل الشاشة قدام الزبون.",
+      logout: "خروج",
+      logoutHint: "يتحيّد هذا الجهاز. الرمز مطلوب باش تدخل من جديد.",
     },
     offline: "بلا شبكة. آخر نسخة {time}.",
     offlineWrites: "بلا شبكة. ما تقدرش تسجّل درك.",
@@ -290,6 +292,10 @@ export const shopAr = {
   },
   today: {
     title: "اليوم",
+    /* The subtitle prefix: `today.title` is the screen name («اليوم»), so the
+       visitor count line must not reuse it as a label (it read «اليوم: 5 زوار»
+       next to «وصلو اليوم … ما كانش زوار اليوم»). */
+    todayLabel: "اليوم",
     date: "{weekday} {day} {month}",
     nextLabel: "التالي",
     next: {
@@ -326,6 +332,9 @@ export const shopAr = {
     arrived: "وصلو اليوم",
     latest: "آخر النتائج",
     empty: "ما كانش زوار اليوم.",
+    /* The arrivals card lists outcome rows (returned/bought), not the day's
+       new visitors, so its empty line must not claim «ما كانش زوار اليوم». */
+    emptyResults: "ما كانش نتائج اليوم.",
     emptyScan: "امسح بطاقة",
     emptyPoster: "شوف البوستر",
     emptyPeople: "شوف الزوار",
@@ -636,11 +645,11 @@ export const shopAr = {
       new: "الرمز الجديد",
       confirm: "أعد الرمز الجديد",
       lock: "اقفل درك",
-      hint: "6 أرقام. ما كانش استرجاع.",
+      hint: "6 أرقام. الاسترجاع عبر الدعم.",
       devices: "الأجهزة",
       devicesHint: "كل جهاز داخل بحساب. حيّد اللي ما تستعملوش.",
-      recovery: "كود الاسترجاع",
-      recoveryHint: "اطبعو وحطّو في مكان آمن.",
+      recovery: "الاسترجاع",
+      recoveryHint: "ما كانش كود استرجاع يتطبع. إلا ضاع الرمز، الدعم يعاود يفتحو.",
       autoLock: "القفل التلقائي",
       autoLockValue: "بعد 5 دقائق في الخلفية، 15 دقيقة بلا حركة.",
       ownerPin: "رمزك",
@@ -765,6 +774,8 @@ export const shopFr: ShopCopy = {
       helpHint: "État de l'app et aide.",
       rosterHint: "Le responsable a plus d'accès que le vendeur.",
       lockHint: "Verrouiller devant le client.",
+      logout: "Se déconnecter",
+      logoutHint: "Cet appareil est révoqué. Code requis pour revenir.",
     },
     offline: "Hors ligne. Dernière version {time}.",
     offlineWrites: "Hors ligne. Actions désactivées.",
@@ -1001,6 +1012,7 @@ export const shopFr: ShopCopy = {
   },
   today: {
     title: "Accueil",
+    todayLabel: "Aujourd'hui",
     date: "{weekday} {day} {month}",
     nextLabel: "À faire maintenant",
     next: {
@@ -1037,6 +1049,7 @@ export const shopFr: ShopCopy = {
     arrived: "Venus aujourd'hui",
     latest: "Derniers résultats",
     empty: "Aucun client aujourd'hui.",
+    emptyResults: "Aucun résultat aujourd'hui.",
     emptyScan: "Scanner une carte",
     emptyPoster: "Voir l'affiche",
     emptyPeople: "Voir les clients",
@@ -1348,11 +1361,12 @@ export const shopFr: ShopCopy = {
       new: "Nouveau code",
       confirm: "Confirmez le nouveau code",
       lock: "Verrouiller maintenant",
-      hint: "6 chiffres. Aucune récupération.",
+      hint: "6 chiffres. Récupération via le support.",
       devices: "Appareils",
       devicesHint: "Chaque appareil connecté. Révoquez ceux inutilisés.",
-      recovery: "Code de récupération",
-      recoveryHint: "Imprimez-le et rangez-le en lieu sûr.",
+      recovery: "Récupération",
+      recoveryHint:
+        "Aucun code de récupération n'est imprimé. Code perdu : le support rouvre l'accès.",
       autoLock: "Verrouillage automatique",
       autoLockValue: "5 min en arrière-plan, 15 min d'inactivité.",
       ownerPin: "Votre code",

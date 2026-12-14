@@ -44,12 +44,20 @@ export function VisitorSheet({
   shopName,
   message,
   closeHref,
+  canDelete = false,
 }: {
   locale: Locale;
   customer: VisitorSheetCustomer;
   shopName: string;
   message: string;
   closeHref: string;
+  /**
+   * Data delete is owner-only (ADR 0010 `data.delete`; `deleteVisitorAction`
+   * repeats the owner guard). Fail closed: a caller that forgets the prop gets
+   * no delete control, never an owner action the server would refuse. The
+   * manager+ CSV export lives on the list page, not in this sheet.
+   */
+  canDelete?: boolean;
 }) {
   const copy = getCopy(locale);
   const router = useRouter();
@@ -59,18 +67,13 @@ export function VisitorSheet({
 
   const now = new Date();
   const hoursLeft = customer.expiresAt ? hoursBetween(now, customer.expiresAt) : null;
-  const giftActive = Boolean(
-    customer.expiresAt && !customer.usedAt && (hoursLeft ?? 0) > 0,
-  );
+  const giftActive = Boolean(customer.expiresAt && !customer.usedAt && (hoursLeft ?? 0) > 0);
   const giftStatus = customer.usedAt
     ? copy.sheet.giftUsed
     : hoursLeft !== null && hoursLeft <= 0
       ? copy.sheet.giftExpired
       : hoursLeft !== null
-        ? copy.sheet.giftRemaining.replace(
-            "{hours}",
-            formatHours(locale, Math.max(1, hoursLeft)),
-          )
+        ? copy.sheet.giftRemaining.replace("{hours}", formatHours(locale, Math.max(1, hoursLeft)))
         : null;
 
   const outcomeLabels: Record<string, string | undefined> = {
@@ -80,8 +83,7 @@ export function VisitorSheet({
     lost: copy.outcome.lost,
   };
   const lastOutcomeLabel =
-    customer.lastOutcome &&
-    (OUTCOME_LABEL_KEYS as readonly string[]).includes(customer.lastOutcome)
+    customer.lastOutcome && (OUTCOME_LABEL_KEYS as readonly string[]).includes(customer.lastOutcome)
       ? outcomeLabels[customer.lastOutcome]
       : undefined;
   const lastOutcomeLine =
@@ -98,6 +100,7 @@ export function VisitorSheet({
   };
 
   const remove = () => {
+    if (!canDelete) return;
     startTransition(async () => {
       await deleteVisitorAction({ locale, customerId: customer.customerId });
       setConfirmDelete(false);
@@ -122,17 +125,15 @@ export function VisitorSheet({
         </>
       }
       footer={
-        confirmDelete ? (
+        confirmDelete && canDelete ? (
           <div className="space-y-2">
-            <p className="text-callout font-medium text-foreground">
-              {copy.sheet.deleteConfirm}
-            </p>
+            <p className="text-callout text-foreground font-medium">{copy.sheet.deleteConfirm}</p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={remove}
                 disabled={pending}
-                className="inline-flex h-12 flex-1 items-center justify-center rounded-[10px] bg-destructive text-footnote font-semibold text-destructive-foreground active:opacity-90 disabled:opacity-60"
+                className="bg-destructive text-footnote text-destructive-foreground inline-flex h-12 flex-1 items-center justify-center rounded-[10px] font-semibold active:opacity-90 disabled:opacity-60"
               >
                 {copy.queue.confirmYes}
               </button>
@@ -140,7 +141,7 @@ export function VisitorSheet({
                 type="button"
                 onClick={() => setConfirmDelete(false)}
                 disabled={pending}
-                className="inline-flex h-12 flex-1 items-center justify-center rounded-[10px] bg-card text-footnote font-semibold text-foreground active:bg-overlay-press disabled:opacity-60"
+                className="bg-card text-footnote text-foreground active:bg-overlay-press inline-flex h-12 flex-1 items-center justify-center rounded-[10px] font-semibold disabled:opacity-60"
               >
                 {copy.queue.confirmNo}
               </button>
@@ -151,18 +152,20 @@ export function VisitorSheet({
             <button
               type="button"
               onClick={close}
-              className="inline-flex h-12 flex-1 items-center justify-center rounded-[14px] bg-fill text-callout font-semibold text-foreground active:bg-overlay-press"
+              className="bg-fill text-callout text-foreground active:bg-overlay-press inline-flex h-12 flex-1 items-center justify-center rounded-[14px] font-semibold"
             >
               {copy.sheet.close}
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              aria-label={copy.sheet.delete}
-              className="inline-flex size-12 shrink-0 items-center justify-center rounded-[14px] border border-destructive/30 text-destructive active:bg-destructive/10"
-            >
-              <Trash2 className="size-5" aria-hidden="true" strokeWidth={1.8} />
-            </button>
+            {canDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                aria-label={copy.sheet.delete}
+                className="border-destructive/30 text-destructive active:bg-destructive/10 inline-flex size-12 shrink-0 items-center justify-center rounded-[14px] border"
+              >
+                <Trash2 className="size-5" aria-hidden="true" strokeWidth={1.8} />
+              </button>
+            ) : null}
           </div>
         )
       }
@@ -170,40 +173,33 @@ export function VisitorSheet({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {customer.stage === "buyer" ? (
-            <span className="inline-flex h-6 items-center rounded-full bg-brand-soft px-2 text-caption font-semibold text-brand-soft-foreground">
+            <span className="bg-brand-soft text-caption text-brand-soft-foreground inline-flex h-6 items-center rounded-full px-2 font-semibold">
               {copy.today.reason.buyer}
             </span>
           ) : null}
           {lastOutcomeLine ? (
-            <span className="inline-flex h-6 items-center rounded-full bg-success-soft px-2 text-caption font-semibold text-success">
+            <span className="bg-success-soft text-caption text-success inline-flex h-6 items-center rounded-full px-2 font-semibold">
               {copy.sheet.lastOutcome} · {lastOutcomeLine}
             </span>
           ) : null}
         </div>
 
         {customer.voucherTitle ? (
-          <section
-            aria-label={copy.sheet.gift}
-            className="rounded-[14px] bg-fill px-3 py-2.5"
-          >
-            <p className="text-caption font-semibold text-muted-foreground">
-              {copy.sheet.gift}
-            </p>
-            <p className="mt-0.5 text-body font-semibold text-foreground">
+          <section aria-label={copy.sheet.gift} className="bg-fill rounded-[14px] px-3 py-2.5">
+            <p className="text-caption text-muted-foreground font-semibold">{copy.sheet.gift}</p>
+            <p className="text-body text-foreground mt-0.5 font-semibold">
               {customer.voucherTitle}
             </p>
             {giftStatus ? (
-              <p className="mt-0.5 text-footnote text-muted-foreground">{giftStatus}</p>
+              <p className="text-footnote text-muted-foreground mt-0.5">{giftStatus}</p>
             ) : null}
           </section>
         ) : null}
 
         {customer.note ? (
-          <section aria-label={copy.sheet.note} className="rounded-[14px] bg-card">
-            <p className="text-caption font-semibold text-muted-foreground">
-              {copy.sheet.note}
-            </p>
-            <p className="mt-0.5 text-callout text-foreground">{customer.note}</p>
+          <section aria-label={copy.sheet.note} className="bg-card rounded-[14px]">
+            <p className="text-caption text-muted-foreground font-semibold">{copy.sheet.note}</p>
+            <p className="text-callout text-foreground mt-0.5">{customer.note}</p>
           </section>
         ) : null}
 
@@ -230,14 +226,12 @@ export function VisitorSheet({
           href={`/${locale}/card/${customer.publicToken}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-separator bg-card text-callout font-semibold text-foreground active:bg-overlay-press"
+          className="border-separator bg-card text-callout text-foreground active:bg-overlay-press inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border font-semibold"
         >
           <ExternalLink className="size-4" aria-hidden="true" strokeWidth={1.8} />
           {copy.sheet.openCard}
         </a>
-        <p className="text-center text-caption text-muted-foreground">
-          {shopName}
-        </p>
+        <p className="text-caption text-muted-foreground text-center">{shopName}</p>
       </div>
     </Sheet>
   );

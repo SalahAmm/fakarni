@@ -352,8 +352,3 @@ export async function changePinAction(
   await clearShopDeviceCookie();
   redirect("/shop/login?changed=1");
 }
-
-/** Kept for callers that still read the single-owner settings row (login page). */
-export async function getLegacyOwnerSettings() {
-  return getSettingsRow();
-}

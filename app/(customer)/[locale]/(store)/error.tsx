@@ -1,24 +1,14 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { CustomerErrorFallback } from "@/components/system/error-boundary-fallback";
 
-import { ErrorSurface } from "@/components/system/error-surface";
-import { getCopy } from "@/lib/i18n/v2";
-
+/**
+ * Error boundary for the customer store segment (`(store)`).
+ *
+ * Same lazy contract as the locale boundary: the heavy `ErrorSurface` + copy
+ * deck chunk stays out of the first load of claim/recover/privacy and is only
+ * fetched if this boundary renders.
+ */
 export default function StoreError() {
-  const params = useParams<{ locale?: string }>();
-  const locale = params?.locale === "fr" ? "fr" : "ar";
-  const copy = getCopy(locale);
-
-  return (
-    <ErrorSurface
-      title={copy.error.generic}
-      body={copy.error.offline}
-      retryLabel={copy.common.retry}
-      primaryHref={`/${locale}/claim`}
-      primaryLabel={copy.error.home}
-      secondaryHref={`/${locale}/recover`}
-      secondaryLabel={copy.recover.title}
-    />
-  );
+  return <CustomerErrorFallback variant="store-error" />;
 }

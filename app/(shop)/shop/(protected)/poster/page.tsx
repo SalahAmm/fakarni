@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 
 import { PrintButton } from "@/components/owner/print-button";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { getShopLocale } from "@/lib/shop/locale";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
-import { claimUrl } from "@/lib/domain/urls";
+import { storePath } from "@/lib/domain/urls";
+import { getAppUrl } from "@/lib/env";
 import { getCopy } from "@/lib/i18n/v2";
 import { qrSvg } from "@/lib/qr";
 
@@ -16,6 +18,55 @@ type PaperFormat = "a4" | "a5";
 
 function parseFormat(raw: string | undefined): PaperFormat {
   return raw === "a5" ? "a5" : "a4";
+}
+
+/**
+ * The origin printed on the poster.
+ *
+ * The QR is the physical entry point of the loop, so it must encode the domain
+ * the poster is printed from — not a build-time env value that can resolve to a
+ * preview host or `localhost` (DESIGN-QA P1-2). The request headers carry the
+ * serving host; the env value stays the last-resort fallback (cron, tests).
+ * The host is validated as a bare authority before use: a request header must
+ * never be able to inject a path, userinfo or a second URL into the QR.
+ */
+const HOST_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$/i;
+const LOOPBACK_RE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?$/i;
+
+function requestOrigin(requestHeaders: Headers): string {
+  const host =
+    (requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "")
+      .split(",")[0]
+      ?.trim() ?? "";
+  const protoHeader = (requestHeaders.get("x-forwarded-proto") ?? "")
+    .split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  const proto =
+    protoHeader === "http" || protoHeader === "https"
+      ? protoHeader
+      : LOOPBACK_RE.test(host)
+        ? "http"
+        : "https";
+  if (host.length <= 255 && HOST_RE.test(host) && !host.includes("/") && !host.includes("@")) {
+    return `${proto}://${host}`;
+  }
+  return getAppUrl();
+}
+
+/** A URL the owner can actually stick on a wall: https, not a preview host. */
+function isOfficialOrigin(origin: string): boolean {
+  try {
+    const { hostname, protocol, port } = new URL(origin);
+    return (
+      protocol === "https:" &&
+      port === "" &&
+      !LOOPBACK_RE.test(hostname) &&
+      !hostname.endsWith(".vercel.app")
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -44,7 +95,10 @@ export default async function PosterPage({
 
   const { format: rawFormat } = await searchParams;
   const format = parseFormat(rawFormat);
-  const target = claimUrl(locale, "poster");
+  const origin = requestOrigin(await headers());
+  const target = `${origin}${storePath(locale, "claim")}?src=poster`;
+  const printed = new URL(target);
+  const officialOrigin = isOfficialOrigin(origin);
   const qr = await qrSvg(target, 480, "#000000", "#ffffff");
 
   const isA5 = format === "a5";
@@ -244,6 +298,20 @@ export default async function PosterPage({
           <p className="mt-1 max-w-sm text-footnote text-muted-foreground">
             {copy.poster.printHint} {copy.poster.testHint}
           </p>
+          {/* Checkable before printing (DESIGN-QA P1-2): the exact URL the QR
+              encodes, resolved from the request host, with a warning when the
+              poster is being printed from a preview/localhost origin. */}
+          <p className="mt-1 max-w-sm text-footnote text-muted-foreground">
+            {copy.poster.urlLabel}{" "}
+            <bdi dir="ltr" className="num text-foreground break-all">
+              {target}
+            </bdi>
+          </p>
+          {officialOrigin ? null : (
+            <p role="status" className="mt-1 max-w-sm text-footnote font-medium text-warning">
+              {copy.poster.urlWarn}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <div
@@ -288,8 +356,8 @@ export default async function PosterPage({
                 dangerouslySetInnerHTML={{ __html: qr }}
               />
               <p className="poster-url">
-                {new URL(target).host}
-                {new URL(target).pathname}
+                {printed.host}
+                {printed.pathname}
               </p>
               <p className="poster-cta">{copy.poster.scan}</p>
               <p className="poster-body">{copy.poster.gift}</p>

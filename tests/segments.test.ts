@@ -156,8 +156,22 @@ describe("filter AST validation", () => {
         match: "all",
         rules: Array.from({ length: 6 }, () => ({ field: "lastContact", op: "never" })),
         groups: [
-          { match: "all", rules: [{ field: "promise", op: "none" }, { field: "lastContact", op: "never" }, { field: "created", op: "withinDays", value: 1 }] },
-          { match: "all", rules: [{ field: "promise", op: "none" }, { field: "lastContact", op: "never" }, { field: "created", op: "withinDays", value: 1 }] },
+          {
+            match: "all",
+            rules: [
+              { field: "promise", op: "none" },
+              { field: "lastContact", op: "never" },
+              { field: "created", op: "withinDays", value: 1 },
+            ],
+          },
+          {
+            match: "all",
+            rules: [
+              { field: "promise", op: "none" },
+              { field: "lastContact", op: "never" },
+              { field: "created", op: "withinDays", value: 1 },
+            ],
+          },
         ],
       }),
     ).toThrow();
@@ -219,9 +233,7 @@ describe("names", () => {
 describe("parameterized SQL builder", () => {
   it("binds a hostile search term as a parameter, never as SQL text", () => {
     const attack = "'; DROP TABLE customers; --";
-    const { text, params } = queryParts(
-      rule({ field: "search", op: "matches", value: attack }),
-    );
+    const { text, params } = queryParts(rule({ field: "search", op: "matches", value: attack }));
     expect(text).not.toContain("DROP TABLE");
     expect(text).not.toContain(attack);
     expect(params.some((value) => String(value).toLowerCase().includes("drop table"))).toBe(true);
@@ -336,9 +348,7 @@ describe("cursor", () => {
     expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
     expect(decodeCursor("garbage")).toBeNull();
     expect(decodeCursor(encodeCursor({ t: null, id: "not-a-uuid" }))).toBeNull();
-    expect(
-      decodeCursor(encodeCursor({ t: "not-a-date", id: cursor.id })),
-    ).toBeNull();
+    expect(decodeCursor(encodeCursor({ t: "not-a-date", id: cursor.id }))).toBeNull();
   });
 });
 
@@ -360,7 +370,7 @@ describe("seeded segments", () => {
 });
 
 describe("role matrix", () => {
-  it("counter has no filters/bulk, manager has no export/delete/share", () => {
+  it("counter has no filters/bulk; manager exports but cannot delete/share", () => {
     expect(bulkPolicyForRole("counter")).toEqual({
       filters: false,
       segments: false,
@@ -374,7 +384,7 @@ describe("role matrix", () => {
       filters: true,
       segments: true,
       tag: true,
-      export: false,
+      export: true,
       delete: false,
       message: true,
       share: false,
@@ -400,10 +410,7 @@ describe("bulk selection", () => {
     expect(byFilter.kind).toBe("filter");
     const byIds = parseBulkSelection({
       kind: "ids",
-      ids: [
-        "0f8fad5b-d9cb-469f-a165-70867728950e",
-        "0f8fad5b-d9cb-469f-a165-70867728950e",
-      ],
+      ids: ["0f8fad5b-d9cb-469f-a165-70867728950e", "0f8fad5b-d9cb-469f-a165-70867728950e"],
     });
     expect(byIds.kind === "ids" && byIds.ids).toHaveLength(1);
   });
@@ -412,7 +419,13 @@ describe("bulk selection", () => {
     expect(() => parseBulkSelection({ kind: "ids", ids: [] })).toThrow(SegmentError);
     expect(() => parseBulkSelection({ kind: "ids", ids: ["1"] })).toThrow(SegmentError);
     expect(() =>
-      parseBulkSelection({ kind: "ids", ids: Array.from({ length: MAX_BULK_BATCH + 1 }, () => "0f8fad5b-d9cb-469f-a165-70867728950e") }),
+      parseBulkSelection({
+        kind: "ids",
+        ids: Array.from(
+          { length: MAX_BULK_BATCH + 1 },
+          () => "0f8fad5b-d9cb-469f-a165-70867728950e",
+        ),
+      }),
     ).toThrow(SegmentError);
   });
 });

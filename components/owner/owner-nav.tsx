@@ -18,6 +18,12 @@ type StaffRole = "owner" | "manager" | "counter";
  * app, the plate is the sign over the counter); on a pushed screen it becomes a
  * back bar with the section title. Settings is owner-only; the lock affordance
  * never moves and every role keeps it.
+ *
+ * The tab bar only renders on the tab roots (`components/system/tab-bar`), so
+ * every pushed screen below must return a way back here: either a named section
+ * title or a back arrow on the shop plate when the page already prints its own
+ * big title (onboarding, team, insights, the legacy queue). `/shop/visitors`
+ * is the People alias and keeps the bar, so it needs no back bar.
  */
 export function OwnerNav({
   locale,
@@ -58,6 +64,12 @@ export function OwnerNav({
     backLabel = nextBackLabel;
   };
 
+  /** Back bar over the shop plate; the page itself prints the title. */
+  const pushedBack = (nextBack: string, nextBackLabel = copy.common.back) => {
+    backHref = nextBack;
+    backLabel = nextBackLabel;
+  };
+
   if (pathname === settingsBase) {
     pushed(copy.settings.title, base);
   } else if (pathname.startsWith(`${settingsBase}/`)) {
@@ -67,6 +79,14 @@ export function OwnerNav({
     pushed(copy.settings.sections.poster, base);
   } else if (pathname === `${base}/new`) {
     pushed(copy.today.emptyPrimary, `${base}/scan`, copy.common.aria.back);
+  } else if (pathname === `${base}/onboarding`) {
+    pushedBack(base);
+  } else if (pathname === `${base}/team`) {
+    pushedBack(`${base}/more`);
+  } else if (pathname === `${base}/insights`) {
+    pushedBack(`${base}/more`);
+  } else if (pathname === `${base}/queue`) {
+    pushedBack(base);
   } else if (pathname === `${messagesBase}/new`) {
     pushed(shop.messages.home.start, messagesBase);
   } else if (pathname === `${messagesBase}/manual`) {

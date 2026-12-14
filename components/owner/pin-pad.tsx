@@ -207,8 +207,13 @@ export function PinPad({
           tabIndex={-1}
         />
 
+        {/*
+          Same elastic row as `StaffLogin` (QA-RUN-2 B3): fixed-px gaps and a
+          304 px cap keep the six cells inside the viewport at 200 % text while
+          each cell stays ≥44 px wide and 56 px tall.
+        */}
         <div
-          className="mx-auto flex w-fit items-center gap-2"
+          className="mx-auto grid w-full max-w-[304px] grid-cols-6 gap-[4px] min-[360px]:gap-[8px]"
           role="status"
           aria-live="polite"
           aria-label={`${filled} / ${PIN_LENGTH}`}
@@ -217,7 +222,7 @@ export function PinPad({
             <span
               key={index}
               aria-hidden="true"
-              className={`flex h-14 w-11 items-center justify-center rounded-[10px] border bg-card transition-colors ${
+              className={`flex aspect-[11/14] min-h-[44px] min-w-0 items-center justify-center rounded-[10px] border bg-card transition-colors ${
                 index === filled
                   ? "border-brand"
                   : index < filled

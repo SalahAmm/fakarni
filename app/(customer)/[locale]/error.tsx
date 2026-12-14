@@ -1,23 +1,14 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { CustomerErrorFallback } from "@/components/system/error-boundary-fallback";
 
-import { ErrorSurface } from "@/components/system/error-surface";
-import { getCopy } from "@/lib/i18n/v2";
-
+/**
+ * Error boundary for the customer app (`MyLife VIP`).
+ *
+ * The boundary itself is a Client Component (Next requirement) and is shipped
+ * with every customer route, so it only mounts the lazy `CustomerErrorFallback`;
+ * the copy deck and error surface load when an error actually renders.
+ */
 export default function LocaleError() {
-  const params = useParams<{ locale?: string }>();
-  const locale = params?.locale === "fr" ? "fr" : "ar";
-  const copy = getCopy(locale);
-
-  return (
-    <ErrorSurface
-      title={copy.error.generic}
-      retryLabel={copy.common.retry}
-      primaryHref={`/${locale}/claim`}
-      primaryLabel={copy.error.home}
-      secondaryHref="/shop"
-      secondaryLabel={copy.privacy.ownerLink}
-    />
-  );
+  return <CustomerErrorFallback variant="customer-error" />;
 }

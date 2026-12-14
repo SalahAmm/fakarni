@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { ArrowDown, Check } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils";
  * One onboarding step row (D2 §13 `OnboardingCard` contract: title, one-line
  * why, action, auto check, «دوز» skip). It is a plain list item — onboarding is
  * never a modal, never blocks the loop, and every step is reachable/resumable.
+ *
+ * One filled CTA per card (the page passes the current step's variant); the
+ * «دوز» skip is a real 44px quiet control with an arrow to the next card, not
+ * a line of grey text that reads as a caption.
  */
 export function OnboardingStepCard({
   step,
@@ -51,12 +55,15 @@ export function OnboardingStepCard({
         </div>
       </div>
       {!done && skip ? (
-        <Link
-          href={skip.href}
-          className="text-footnote text-muted-foreground active:bg-overlay-press mt-1 inline-flex h-11 items-center rounded-[10px] px-1 font-medium"
-        >
-          {skip.label}
-        </Link>
+        <div className="mt-3 flex justify-end border-t border-separator/60 pt-2">
+          <Link
+            href={skip.href}
+            className="text-foreground bg-fill active:bg-overlay-press inline-flex h-11 items-center gap-1.5 rounded-[12px] px-3 text-footnote font-semibold"
+          >
+            <ArrowDown className="size-4" aria-hidden="true" strokeWidth={2} />
+            {skip.label}
+          </Link>
+        </div>
       ) : null}
     </li>
   );

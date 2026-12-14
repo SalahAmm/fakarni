@@ -44,3 +44,37 @@ export function resolveVariant(cookieValue: string | null | undefined): ClaimVar
 export function funnelDisabled(): boolean {
   return process.env.FUNNEL_DISABLED === "1";
 }
+
+export type ClaimAttemptContext = {
+  attemptId?: string;
+  variant: ClaimVariant;
+};
+
+/**
+ * Recover the attempt context a Server Action could not read from FormData.
+ *
+ * The v2.1 form (variant B) posts hidden `attemptId`/`variant` fields, but the
+ * frozen variant A form predates them and the island's own submit path only
+ * fills what is in the DOM. Without this the action's `claim_success` /
+ * `claim_error` / `claim_blocked` rows had no `attemptId`, so they could never
+ * join the same attempt's `claim_view` and a completed claim looked like a
+ * separate journey (the other half of the impossible funnel).
+ *
+ * Pure on purpose: the caller reads `fakarni_att` / `fakarni_ab` and passes the
+ * values in, so the rule is unit-testable and a Server Component (where
+ * request data is not readable inside `after()`) can simply skip the call.
+ * Values already present on the event always win.
+ */
+export function fillAttemptContext(
+  props: { attemptId?: unknown; variant?: unknown },
+  cookies: { attempt?: string | null; ab?: string | null } = {},
+): ClaimAttemptContext {
+  const fromProps =
+    typeof props.attemptId === "string" ? parseAttemptId(props.attemptId) : null;
+  const attemptId = fromProps ?? parseAttemptId(cookies.attempt ?? null) ?? undefined;
+  const variant: ClaimVariant =
+    props.variant === "a" || props.variant === "b"
+      ? props.variant
+      : resolveVariant(cookies.ab ?? null);
+  return { ...(attemptId ? { attemptId } : {}), variant };
+}

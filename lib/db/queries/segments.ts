@@ -46,13 +46,7 @@ export const GIFT_EXPIRING_SOON_HOURS = 12;
 export const FREQUENCY_CAP_DAYS = 14;
 export const UNDO_WINDOW_MS = 30_000;
 
-export const OUTCOME_KINDS = [
-  "contacted",
-  "returned",
-  "bought",
-  "lost",
-  "gift_used",
-] as const;
+export const OUTCOME_KINDS = ["contacted", "returned", "bought", "lost", "gift_used"] as const;
 export type OutcomeKind = (typeof OUTCOME_KINDS)[number];
 
 export const GIFT_STATES = ["active", "expiring", "expired", "used", "none"] as const;
@@ -80,7 +74,11 @@ const giftRule = z.object({
 const expiresInHoursRule = z.object({
   field: z.literal("expiresInHours"),
   op: z.enum(["lte", "gte"] as const),
-  value: z.number().int().min(0).max(24 * 365),
+  value: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 365),
 });
 
 const outcomeRule = z.object({
@@ -98,7 +96,12 @@ const promiseRule = z.object({
 const lastContactRule = z.object({
   field: z.literal("lastContact"),
   op: z.enum(["never", "olderThanHours", "withinHours"] as const),
-  value: z.number().int().min(1).max(24 * 365).optional(),
+  value: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 365)
+    .optional(),
 });
 
 const consentRule = z.object({
@@ -138,10 +141,7 @@ const tagRule = z.object({
 const createdRule = z.object({
   field: z.literal("created"),
   op: z.enum(["withinDays", "before"] as const),
-  value: z.union([
-    z.number().int().min(1).max(3650),
-    z.string().trim().min(8).max(40),
-  ]),
+  value: z.union([z.number().int().min(1).max(3650), z.string().trim().min(8).max(40)]),
 });
 
 const searchRule = z.object({
@@ -436,9 +436,12 @@ export class SegmentError extends Error {
 }
 
 /**
- * Capability matrix (D2 §9). TODO(E3): replace `role` from the session once
- * `requireStaff(role)` lands; until then the guard authenticates the owner and
- * this matrix keeps manager/counter refusals already implemented and tested.
+ * Capability matrix (D2 §9; ADR 0010). The acting role comes from the real
+ * staff session in `lib/actions/segments.ts` (`requireStaff("manager")`).
+ *
+ * Export is manager+ — it is the same visitor read the role already holds
+ * (`roles.ts` `visitors.export`). Delete and shared-segment management stay
+ * owner-only (`data.delete`/`share_owner_only`); counter holds no bulk action.
  */
 export function bulkPolicyForRole(role: ShopRole): {
   filters: boolean;
@@ -465,7 +468,7 @@ export function bulkPolicyForRole(role: ShopRole): {
         filters: true,
         segments: true,
         tag: true,
-        export: false,
+        export: true,
         delete: false,
         message: true,
         share: false,
@@ -488,7 +491,10 @@ export type SegmentActor = {
   role: ShopRole;
 };
 
-function assertCapability(actor: SegmentActor, capability: keyof ReturnType<typeof bulkPolicyForRole>) {
+function assertCapability(
+  actor: SegmentActor,
+  capability: keyof ReturnType<typeof bulkPolicyForRole>,
+) {
   if (!bulkPolicyForRole(actor.role)[capability]) {
     throw new SegmentError("denied");
   }
@@ -626,9 +632,7 @@ function ruleToSql(rule: FilterRule, at: Date): SQL {
       const digits = phoneSearchDigits(rule.value);
       const parts: SQL[] = [];
       if (folded.length >= 2) {
-        parts.push(
-          sql`${FOLDED_NAME_SQL} LIKE ${`%${escapeLikePattern(folded)}%`} ESCAPE '\\'`,
-        );
+        parts.push(sql`${FOLDED_NAME_SQL} LIKE ${`%${escapeLikePattern(folded)}%`} ESCAPE '\\'`);
       }
       if (digits.length >= 2) {
         parts.push(sql`c.phone LIKE ${`%${digits}%`}`);
@@ -679,9 +683,7 @@ export function buildCustomerQuery(
   if (!(options.allowTestRows && !isProduction())) clauses.push(sql`c.is_test = false`);
   const filterSql = combineGroup(filter, at);
   if (filterSql) clauses.push(filterSql);
-  return clauses.length === 1
-    ? (clauses[0] as SQL)
-    : sql`(${sql.join(clauses, sql` AND `)})`;
+  return clauses.length === 1 ? (clauses[0] as SQL) : sql`(${sql.join(clauses, sql` AND `)})`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -820,8 +822,7 @@ export function decodeCursor(raw: string | null | undefined): SegmentCursor | nu
     if (typeof parsed !== "object" || parsed === null) return null;
     const candidate = parsed as { t?: unknown; id?: unknown };
     if (typeof candidate.id !== "string") return null;
-    const uuidRe =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!uuidRe.test(candidate.id)) return null;
     if (candidate.t !== null && candidate.t !== undefined) {
       if (typeof candidate.t !== "string") return null;
@@ -909,10 +910,7 @@ export type SearchSegmentInput = SegmentReadOptions & {
 export async function searchSegment(input: SearchSegmentInput): Promise<SegmentPage> {
   const run = executor(input);
   const at = input.now ?? new Date();
-  const limit = Math.min(
-    MAX_PAGE_SIZE,
-    Math.max(1, Math.trunc(input.limit ?? DEFAULT_PAGE_SIZE)),
-  );
+  const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(input.limit ?? DEFAULT_PAGE_SIZE)));
   const sort: SegmentSort = input.sort === "contact" ? "contact" : "newest";
   const cursor = decodeCursor(input.cursor);
 
@@ -1092,7 +1090,8 @@ export function buildPeopleHref(input: {
 }): string {
   const params = new URLSearchParams();
   if (input.segment) params.set("segment", input.segment);
-  else if (input.filter && !isFilterEmpty(input.filter)) params.set("f", encodeFilter(input.filter));
+  else if (input.filter && !isFilterEmpty(input.filter))
+    params.set("f", encodeFilter(input.filter));
   if (input.search) params.set("q", input.search);
   if (input.page && input.page > 1) params.set("page", String(input.page));
   const suffix = params.toString();
@@ -1145,10 +1144,7 @@ function savedView(
   };
 }
 
-function seededView(
-  segment: (typeof SEEDED_SEGMENTS)[number],
-  count: number,
-): SavedSegmentView {
+function seededView(segment: (typeof SEEDED_SEGMENTS)[number], count: number): SavedSegmentView {
   return {
     id: `seeded:${segment.key}`,
     key: segment.key,
@@ -1450,8 +1446,7 @@ async function resolveTag(
 /* -------------------------------------------------------------------------- */
 
 export type BulkSelection =
-  | { kind: "ids"; ids: string[] }
-  | { kind: "filter"; filter: FilterGroup };
+  { kind: "ids"; ids: string[] } | { kind: "filter"; filter: FilterGroup };
 
 const bulkSelectionSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -1574,13 +1569,8 @@ export async function runBulkTag(
 ): Promise<BulkTagResult> {
   assertCapability(actor, "tag");
   const run = executor(options);
-  const previous = await findAuditByKey(
-    run,
-    "bulk.tag.added",
-    input.idempotencyKey ?? "",
-  ).then((tagAdded) =>
-    tagAdded ??
-    findAuditByKey(run, "bulk.tag.removed", input.idempotencyKey ?? ""),
+  const previous = await findAuditByKey(run, "bulk.tag.added", input.idempotencyKey ?? "").then(
+    (tagAdded) => tagAdded ?? findAuditByKey(run, "bulk.tag.removed", input.idempotencyKey ?? ""),
   );
   const replay = idempotencyReplay(previous);
   if (replay) return replay as unknown as BulkTagResult;
@@ -1795,10 +1785,7 @@ export async function runUndoBulk(
       const removed = (await tx
         .delete(customerTagLinks)
         .where(
-          and(
-            eq(customerTagLinks.tagId, tagId),
-            eq(customerTagLinks.createdAt, new Date(batchAt)),
-          ),
+          and(eq(customerTagLinks.tagId, tagId), eq(customerTagLinks.createdAt, new Date(batchAt))),
         )
         .returning({ customerId: customerTagLinks.customerId })) as Array<{
         customerId: string;
@@ -1868,7 +1855,9 @@ export type BulkExportInput = { selection: BulkSelection; expectedCount?: number
 
 /**
  * CSV of the selection with the existing contacts export columns and no
- * secrets. The export is a bulk action, so it is owner-only (D2 §9).
+ * secrets. Export is manager+ (D2 §1/D5 §9; `roles.ts` `visitors.export`), the
+ * same audience the role can already read; deletion and shared-segment
+ * management stay owner-only.
  * TODO(E5/E7): dedupe the column list with `app/api/export/contacts/route.ts`
  * once that route accepts a filter parameter.
  */
@@ -2149,8 +2138,7 @@ export async function runAudienceSelection(
           input.selection.kind === "filter"
             ? sanitizeFilterForAudit(input.selection.filter)
             : undefined,
-        ids:
-          input.selection.kind === "ids" ? input.selection.ids.length : undefined,
+        ids: input.selection.kind === "ids" ? input.selection.ids.length : undefined,
         idempotencyKey: input.idempotencyKey ?? null,
       },
     }),

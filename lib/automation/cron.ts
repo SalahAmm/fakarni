@@ -24,6 +24,7 @@ import type { Locale } from "@/lib/domain/locales";
 import { formatTime, isQuietHour } from "@/lib/domain/time";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 import { acquireCronLock, releaseCronLock, runReminders } from "@/lib/notifications/reminders";
+import { runDueAutomations } from "@/lib/notifications/messaging/automations";
 import { runMessagingLane } from "@/lib/notifications/messaging/cron";
 
 type CronStats = Record<string, number>;
@@ -249,6 +250,21 @@ export async function runAutomation(): Promise<{
     if (!messaging.ok) {
       stats.messaging_failed = 1;
       console.error("messaging lane failed", messaging.error);
+    }
+
+    // ── v2.1 automations lane (ADR 0009) ───────────────────────────────────
+    // Last, under the same lease: evaluate the open playbooks and plan one
+    // automation run/campaign through the campaign primitives. Dispatch stays
+    // with the Messages worker (next tick), so this lane never sends. Failures
+    // are counted per rule and retried on the next evaluation, never failing the
+    // reminder tick.
+    const automations = await runDueAutomations(new Date());
+    for (const [key, value] of Object.entries(automations)) {
+      if (typeof value === "number") stats[`automations_${key}`] = value;
+    }
+    if (!automations.ok) {
+      stats.automations_failed = 1;
+      console.error("automations lane failed");
     }
 
     await finishRun(runId, stats);

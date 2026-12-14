@@ -128,6 +128,21 @@ describe("design token contrast (WCAG AA)", () => {
         expectMinRatio(theme.name, values, "success-foreground", "success-soft", AA_SMALL_TEXT);
         expectMinRatio(theme.name, values, "destructive", "card", AA_SMALL_TEXT);
       });
+
+      it("keeps the soft muted step AA on every surface it replaces opacity on", () => {
+        // DESIGN-QA §3.3: `text-muted-foreground/60` was 2.53:1 (placeholder)
+        // and `/72` was 3.36:1 (segmented control). The opaque replacement must
+        // clear AA on the page, cards and the `--muted`/`--fill` chip track.
+        expectMinRatio(theme.name, values, "muted-foreground-soft", "background", AA_SMALL_TEXT);
+        expectMinRatio(theme.name, values, "muted-foreground-soft", "card", AA_SMALL_TEXT);
+        expectMinRatio(theme.name, values, "muted-foreground-soft", "muted", AA_SMALL_TEXT);
+      });
+
+      it("keeps non-text input outlines at the 3:1 UI floor", () => {
+        // DESIGN-QA §3.3: light `--input` was 2.98:1 on the page background.
+        expectMinRatio(theme.name, values, "input", "background", 3);
+        expectMinRatio(theme.name, values, "input", "card", 3);
+      });
     });
   }
 

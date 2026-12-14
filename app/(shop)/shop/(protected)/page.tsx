@@ -194,7 +194,7 @@ export default async function ShopHomePage() {
           <>
             <span className="block">{localDateLine(locale)}</span>
             <span className="block">
-              {copy.today.title}: {formatVisitors(locale, data.visitorsToday)}
+              {copy.today.todayLabel}: {formatVisitors(locale, data.visitorsToday)}
             </span>
           </>
         }
@@ -202,7 +202,7 @@ export default async function ShopHomePage() {
           <Link
             href="/shop/poster"
             aria-label={copy.today.print}
-            className="inline-flex size-11 items-center justify-center rounded-full bg-card text-foreground/70 active:bg-overlay-press"
+            className="inline-flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground active:bg-overlay-press"
           >
             <Printer className="size-5" aria-hidden="true" strokeWidth={1.7} />
           </Link>
@@ -281,10 +281,10 @@ export default async function ShopHomePage() {
             aria-hidden="true"
             strokeWidth={1.8}
           />
-          {copy.today.arrived}
+          {copy.today.latest}
         </h2>
         {data.arrivals.length === 0 ? (
-          <p className="px-4 py-3 text-callout text-muted-foreground">{copy.today.empty}</p>
+          <p className="px-4 py-3 text-callout text-muted-foreground">{copy.today.emptyResults}</p>
         ) : (
           <ul className="mt-1 divide-y divide-separator/70">
             {data.arrivals.map((arrival) => (

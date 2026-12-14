@@ -6,11 +6,13 @@ import { sql } from "drizzle-orm";
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
+import type { StaffRole } from "@/lib/auth/roles";
 import { getReadDb } from "@/lib/db/read";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { getWriteDb } from "@/lib/db/write";
-import { auditLog, customers, events, outcomes, vouchers } from "@/lib/db/schema";import {
+import { auditLog, customers, events, outcomes, vouchers } from "@/lib/db/schema";
+import {
   createCardToken,
   createReferralCode,
   createVoucherCode,
@@ -54,6 +56,24 @@ export type OwnerCustomer = {
 
 function iso(value: unknown): string | null {
   return value ? new Date(value as string).toISOString() : null;
+}
+
+type ActionAuth = { ok: true; staffId: string } | { ok: false; error: "forbidden" };
+
+/**
+ * Server-Action variant of `requireStaff` (ADR 0010): an insufficient role is a
+ * typed 403 refusal — no customer read/mutation is served, and the client gets
+ * a clear error instead of an unhandled one. A missing session redirects to the
+ * PIN wall.
+ */
+async function requireActor(role: StaffRole): Promise<ActionAuth> {
+  try {
+    const context = await requireStaff(role);
+    return { ok: true, staffId: context.staff.id };
+  } catch (error) {
+    if (isForbiddenError(error)) return { ok: false, error: "forbidden" };
+    throw error;
+  }
 }
 
 /** One read for every owner surface that shows a customer card. */
@@ -165,14 +185,15 @@ const lookupSchema = z.object({
 
 export type LookupState =
   | { ok: true; customer: OwnerCustomer }
-  | { ok: false; error: "not_found" | "invalid_phone" | "invalid" };
+  | { ok: false; error: "not_found" | "invalid_phone" | "invalid" | "forbidden" };
 
-/** Scan and manual-search lookup. Admin-only, read-only. */
+/** Scan and manual-search lookup. Counter+ (People/Scan view), read-only. */
 export async function lookupCustomerAction(input: unknown): Promise<LookupState> {
   const parsed = lookupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin();
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
 
   if (parsed.data.phone && !normalizeAlgerianPhone(parsed.data.phone)) {
     return { ok: false, error: "invalid_phone" };
@@ -194,13 +215,18 @@ const undoOutcomeSchema = z.object({
  *
  * The outcome row is soft-reverted (`reverted_at`) and the voucher/stage changes
  * the write made are restored when the write is still recent. Writes older than
- * two minutes are never silently undone.
+ * two minutes are never silently undone. Counter+ (outcome write) and audited
+ * with the acting staff id.
  */
-export async function undoOutcomeAction(input: unknown): Promise<{ ok: boolean }> {
+export async function undoOutcomeAction(input: unknown): Promise<{
+  ok: boolean;
+  error?: "forbidden";
+}> {
   const parsed = undoOutcomeSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin();
+  const auth = await requireActor("counter");
+  if (!auth.ok) return { ok: false, error: auth.error };
   const { customerId, kind } = parsed.data;
   const db = getWriteDb();
 
@@ -262,6 +288,7 @@ export async function undoOutcomeAction(input: unknown): Promise<{ ok: boolean }
       action: `outcome.undo.${kind}`,
       entity: "customer",
       entityId: customerId,
+      actorStaffId: auth.staffId,
       meta: { outcomeId: outcome.id, locale },
     });
   });
@@ -276,15 +303,29 @@ const noteSchema = z.object({
   note: z.string().trim().max(300),
 });
 
-export async function updateVisitorNoteAction(input: unknown): Promise<{ ok: boolean }> {
+export async function updateVisitorNoteAction(input: unknown): Promise<{
+  ok: boolean;
+  error?: "forbidden";
+}> {
   const parsed = noteSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
-  await requireAdmin();
+  const auth = await requireActor("counter");
+  if (!auth.ok) return { ok: false, error: auth.error };
 
-  await getWriteDb()
-    .update(customers)
-    .set({ notes: parsed.data.note || null, updatedAt: new Date() })
-    .where(and(eq(customers.id, parsed.data.customerId), isNull(customers.deletedAt)));
+  const now = new Date();
+  await getWriteDb().transaction(async (tx) => {
+    await tx
+      .update(customers)
+      .set({ notes: parsed.data.note || null, updatedAt: now })
+      .where(and(eq(customers.id, parsed.data.customerId), isNull(customers.deletedAt)));
+    await tx.insert(auditLog).values({
+      action: "customer.note_updated",
+      entity: "customer",
+      entityId: parsed.data.customerId,
+      actorStaffId: auth.staffId,
+      meta: { locale: parsed.data.locale },
+    });
+  });
   refresh();
   return { ok: true };
 }
@@ -294,12 +335,20 @@ const deleteSchema = z.object({
   customerId: z.string().uuid(),
 });
 
-/** Soft delete from the visitor sheet. No hard delete, no data export change. */
-export async function deleteVisitorAction(input: unknown): Promise<{ ok: boolean }> {
+/**
+ * Soft delete from the visitor sheet — a data-delete capability, so owner-only
+ * (ADR 0010). No hard delete, no data export change. Counter/manager get a
+ * typed 403 refusal; the row is never silently missed.
+ */
+export async function deleteVisitorAction(input: unknown): Promise<{
+  ok: boolean;
+  error?: "forbidden";
+}> {
   const parsed = deleteSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin();
+  const auth = await requireActor("owner");
+  if (!auth.ok) return { ok: false, error: auth.error };
 
   const db = getWriteDb();
   await db.transaction(async (tx) => {
@@ -311,6 +360,7 @@ export async function deleteVisitorAction(input: unknown): Promise<{ ok: boolean
       action: "customer.deleted",
       entity: "customer",
       entityId: parsed.data.customerId,
+      actorStaffId: auth.staffId,
       meta: { locale, source: "owner" },
     });
   });
@@ -343,7 +393,10 @@ export async function createStaffVisitorAction(
 ): Promise<StaffClaimState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin();
+  // Counter+ (add visitor): a lower/absent role is a typed 403 refusal, never an
+  // unhandled error or a fake "claim_failed".
+  const auth = await requireActor("counter");
+  if (!auth.ok) return { error: auth.error };
 
   const parsed = staffClaimSchema.safeParse({
     locale,
@@ -381,6 +434,13 @@ export async function createStaffVisitorAction(
             updatedAt: new Date(),
           })
           .where(eq(customers.id, existing.id));
+        await tx.insert(auditLog).values({
+          action: "customer.staff_claim",
+          entity: "customer",
+          entityId: existing.id,
+          actorStaffId: auth.staffId,
+          meta: { locale, source: "counter", existing: true },
+        });
         return existing.publicToken;
       }
 
@@ -421,6 +481,13 @@ export async function createStaffVisitorAction(
         customerId: inserted.id,
         meta: { locale, source: "counter" },
       });
+      await tx.insert(auditLog).values({
+        action: "customer.staff_claim",
+        entity: "customer",
+        entityId: inserted.id,
+        actorStaffId: auth.staffId,
+        meta: { locale, source: "counter", existing: false },
+      });
       return inserted.publicToken;
     });
   } catch (error) {
@@ -433,16 +500,14 @@ export async function createStaffVisitorAction(
   redirect(`/shop/scan?token=${encodeURIComponent(token)}`);
 }
 
-/** Existing-card truth for the new-visitor form, read-only. */
-export async function lookupExistingVisitorAction(
-  input: unknown,
-): Promise<OwnerCustomer | null> {
+/** Existing-card truth for the new-visitor form, read-only. Counter+. */
+export async function lookupExistingVisitorAction(input: unknown): Promise<OwnerCustomer | null> {
   const parsed = z
     .object({ locale: localeSchema, phone: z.string().trim().max(32) })
     .safeParse(input);
   if (!parsed.success) return null;
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin();
+  await requireStaff("counter");
   const customerId = await resolveCustomerId({ phone: parsed.data.phone });
   return customerId ? readOwnerCustomer(customerId, locale) : null;
 }

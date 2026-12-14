@@ -540,6 +540,16 @@ describe("v2.1 claim and pass additions (D1 §9)", () => {
     }
   });
 
+  it("keeps the shop console out of customer copy (two-app boundary)", () => {
+    // DESIGN-QA P1-1: the privacy page linked to `/shop` via
+    // `privacy.ownerLink`. The staff console is reached from its own app only.
+    expect(arCopy["privacy.ownerLink"]).toBeUndefined();
+    expect(frCopy["privacy.ownerLink"]).toBeUndefined();
+    for (const key of Object.keys(arCopy)) {
+      expect(key, key).not.toMatch(/^privacy\.owner/);
+    }
+  });
+
   it("never says the gift is free (D1 risk decision 1)", () => {
     const freeTerms = [
       "مجاني",
@@ -782,9 +792,9 @@ describe("v2.1 shop copy shape", () => {
     expect(Object.keys(getShopCopy("fr")).sort()).toEqual([...SHOP_EXPECTED_ROOTS]);
   });
 
-  it("ships 882 leaves per locale: 886 deck rows minus the 28 E6 claim/pass keys, plus the 24 settings labels Home/Settings need", () => {
-    expect(Object.keys(shopArCopy)).toHaveLength(882);
-    expect(Object.keys(shopFrCopy)).toHaveLength(882);
+  it("ships 886 leaves per locale: 886 deck rows minus the 28 E6 claim/pass keys, plus the 24 settings labels Home/Settings need, plus 4 v2.1 additions (2 More logout labels, 2 Home arrivals labels)", () => {
+    expect(Object.keys(shopArCopy)).toHaveLength(886);
+    expect(Object.keys(shopFrCopy)).toHaveLength(886);
   });
 
   it("keeps the E6-owned checkout roots out of the shop bundle", () => {
@@ -1012,5 +1022,68 @@ describe("v2.1 shop limits and punctuation", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * DESIGN-QA P1-7: the claim's legal sentence shipped as «ما تت بدلش بالنقود» —
+ * a split «تت» plus a bare «بدلش». The banned-terms gate cannot catch Arabic
+ * grammar, so this lint pins the two shapes that actually broke and the
+ * readable condition the contract now ships (AR/FR meaning parity included).
+ */
+describe("Darja copy lint (DESIGN-QA P1-7)", () => {
+  const arBundles: Record<string, LeafMap> = { customer: arCopy, shop: shopArCopy };
+
+  it("never splits the negated form «تتبدّلش» and never ships a bare «بدلش»", () => {
+    const problems: string[] = [];
+    for (const [bundle, copy] of Object.entries(arBundles)) {
+      for (const [key, value] of Object.entries(copy)) {
+        // «تت» as a standalone word (the broken split), not the end of a
+        // legitimate word such as «فاتت مدة».
+        if (/(?<![\p{L}])تت\s/u.test(value)) problems.push(`${bundle}.${key}: split «تت»`);
+        if (/(?<!تتبدّل)بدلش/u.test(value)) {
+          problems.push(`${bundle}.${key}: bare «بدلش»`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("ships the offer's exchange condition in readable Darja, at FR parity", () => {
+    for (const key of ["claim.conditions", "gift.conditions"]) {
+      expect(arCopy[key], `ar ${key}`).toContain("ما تتبدّلش بالنقود");
+      expect(arCopy[key], `ar ${key}`).not.toContain("ما تت بدلش");
+    }
+    expect(arCopy["claim.conditions"]).not.toContain("ما تت بدلش");
+    // The French deck row is "Non échangeable contre de l'argent." — the fixed
+    // Arabic says the same thing, so behavior and meaning stay in parity.
+    expect(frCopy["claim.conditions"]).toContain("Non échangeable contre de l'argent");
+    expect(frCopy["gift.conditions"]).toContain("Non échangeable contre de l'argent");
+  });
+});
+
+/**
+ * DESIGN-QA P1-8: Home read «اليوم: 5 زوار» next to «وصلو اليوم … ما كانش زوار
+ * اليوم», i.e. the day's visitor count and the arrival/outcome list used the
+ * same wording for two different metrics. The subtitle now carries its own
+ * label and the outcome list has its own empty line.
+ */
+describe("Home counter wording (DESIGN-QA P1-8)", () => {
+  it("labels the day's visitors with their own string, not the screen title", () => {
+    expect(shopArCopy["today.todayLabel"]).toBe("اليوم");
+    // FR used the screen name («Accueil: 5 visiteurs»), which is not a date.
+    expect(shopFrCopy["today.todayLabel"]).toBe("Aujourd'hui");
+  });
+
+  it("never uses the visitors empty line for the outcome list", () => {
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      expect(copy["today.emptyResults"], locale).toBeTruthy();
+      expect(copy["today.emptyResults"], locale).not.toBe(copy["today.empty"]);
+    }
+    expect(shopArCopy["today.emptyResults"]).not.toContain("زوار");
+    expect(shopFrCopy["today.emptyResults"]).not.toContain("client");
   });
 });

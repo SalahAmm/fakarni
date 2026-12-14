@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
 import { getWriteDb } from "@/lib/db/write";
-import { customers, events, vouchers } from "@/lib/db/schema";
+import { auditLog, customers, events, vouchers } from "@/lib/db/schema";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { createCardToken, createReferralCode, createVoucherCode } from "@/lib/domain/codes";
 import { nextConsentVersion, whatsappConsentPatch } from "@/lib/domain/consent";
@@ -36,7 +36,15 @@ export async function createPassAction(
 ): Promise<NewVisitorState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin();
+  // Counter+ (add visitor via scan): a lower/absent role is a typed 403 refusal,
+  // never an unhandled error or a fake "claim_failed".
+  let actorStaffId: string;
+  try {
+    actorStaffId = (await requireStaff("counter")).staff.id;
+  } catch (error) {
+    if (isForbiddenError(error)) return { error: "forbidden" };
+    throw error;
+  }
 
   const parsed = schema.safeParse({
     locale,
@@ -116,6 +124,13 @@ export async function createPassAction(
             updatedAt: now,
           })
           .where(eq(customers.id, existing.id));
+        await tx.insert(auditLog).values({
+          action: "customer.staff_claim",
+          entity: "customer",
+          entityId: existing.id,
+          actorStaffId,
+          meta: { locale, source: "counter", existing: true },
+        });
         // Same phone, same card: no second gift and no second plan set.
         return existing.publicToken;
       }
@@ -143,6 +158,13 @@ export async function createPassAction(
         type: "claim",
         customerId: inserted.id,
         meta: { locale, source: "counter" },
+      });
+      await tx.insert(auditLog).values({
+        action: "customer.staff_claim",
+        entity: "customer",
+        entityId: inserted.id,
+        actorStaffId,
+        meta: { locale, source: "counter", existing: false },
       });
       return inserted.publicToken;
     });

@@ -58,8 +58,10 @@ function run(command: string, database: TestDatabase): void {
 export function requireTestDatabase(): TestDatabase {
   if (!e2eEnv.database) {
     throw new Error(
-      "[e2e] no isolated test database is configured. Set E2E_DATABASE_URL (or TEST_DATABASE_URL) " +
-        "to a database whose name contains test/e2e/ci. See tests/e2e/README.md.",
+      "[e2e] no isolated test database is configured. Set E2E_DATABASE_URL (or, locally, " +
+        "TEST_DATABASE_URL/.env.test) to a database whose name contains test/e2e/ci. " +
+        "In CI the E2E_DATABASE_URL repository secret is required and must point at the " +
+        "dedicated Neon branch database. See tests/e2e/README.md and docs/audit/V2-1/RELEASE.md.",
     );
   }
   return e2eEnv.database;

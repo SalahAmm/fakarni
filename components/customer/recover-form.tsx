@@ -59,7 +59,7 @@ export function RecoverForm({
           maxLength={30}
           placeholder={labels.placeholder}
           aria-invalid={Boolean(error) || undefined}
-          className="num h-14 w-full rounded-[14px] bg-card px-4 text-start text-body text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="num h-14 w-full rounded-[14px] bg-card px-4 text-start text-body text-foreground outline-none placeholder:text-muted-foreground-soft focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </label>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, MessageSquareText, Send, ShieldAlert } from "lucide-react";
 
@@ -94,10 +94,21 @@ type PreviewPayload = {
   testRequired: boolean;
 };
 
+type PreviewRequest = {
+  channel: ComposerChannel;
+  audience:
+    | { segment: "all" | "visitors" | "buyers" }
+    | { segment: "all"; customerIds: string[] };
+  templateId: string | null;
+  costEstimate: number;
+  spendCap: number | null;
+  category: "marketing";
+};
+
 type PreviewState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; preview: PreviewPayload }
+  | { status: "ready"; preview: PreviewPayload; request: PreviewRequest }
   | { status: "error"; error: string };
 
 function reasonToCopy(
@@ -192,7 +203,9 @@ export function MessagesComposer({
   const [spendCap, setSpendCap] = useState<number | null>(initial.spendCap);
   const [costEstimate, setCostEstimate] = useState(0);
 
-  const [previewState, setPreviewState] = useState<PreviewState>({ status: "idle" });
+  const [fetchedPreview, setFetchedPreview] = useState<PreviewState>({
+    status: "loading",
+  });
   const [draftId, setDraftId] = useState<string | null>(initial.draftId);
   const [mode, setMode] = useState<"edit" | "review">("edit");
   const [reviewPreview, setReviewPreview] = useState<PreviewPayload | null>(null);
@@ -209,7 +222,7 @@ export function MessagesComposer({
   const requestId = useRef(0);
 
   const previewInput = useCallback(
-    (cost: number) => ({
+    (cost: number): PreviewRequest => ({
       channel,
       audience:
         audience.kind === "ids"
@@ -223,40 +236,52 @@ export function MessagesComposer({
     [audience, channel, spendCap, templateId],
   );
 
+  const previewRequest = useMemo(
+    () => previewInput(costEstimate),
+    [previewInput, costEstimate],
+  );
+
   useEffect(() => {
-    if (!isOwner) {
-      setPreviewState({ status: "error", error: copy.messages.gate.managerOnly });
-      return;
-    }
+    if (!isOwner) return;
     const id = ++requestId.current;
-    setPreviewState({ status: "loading" });
     const timer = setTimeout(() => {
-      void previewAudienceAction(previewInput(costEstimate)).then(
+      // The debounced request is an async callback, the sanctioned place for an
+      // effect to change state; nothing is set synchronously in the effect body.
+      setFetchedPreview({ status: "loading" });
+      void previewAudienceAction(previewRequest).then(
         (result) => {
           if (id !== requestId.current) return;
           if (!result.ok) {
-            setPreviewState({
+            setFetchedPreview({
               status: "error",
               error: reasonToCopy(copy, result.error === "invalid" ? "invalid" : result.error),
             });
             return;
           }
           const preview = result.preview as unknown as PreviewPayload;
-          setPreviewState({ status: "ready", preview });
+          setFetchedPreview({ status: "ready", preview, request: previewRequest });
           const sendable = preview.sendable[channel] ?? 0;
           const desired = unitPrice > 0 ? Math.round(unitPrice * sendable) : 0;
           if (desired !== costEstimate) setCostEstimate(desired);
         },
         () => {
           if (id !== requestId.current) return;
-          setPreviewState({ status: "error", error: copy.messages.gate.managerOnly });
+          setFetchedPreview({ status: "error", error: copy.messages.gate.managerOnly });
         },
       );
     }, 450);
     return () => clearTimeout(timer);
-    // `previewInput` and `costEstimate` are the whole payload; the copy object is
-    // stable per locale and `unitPrice` feeds the next round's cost.
-  }, [previewInput, costEstimate, unitPrice, isOwner, copy, channel]);
+    // `previewRequest` is the whole payload; `unitPrice` feeds the next round's
+    // cost and `copy` is stable per locale.
+  }, [previewRequest, costEstimate, unitPrice, isOwner, copy, channel]);
+
+  // Render-derived state: a manager never sees a preview, and an edited form
+  // shows «جاري الحساب» immediately instead of the previous counts.
+  const previewState: PreviewState = !isOwner
+    ? { status: "error", error: copy.messages.gate.managerOnly }
+    : fetchedPreview.status === "ready" && fetchedPreview.request !== previewRequest
+      ? { status: "loading" }
+      : fetchedPreview;
 
   const preview = previewState.status === "ready" ? previewState.preview : null;
   const previewLoading = previewState.status === "loading";
@@ -266,8 +291,6 @@ export function MessagesComposer({
     flags.pushEnabled && flags.pushConfigured && !flags.killSwitch;
   const manualAvailable =
     flags.manualEnabled && !flags.killSwitch && !manualTooMany;
-  const cloudAvailable =
-    !flags.killSwitch && Boolean(preview?.gates.ready) && Boolean(templateId);
 
   const channelReason = (key: ComposerChannel): string | null => {
     if (flags.killSwitch) return copy.messages.gate.kill;
@@ -708,7 +731,7 @@ export function MessagesComposer({
           </p>
         ) : null}
 
-        <div className="sticky bottom-[calc(var(--safe-b)+66px)] z-20 space-y-2 bg-background pt-2">
+        <div className="sticky bottom-[calc(var(--safe-b)+8px)] z-20 space-y-2 bg-background pt-2">
           <HoldButton
             label={copy.messages.hold.label.replace("{n}", String(reviewSendable))}
             holdLabel={copy.messages.hold.cta}
@@ -1229,7 +1252,7 @@ export function MessagesComposer({
         <p className="text-footnote text-muted-foreground">{previewState.error}</p>
       ) : null}
 
-      <div className="sticky bottom-[calc(var(--safe-b)+66px)] z-20 space-y-2 bg-background pt-2">
+      <div className="sticky bottom-[calc(var(--safe-b)+8px)] z-20 space-y-2 bg-background pt-2">
         <button
           type="button"
           onClick={openReview}

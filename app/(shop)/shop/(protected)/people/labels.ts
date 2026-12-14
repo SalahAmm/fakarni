@@ -28,6 +28,9 @@ export function buildPeopleLabels(locale: Locale): PeopleLabels {
     filteredEmptyCta: copy.people.filteredEmptyCta,
     selectHint: copy.people.selectHint,
     testBadge: copy.people.testBadge,
+    // Counter sees a read-only People list (ADR 0010); reuse the existing deck
+    // cue instead of adding a copy leaf.
+    readOnlyCue: copy.flags.readOnly,
     chips: {
       all: copy.people.chip.all,
       contact: copy.people.chip.contact,
@@ -158,6 +161,18 @@ export function buildPeopleLabels(locale: Locale): PeopleLabels {
       manualHint: messages.channel.manualHint,
       frequency: messages.timing.frequency,
       reviewTitle: messages.review.title,
+      // The People bulk «رسالة» handoff ends in the composer («ابدا رسالة»);
+      // nothing in People ever sends (D3: audiences preview, then compose).
+      compose: messages.home.start,
+      exclusionTitle: messages.audience.exclusionTitle,
+      exclusionHint: messages.audience.exclusionHint,
+      exclusion: {
+        noConsent: messages.exclusion.noConsent,
+        optedOut: messages.exclusion.optedOut,
+        noChannel: messages.exclusion.noChannel,
+        alreadyTargeted: messages.exclusion.alreadyTargeted,
+        frequency: messages.exclusion.frequency,
+      },
     },
     export: {
       done: copy.settings.data.exportDone,
