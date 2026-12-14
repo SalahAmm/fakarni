@@ -11,6 +11,7 @@ import {
   type Settings,
 } from "@/lib/db/schema";
 import { displayCustomerName } from "@/lib/domain/customer-name";
+import { ARCHIVE_AFTER_DAYS } from "@/lib/domain/lifecycle";
 import type { Locale } from "@/lib/domain/locales";
 import {
   clampPushInstant,
@@ -28,7 +29,6 @@ import { getVapidConfig } from "@/lib/env";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 import { createNotification, dispatchNotification } from "@/lib/notifications/deliver";
 import {
-  insertPromiseReminderPlan,
   insertVoucherReminderPlans,
   type PlanShopContext,
 } from "@/lib/notifications/plans";
@@ -40,7 +40,6 @@ type ClaimedPlan = {
   planId: string;
   customerId: string;
   voucherId: string | null;
-  promiseId: string | null;
   kind: ReminderKind;
   subjectKey: string;
   dueAt: Date;
@@ -58,7 +57,6 @@ type ClaimedPlan = {
   consentAt: Date | null;
   hasPushSubscription: boolean;
   voucherExpiresAt: Date | null;
-  promiseSlotAt: Date | null;
   touchCount: number;
 };
 
@@ -79,6 +77,52 @@ function bump(stats: ReminderEngineStats, key: string, by = 1) {
   stats[key] = (stats[key] ?? 0) + by;
 }
 
+/**
+ * Auto-archive sweep (v4 lifecycle): a customer whose latest gift expired
+ * unused more than ARCHIVE_AFTER_DAYS ago, with no terminal outcome, leaves
+ * the active queues for History. Capture still counted as a job success;
+ * a later claim reissues a fresh pass (see resolveClaimLifecycle).
+ */
+async function archiveExpiredCustomers(stats: ReminderEngineStats): Promise<void> {
+  const db = getWriteDb();
+  const archived = await db.execute(sql`
+    UPDATE customers c
+    SET archived_at = now(), updated_at = now()
+    WHERE c.deleted_at IS NULL
+      AND c.archived_at IS NULL
+      AND EXISTS (
+        SELECT 1 FROM vouchers v
+        WHERE v.customer_id = c.id
+          AND v.kind = 'visitor'
+          AND v.used_at IS NULL
+          AND v.expires_at < now() - make_interval(days => ${ARCHIVE_AFTER_DAYS})
+          AND NOT EXISTS (
+            SELECT 1 FROM vouchers newer
+            WHERE newer.customer_id = c.id AND newer.issued_at > v.issued_at
+          )
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM outcomes o
+        WHERE o.customer_id = c.id AND o.kind IN ('returned', 'bought', 'lost')
+      )
+    RETURNING c.id
+  `);
+  const ids = (archived.rows as Array<{ id: string }>).map((row) => row.id);
+  bump(stats, "archived_customers", ids.length);
+  if (ids.length === 0) return;
+  const placeholders = sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
+  await db.execute(sql`
+    UPDATE reminder_plans
+    SET status = 'cancelled', cancelled_reason = 'archived', updated_at = now()
+    WHERE customer_id IN (${placeholders}) AND status IN ('scheduled', 'due', 'failed')
+  `);
+  await db.execute(sql`
+    UPDATE whatsapp_outbox
+    SET status = 'cancelled', updated_at = now()
+    WHERE customer_id IN (${placeholders}) AND status IN ('queued', 'claimed')
+  `);
+}
+
 async function materializePlans(settings: Settings, stats: ReminderEngineStats): Promise<void> {
   const db = getWriteDb();
   const shop = shopContext(settings);
@@ -91,6 +135,7 @@ async function materializePlans(settings: Settings, stats: ReminderEngineStats):
       AND v.kind = 'visitor'
       AND v.expires_at > now() + interval '30 minutes'
       AND c.deleted_at IS NULL
+      AND c.archived_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM reminder_plans p WHERE p.voucher_id = v.id)
       AND NOT EXISTS (
         SELECT 1 FROM notifications n WHERE n.subject_key = 'expiry:' || v.id
@@ -107,32 +152,6 @@ async function materializePlans(settings: Settings, stats: ReminderEngineStats):
       shop,
     });
     bump(stats, "materialized_vouchers", inserted);
-  }
-
-  const promiseRows = await db.execute(sql`
-    SELECT p.id AS promise_id, p.slot_at, p.voucher_id, c.id AS customer_id, c.name
-    FROM promises p
-    JOIN customers c ON c.id = p.customer_id
-    WHERE p.status = 'scheduled'
-      AND p.slot_at IS NOT NULL
-      AND p.slot_at > now()
-      AND p.notified_at IS NULL
-      AND c.deleted_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM reminder_plans rp WHERE rp.promise_id = p.id)
-    ORDER BY p.slot_at ASC
-    LIMIT ${MATERIALIZE_LIMIT}
-  `);
-  for (const row of promiseRows.rows as Array<Record<string, unknown>>) {
-    const ok = await insertPromiseReminderPlan(db, {
-      customerId: String(row.customer_id),
-      promiseId: String(row.promise_id),
-      voucherId: row.voucher_id ? String(row.voucher_id) : null,
-      customerName: row.name ? String(row.name) : null,
-      slotAt: asDate(row.slot_at as string),
-      shop,
-      reminderMinutes: settings.promiseReminderMinutes,
-    });
-    if (ok) bump(stats, "materialized_promises");
   }
 }
 
@@ -161,14 +180,13 @@ async function claimDuePlans(): Promise<ClaimedPlan[]> {
     const placeholders = sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
     const context = await tx.execute(sql`
       SELECT
-        p.id AS plan_id, p.customer_id, p.voucher_id, p.promise_id, p.kind,
+        p.id AS plan_id, p.customer_id, p.voucher_id, p.kind,
         p.subject_key, p.due_at, p.expires_at, p.attempts, p.vars,
         c.name, c.phone, c.public_token, c.locale,
         c.push_opt_in, c.whatsapp_opt_in, c.whatsapp_opt_in_at,
         c.whatsapp_opt_out_at, c.consent_at,
         EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.customer_id = c.id) AS has_push_subscription,
         v.expires_at AS voucher_expires_at,
-        pr.slot_at AS promise_slot_at,
         (
           SELECT count(*)::int FROM reminder_deliveries d
           JOIN reminder_plans dp ON dp.id = d.plan_id
@@ -177,7 +195,6 @@ async function claimDuePlans(): Promise<ClaimedPlan[]> {
       FROM reminder_plans p
       JOIN customers c ON c.id = p.customer_id
       LEFT JOIN vouchers v ON v.id = p.voucher_id
-      LEFT JOIN promises pr ON pr.id = p.promise_id
       WHERE p.id IN (${placeholders})
       ORDER BY p.due_at ASC
     `);
@@ -186,7 +203,6 @@ async function claimDuePlans(): Promise<ClaimedPlan[]> {
       planId: String(row.plan_id),
       customerId: String(row.customer_id),
       voucherId: row.voucher_id ? String(row.voucher_id) : null,
-      promiseId: row.promise_id ? String(row.promise_id) : null,
       kind: String(row.kind) as ReminderKind,
       subjectKey: String(row.subject_key),
       dueAt: asDate(row.due_at as string),
@@ -204,7 +220,6 @@ async function claimDuePlans(): Promise<ClaimedPlan[]> {
       consentAt: toDate(row.consent_at),
       hasPushSubscription: Boolean(row.has_push_subscription),
       voucherExpiresAt: toDate(row.voucher_expires_at),
-      promiseSlotAt: toDate(row.promise_slot_at),
       touchCount: Number(row.touch_count ?? 0),
     }));
   });
@@ -288,9 +303,6 @@ function whatsappBody(plan: ClaimedPlan): string {
   const locale = plan.locale;
   const v = localizedVars(plan, locale);
   const copy = getOwnerCopy(locale);
-  if (plan.kind === "promise") {
-    return renderTemplate(copy.promise.reminderBody, { name: v.name, shop: v.shop, time: v.time });
-  }
   const template =
     plan.kind === "voucher_final" ? copy.reminder.waFinalBody : copy.reminder.waExpiryBody;
   return renderTemplate(template, { name: v.name, shop: v.shop, gift: v.gift, time: v.time });
@@ -347,39 +359,24 @@ async function dispatchPush(
   plan: ClaimedPlan,
   settings: Settings,
   stats: ReminderEngineStats,
-): Promise<"sent" | "fallback" | "failed"> {
+): Promise<"sent" | "fallback"> {
   const now = new Date();
   const expiryTemplate = getTemplate(settings.templates, "expiry");
-  const promiseAr = getOwnerCopy("ar").promise;
-  const promiseFr = getOwnerCopy("fr").promise;
   const arVars = localizedVars(plan, "ar");
   const frVars = localizedVars(plan, "fr");
-
-  const draft =
-    plan.kind === "promise"
-      ? {
-          titleAr: promiseAr.reminderTitle,
-          titleFr: promiseFr.reminderTitle,
-          bodyAr: renderTemplate(promiseAr.reminderBody, arVars),
-          bodyFr: renderTemplate(promiseFr.reminderBody, frVars),
-        }
-      : {
-          titleAr: settings.offerTitleAr,
-          titleFr: settings.offerTitleFr,
-          bodyAr: renderTemplate(expiryTemplate.ar, { name: arVars.name, shop: arVars.shop }),
-          bodyFr: renderTemplate(expiryTemplate.fr, { name: frVars.name, shop: frVars.shop }),
-        };
 
   await upsertDelivery(plan.planId, "push", { status: "sending", attemptsIncrement: true });
   const notificationId = await createNotification({
     customerId: plan.customerId,
-    kind: plan.kind === "promise" ? "promise" : "expiry",
+    kind: "expiry",
     subjectKey: plan.subjectKey,
-    ...draft,
+    titleAr: settings.offerTitleAr,
+    titleFr: settings.offerTitleFr,
+    bodyAr: renderTemplate(expiryTemplate.ar, { name: arVars.name, shop: arVars.shop }),
+    bodyFr: renderTemplate(expiryTemplate.fr, { name: frVars.name, shop: frVars.shop }),
     url: cardUrl(plan.locale, plan.publicToken),
   });
   if (!notificationId) {
-    // Duplicate subject key: a previous engine run already created it.
     await upsertDelivery(plan.planId, "push", { status: "sent", sentAt: now });
     await setPlanStatus(plan.planId, { status: "sent", nextAttemptAt: null });
     bump(stats, "push_duplicate_sent");
@@ -409,7 +406,6 @@ async function dispatchPush(
 async function failPlan(
   plan: ClaimedPlan,
   stats: ReminderEngineStats,
-  reason: string,
 ): Promise<void> {
   const attempts = plan.attempts + 1;
   const retryAt = nextRetryAt(new Date(), attempts, plan.expiresAt);
@@ -420,14 +416,12 @@ async function failPlan(
     await setPlanStatus(plan.planId, { status: "failed", attempts, nextAttemptAt: retryAt });
     bump(stats, "failed_retry");
   }
-  void reason;
 }
 
 export async function runReminderEngine(settings: Settings): Promise<ReminderEngineStats> {
   const stats: ReminderEngineStats = {};
   const db = getWriteDb();
 
-  // Sweep plans whose window lapsed, and expire their queued WA tasks.
   const swept = await db.execute(sql`
     WITH swept AS (
       UPDATE reminder_plans
@@ -443,6 +437,7 @@ export async function runReminderEngine(settings: Settings): Promise<ReminderEng
   `);
   bump(stats, "expired_plans", swept.rows.length);
 
+  await archiveExpiredCustomers(stats);
   await materializePlans(settings, stats);
 
   const plans = await claimDuePlans();
@@ -450,8 +445,6 @@ export async function runReminderEngine(settings: Settings): Promise<ReminderEng
 
   for (const plan of plans) {
     try {
-      // WhatsApp recheck: a queued/claimed task from a previous tick owns
-      // this plan until the owner confirms (confirm action finalizes it).
       const existingWa = await getReadDb()
         .select({ status: whatsappOutbox.status, claimExpiresAt: whatsappOutbox.claimExpiresAt })
         .from(whatsappOutbox)
@@ -495,10 +488,9 @@ export async function runReminderEngine(settings: Settings): Promise<ReminderEng
       }
 
       if (decision.channel === "push") {
-        const allowedUntil =
-          plan.kind === "promise"
-            ? (plan.promiseSlotAt ?? plan.expiresAt)
-            : new Date((plan.voucherExpiresAt ?? plan.expiresAt).getTime() - 60 * 60_000);
+        const allowedUntil = new Date(
+          (plan.voucherExpiresAt ?? plan.expiresAt).getTime() - 60 * 60_000,
+        );
         const clamp = clampPushInstant({
           instant: new Date(),
           quietStart: settings.quietStart,
@@ -517,7 +509,7 @@ export async function runReminderEngine(settings: Settings): Promise<ReminderEng
         const outcome = await dispatchPush(plan, settings, stats);
         if (outcome === "fallback") {
           if (whatsappOk) await queueWhatsapp(plan, settings, stats);
-          else await failPlan(plan, stats, "push_failed_no_whatsapp_consent");
+          else await failPlan(plan, stats);
         }
         continue;
       }
@@ -525,7 +517,7 @@ export async function runReminderEngine(settings: Settings): Promise<ReminderEng
       await queueWhatsapp(plan, settings, stats);
     } catch (error) {
       console.error("reminder plan failed", plan.planId, error);
-      await failPlan(plan, stats, "engine_error").catch(() => undefined);
+      await failPlan(plan, stats).catch(() => undefined);
     }
   }
 

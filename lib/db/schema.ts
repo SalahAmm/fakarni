@@ -232,11 +232,16 @@ export const customers = pgTable(
     whatsappOptOutAt: timestamp("whatsapp_opt_out_at", { withTimezone: true }),
     notes: text("notes"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    // v4 lifecycle: set by the cron sweep 7 days after an unused voucher
+    // expires (no terminal outcome). Archived customers leave Today and
+    // live in Visitors > History; a re-claim clears it and reissues.
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
     index("customers_stage_idx").on(table.stage),
     index("customers_created_idx").on(table.createdAt),
+    index("customers_archived_idx").on(table.archivedAt),
     index("customers_name_idx").on(table.name),
     check("customers_stage", sql`${table.stage} IN ('visitor','buyer')`),
     check("customers_points", sql`${table.points} >= 0`),

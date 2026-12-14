@@ -6,7 +6,6 @@ import { dispatchPendingNotifications } from "@/lib/notifications/deliver";
 import { runReminderEngine } from "@/lib/notifications/engine";
 import { getWriteDb } from "@/lib/db/write";
 import { getSettingsRow } from "@/lib/db/queries/public";
-import { PROMISE_EXPIRY_GRACE_MINUTES } from "@/lib/domain/promises";
 import { isQuietHour } from "@/lib/domain/time";
 
 type CronStats = Record<string, number>;
@@ -84,15 +83,6 @@ export async function runAutomation(): Promise<{
     }
 
     const db = getWriteDb();
-
-    const expiredPromises = await db.execute(sql`
-      UPDATE promises
-      SET status = 'expired'
-      WHERE status = 'scheduled'
-        AND hold_until <= now() - make_interval(mins => ${PROMISE_EXPIRY_GRACE_MINUTES}::int)
-      RETURNING id
-    `);
-    stats.promises_expired = expiredPromises.rows.length;
 
     const reminderStats = await runReminderEngine(settings);
     for (const [key, value] of Object.entries(reminderStats)) {

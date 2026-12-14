@@ -31,7 +31,10 @@ type OutcomeTx = Parameters<Parameters<ReturnType<typeof getWriteDb>["transactio
  * a no-op so an offline retry can never double-record; terminal outcomes
  * cancel the voucher's reminder plans in the same commit.
  */
-export async function recordOutcomeInTx(tx: OutcomeTx, data: OutcomeInput): Promise<void> {
+export async function recordOutcomeInTx(
+  tx: OutcomeTx,
+  data: OutcomeInput,
+): Promise<string | null> {
   const { customerId, kind, note, locale, idempotencyKey } = data;
 
   if (idempotencyKey) {
@@ -40,7 +43,7 @@ export async function recordOutcomeInTx(tx: OutcomeTx, data: OutcomeInput): Prom
       .from(outcomes)
       .where(eq(outcomes.idempotencyKey, idempotencyKey))
       .limit(1);
-    if (dup[0]) return;
+    if (dup[0]) return dup[0].id;
   }
 
   const customerRows = await tx
@@ -60,7 +63,7 @@ export async function recordOutcomeInTx(tx: OutcomeTx, data: OutcomeInput): Prom
       ),
     )
     .limit(1);
-  if (terminalRows[0] && kind !== "contacted") return;
+  if (terminalRows[0] && kind !== "contacted") return null;
 
   // Cycle identity: latest voucher for this customer.
   const cycleRows = await tx
@@ -107,7 +110,7 @@ export async function recordOutcomeInTx(tx: OutcomeTx, data: OutcomeInput): Prom
         ),
       )
       .limit(1);
-    if (!activeVoucher[0]) return;
+    if (!activeVoucher[0]) return null;
   }
 
   if (kind === "gift_used" || kind === "bought") {
@@ -137,14 +140,15 @@ export async function recordOutcomeInTx(tx: OutcomeTx, data: OutcomeInput): Prom
     }
   }
 
-  await tx.insert(outcomes).values({
+  const inserted = await tx.insert(outcomes).values({
     customerId,
     kind,
     note: note || null,
     voucherId: cycleVoucherId,
     attribution,
     idempotencyKey: idempotencyKey ?? null,
-  });
+  }).returning({ id: outcomes.id });
+  const outcomeId = inserted[0]?.id ?? null;
 
   // Terminal outcomes close the reminder line for this voucher cycle.
   if (cycleVoucherId && (kind === "returned" || kind === "bought" || kind === "lost")) {
@@ -157,4 +161,5 @@ export async function recordOutcomeInTx(tx: OutcomeTx, data: OutcomeInput): Prom
     entityId: customerId,
     meta: { locale, idempotencyKey: idempotencyKey ?? null },
   });
+  return outcomeId;
 }

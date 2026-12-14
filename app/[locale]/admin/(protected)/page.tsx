@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, ChevronLeft, Plus, Printer } from "lucide-react";
+import { ChevronLeft, Plus, Printer } from "lucide-react";
 
 import { TodayActions } from "@/components/admin/today-actions";
 import { VisitorFilterChips, type FilterChip } from "@/components/admin/visitor-filter-chips";
 import { VisitorSearch } from "@/components/admin/visitor-search";
-import { markPromiseOutcomeAction } from "@/lib/actions/promises";
 import { confirmWhatsappAction } from "@/lib/actions/reminders";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getWhatsappQueue } from "@/lib/db/queries/reminders";
@@ -17,16 +16,9 @@ import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { formatDate, remainingHoursLabel } from "@/lib/domain/time";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 
-import {
-  getPromiseCustomerStatuses,
-  getPromiseDayData,
-  promiseSlotLabel,
-  promiseStatusLabel,
-} from "./promises/promise-day";
-
 export const metadata: Metadata = { title: "Aujourd’hui", robots: { index: false } };
 
-const FILTERS = ["all", "open", "expiring", "promised"] as const;
+const FILTERS = ["all", "open", "expiring"] as const;
 type TodayFilter = (typeof FILTERS)[number];
 
 function parseFilter(raw: string | undefined): TodayFilter {
@@ -50,14 +42,7 @@ export default async function TodayPage({
   const filter = parseFilter(rawFilter);
   const query = q.trim();
 
-  const [data, promiseDay, waQueue] = await Promise.all([
-    getTodayData(),
-    getPromiseDayData(locale),
-    getWhatsappQueue(),
-  ]);
-  const promiseMap = await getPromiseCustomerStatuses(
-    data.rows.map((row) => row.customerId),
-  );
+  const [data, waQueue] = await Promise.all([getTodayData(), getWhatsappQueue()]);
 
   const today = formatDate(new Date(), locale, {
     weekday: "long",
@@ -131,28 +116,22 @@ export default async function TodayPage({
     const digits = query.replace(/\D/g, "");
     return digits.length >= 2 && row.phone.includes(digits);
   };
-  const isPromised = (row: TodayRow) => {
-    const badge = promiseMap.get(row.customerId);
-    return Boolean(badge && badge.status === "scheduled");
-  };
   const searched = data.rows.filter(matchesQuery);
   const predicate: Record<TodayFilter, (row: TodayRow) => boolean> = {
     all: () => true,
     open: (row) => !row.lastOutcome,
     expiring: (row) => row.urgent,
-    promised: isPromised,
   };
   const visible = searched.filter(predicate[filter]);
   const counts: Record<TodayFilter, number> = {
     all: searched.length,
     open: searched.filter(predicate.open).length,
     expiring: searched.filter(predicate.expiring).length,
-    promised: searched.filter(predicate.promised).length,
   };
 
   // Morning queue order: expiring gifts first, then the rest — capped so a
   // busy day stays one thumb-scroll (the full directory lives in Visitors).
-  const showGroups = !query && filter !== "expiring" && filter !== "promised";
+  const showGroups = !query && filter !== "expiring";
   const urgentRows = showGroups
     ? visible.filter((row) => row.urgent && !row.usedAt).slice(0, 30)
     : [];
@@ -183,13 +162,6 @@ export default async function TodayPage({
       count: counts.expiring,
     },
     {
-      key: "promised",
-      label: t.promised,
-      href: href({ filter: "promised" }),
-      active: filter === "promised",
-      count: counts.promised,
-    },
-    {
       // Today's follow-up query excludes completed visitors, so this chip opens
       // the directory already filtered to returned/bought visitors.
       key: "returned",
@@ -204,10 +176,6 @@ export default async function TodayPage({
     { value: data.expiringSoon, label: locale === "ar" ? "ينتهي اليوم" : "Expirent" },
     { value: data.openVisitors, label: locale === "ar" ? "بلا متابعة" : "À suivre" },
   ];
-
-  const promisedToday = promiseDay.promises.filter(
-    (promise) => promise.status === "scheduled",
-  );
 
   return (
     <div className="space-y-0">
@@ -252,80 +220,6 @@ export default async function TodayPage({
             <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{counter.label}</p>
           </div>
         ))}
-      </section>
-
-      <section aria-labelledby="today-promises" className="border-b border-foreground/15 bg-card">
-        <div className="flex items-center justify-between gap-2 px-3 pt-3">
-          <h2
-            id="today-promises"
-            className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground"
-          >
-            <CalendarClock className="size-4 text-tape" aria-hidden="true" strokeWidth={1.8} />
-            {t.promises}
-            {promisedToday.length > 0 ? (
-              <bdi className="tabular text-[12px] text-muted-foreground">{promisedToday.length}</bdi>
-            ) : null}
-          </h2>
-          <Link
-            href={`/${locale}/admin/promises`}
-            className="inline-flex h-11 items-center text-[12px] font-semibold text-tape active:bg-tape/5"
-          >
-            {t.allPromises}
-          </Link>
-        </div>
-        {promisedToday.length === 0 ? (
-          <div className="px-3 pb-3">
-            <p className="text-[12px] leading-5 text-muted-foreground">{t.noPromises}</p>
-            <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground/80">{t.promiseHint}</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-foreground/10 pb-1">
-            {promisedToday.slice(0, 2).map((promise) => (
-              <li key={promise.id} className="px-3 py-2">
-                <Link
-                  href={`/${locale}/admin/promises?filter=scheduled`}
-                  className="flex min-h-11 items-center gap-2 active:bg-muted/60"
-                >
-                  <span className="w-[84px] shrink-0 whitespace-nowrap text-[13px] font-semibold tabular text-foreground">
-                    <bdi dir="ltr">{promiseSlotLabel(promise.slotAt, locale)}</bdi>
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">
-                    {promise.customerName}
-                  </span>
-                  <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
-                    {promiseStatusLabel(promise.status, locale)}
-                  </span>
-                </Link>
-                <div className="mt-1.5 flex flex-wrap gap-1.5 ps-14">
-                  <form action={markPromiseOutcomeAction}>
-                    <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="promiseId" value={promise.id} />
-                    <input type="hidden" name="outcome" value="arrived" />
-                    <button
-                      type="submit"
-                      className="inline-flex h-11 items-center border border-success/30 bg-success/5 px-3 text-[12px] font-semibold text-success-foreground active:bg-success/10"
-                    >
-                      {copy.promise.markArrived}
-                    </button>
-                  </form>
-                  {promise.canMarkNoShow ? (
-                    <form action={markPromiseOutcomeAction}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="promiseId" value={promise.id} />
-                      <input type="hidden" name="outcome" value="no_show" />
-                      <button
-                        type="submit"
-                        className="inline-flex h-11 items-center border border-foreground/20 px-3 text-[12px] font-medium text-muted-foreground active:bg-muted"
-                      >
-                        {copy.promise.markNoShow}
-                      </button>
-                    </form>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       {waQueue.length > 0 ? (
@@ -449,7 +343,6 @@ export default async function TodayPage({
               const expired = row.expired;
               const expiresLabel =
                 remaining && !expired ? `${copy.card.expires} ${remaining}` : null;
-              const badge = promiseMap.get(row.customerId);
               const stripe = row.usedAt
                 ? "bg-muted-foreground/30"
                 : row.urgent
@@ -487,12 +380,6 @@ export default async function TodayPage({
                                 <span className="truncate text-[16px] font-semibold leading-6 text-foreground">
                                   {displayCustomerName(row.name, locale)}
                                 </span>
-                                {badge && badge.status === "scheduled" ? (
-                                  <span className="inline-flex h-5 items-center gap-1 bg-tape px-1.5 text-[10px] font-semibold text-primary-foreground">
-                                    {locale === "ar" ? "وعد" : "Promesse"}{" "}
-                                    <bdi dir="ltr">{promiseSlotLabel(badge.slotAt, locale)}</bdi>
-                                  </span>
-                                ) : null}
                               </span>
                               <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground" dir="ltr">
                                 {formatAlgerianPhoneLocal(row.phone)}

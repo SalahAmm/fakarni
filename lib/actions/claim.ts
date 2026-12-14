@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { getWriteDb } from "@/lib/db/write";
@@ -22,11 +22,13 @@ import {
   createReferralCode,
   createVoucherCode,
 } from "@/lib/domain/codes";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { normalizeClaimName } from "@/lib/domain/customer-name";
+import { resolveClaimLifecycle } from "@/lib/domain/lifecycle";
+import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { insertVoucherReminderPlans } from "@/lib/notifications/plans";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 import { addHours } from "@/lib/domain/time";
+import { voucherState } from "@/lib/domain/vouchers";
 
 export type ClaimState = {
   error?: string;
@@ -85,6 +87,13 @@ export async function claimAction(
   const settings = await getSettingsRow();
   if (!settings) redirect(`/${locale}/setup`);
 
+  const shop = {
+    shopNameAr: settings.shopNameAr,
+    shopNameFr: settings.shopNameFr,
+    giftNameAr: settings.giftNameAr,
+    giftNameFr: settings.giftNameFr,
+  };
+
   const db = getWriteDb();
   let card: { id: string; publicToken: string } | null = null;
 
@@ -97,116 +106,142 @@ export async function claimAction(
         .limit(1);
       const existing = existingRows[0];
 
-      if (existing) {
-        const now = new Date();
-        if (existing.deletedAt) {
-          const publicToken = createCardToken();
-          await tx
-            .update(customers)
-            .set({
-              publicToken,
-              ...(customerName ? { name: customerName } : {}),
-              locale,
-              deletedAt: null,
-              whatsappOptIn: data.consent,
-              consentAt: data.consent ? now : null,
-              whatsappOptInAt: data.consent ? now : null,
-              whatsappOptOutAt: null,
-              updatedAt: now,
+      const latestVoucherRows = existing
+        ? await tx
+            .select({
+              issuedAt: vouchers.issuedAt,
+              expiresAt: vouchers.expiresAt,
+              usedAt: vouchers.usedAt,
             })
-            .where(eq(customers.id, existing.id));
-          const revivedVoucher = await tx.insert(vouchers).values({
-            code: createVoucherCode(),
-            customerId: existing.id,
-            kind: "visitor",
-            titleAr: settings.offerTitleAr,
-            titleFr: settings.offerTitleFr,
-            descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
-            descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
-            issuedAt: now,
-            expiresAt: addHours(now, settings.voucherHours),
-          }).returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
-          if (!revivedVoucher[0]) throw new Error("voucher_not_created");
-          await insertVoucherReminderPlans(tx, {
-            customerId: existing.id,
-            voucherId: revivedVoucher[0].id,
-            customerName: customerName ?? existing.name,
-            expiresAt: revivedVoucher[0].expiresAt,
-            shop: {
-              shopNameAr: settings.shopNameAr,
-              shopNameFr: settings.shopNameFr,
-              giftNameAr: settings.giftNameAr,
-              giftNameFr: settings.giftNameFr,
-            },
-            now,
-          });
-          return { id: existing.id, publicToken };
-        }
+            .from(vouchers)
+            .where(and(eq(vouchers.customerId, existing.id), eq(vouchers.kind, "visitor")))
+            .orderBy(desc(vouchers.issuedAt))
+            .limit(1)
+        : [];
+      const latestVoucher = latestVoucherRows[0] ?? null;
+
+      const lifecycle = resolveClaimLifecycle({
+        customer: existing
+          ? {
+              deletedAt: existing.deletedAt,
+              archivedAt: existing.archivedAt,
+              latestVoucher: latestVoucher
+                ? { state: voucherState(latestVoucher), expiresAt: latestVoucher.expiresAt }
+                : null,
+            }
+          : null,
+      });
+
+      const now = new Date();
+      const consentFields = {
+        whatsappOptIn: data.consent,
+        consentAt: data.consent ? now : null,
+        whatsappOptInAt: data.consent ? now : null,
+        whatsappOptOutAt: null,
+      };
+
+      const createVoucherWithPlans = async (customerId: string, planName: string | null) => {
+        const inserted = await tx.insert(vouchers).values({
+          code: createVoucherCode(),
+          customerId,
+          kind: "visitor",
+          titleAr: settings.offerTitleAr,
+          titleFr: settings.offerTitleFr,
+          descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
+          descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
+          issuedAt: now,
+          expiresAt: addHours(now, settings.voucherHours),
+        }).returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
+        const voucher = inserted[0];
+        if (!voucher) throw new Error("voucher_not_created");
+        await insertVoucherReminderPlans(tx, {
+          customerId,
+          voucherId: voucher.id,
+          customerName: planName,
+          expiresAt: voucher.expiresAt,
+          shop,
+          now,
+        });
+        return voucher;
+      };
+
+      if (lifecycle === "create") {
+        const publicToken = createCardToken();
+        const insertedRows = await tx
+          .insert(customers)
+          .values({
+            publicToken,
+            name: customerName,
+            phone,
+            locale,
+            referralCode: createReferralCode(),
+            stage: "visitor",
+            ...consentFields,
+          })
+          .returning({ id: customers.id, publicToken: customers.publicToken });
+        const inserted = insertedRows[0];
+        if (!inserted) throw new Error("customer_not_created");
+        await createVoucherWithPlans(inserted.id, customerName);
+        await tx.insert(events).values({
+          type: "claim",
+          customerId: inserted.id,
+          meta: { locale, source: data.source ?? "qr" },
+        });
+        return inserted;
+      }
+
+      if (!existing) throw new Error("customer_missing");
+
+      if (lifecycle === "revive") {
+        const publicToken = createCardToken();
         await tx
           .update(customers)
           .set({
-            whatsappOptIn: data.consent,
-            consentAt: data.consent ? now : null,
-            whatsappOptInAt: data.consent ? now : null,
-            whatsappOptOutAt: null,
+            publicToken,
+            ...(customerName ? { name: customerName } : {}),
+            locale,
+            deletedAt: null,
+            archivedAt: null,
+            ...consentFields,
+            updatedAt: now,
+          })
+          .where(eq(customers.id, existing.id));
+        await createVoucherWithPlans(existing.id, customerName ?? existing.name);
+        return { id: existing.id, publicToken };
+      }
+
+      if (lifecycle === "open") {
+        // Same card back: active gift keeps ticking, used gift stays used.
+        // Never mint a second voucher here.
+        await tx
+          .update(customers)
+          .set({
+            ...consentFields,
+            archivedAt: null,
             updatedAt: now,
           })
           .where(eq(customers.id, existing.id));
         return { id: existing.id, publicToken: existing.publicToken };
       }
 
-      const publicToken = createCardToken();
-      const now = new Date();
-      const insertedRows = await tx
-        .insert(customers)
-        .values({
-          publicToken,
-          name: customerName,
-          phone,
+      // reissue: expired, archived, or voucher-less row -> fresh gift+plans.
+      await tx
+        .update(customers)
+        .set({
+          ...(customerName ? { name: customerName } : {}),
           locale,
-          referralCode: createReferralCode(),
-          stage: "visitor",
-          whatsappOptIn: data.consent,
-          consentAt: data.consent ? now : null,
-          whatsappOptInAt: data.consent ? now : null,
+          archivedAt: null,
+          ...consentFields,
+          updatedAt: now,
         })
-        .returning({ id: customers.id, publicToken: customers.publicToken });
-      const inserted = insertedRows[0];
-      if (!inserted) throw new Error("customer_not_created");
-
-      const newVoucher = await tx.insert(vouchers).values({
-        code: createVoucherCode(),
-        customerId: inserted.id,
-        kind: "visitor",
-        titleAr: settings.offerTitleAr,
-        titleFr: settings.offerTitleFr,
-        descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
-        descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
-        issuedAt: now,
-        expiresAt: addHours(now, settings.voucherHours),
-      }).returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
-      if (!newVoucher[0]) throw new Error("voucher_not_created");
-      await insertVoucherReminderPlans(tx, {
-        customerId: inserted.id,
-        voucherId: newVoucher[0].id,
-        customerName,
-        expiresAt: newVoucher[0].expiresAt,
-        shop: {
-          shopNameAr: settings.shopNameAr,
-          shopNameFr: settings.shopNameFr,
-          giftNameAr: settings.giftNameAr,
-          giftNameFr: settings.giftNameFr,
-        },
-        now,
-      });
-
+        .where(eq(customers.id, existing.id));
+      await createVoucherWithPlans(existing.id, customerName ?? existing.name);
       await tx.insert(events).values({
         type: "claim",
-        customerId: inserted.id,
-        meta: { locale, source: data.source ?? "qr" },
+        customerId: existing.id,
+        meta: { locale, source: data.source ?? "qr", reissued: true },
       });
-
-      return inserted;
+      return { id: existing.id, publicToken: existing.publicToken };
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -266,14 +301,14 @@ export async function recoverAction(
   }
 
   const rows = await getReadDb()
-    .select({ publicToken: customers.publicToken, deletedAt: customers.deletedAt })
+    .select({ id: customers.id, publicToken: customers.publicToken, deletedAt: customers.deletedAt })
     .from(customers)
     .where(and(eq(customers.phone, phone), isNull(customers.deletedAt)))
     .limit(1);
   const customer = rows[0];
   if (!customer) return { error: "card_not_found" };
 
-  await createCustomerSession(customer.publicToken, customer.publicToken);
+  await createCustomerSession(customer.id, customer.publicToken);
   redirect(`/${locale}/card/${customer.publicToken}`);
 }
 

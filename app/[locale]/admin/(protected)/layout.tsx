@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Toaster } from "sonner";
+
 import { AdminAutoLock } from "@/components/admin/admin-auto-lock";
+import { QueryProvider } from "@/components/admin/query-provider";
 import { AdminBottomNav } from "@/components/admin/admin-bottom-nav";
 import { AdminLockButton } from "@/components/admin/admin-lock-button";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
@@ -12,9 +15,18 @@ import { getOwnerCopy } from "@/lib/i18n/owner";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return {
+    // Owner-app manifest: installing from any admin page installs المحل.
+    manifest: `/${locale}/admin/manifest.webmanifest`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AdminProtectedLayout({
   children,
@@ -29,7 +41,19 @@ export default async function AdminProtectedLayout({
   const copy = getOwnerCopy(locale);
 
   return (
+    <QueryProvider>
     <div className="flex min-h-dvh flex-col bg-chalk pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom)+1.5rem)] print:block print:min-h-0 print:bg-white print:p-0">
+      <Toaster
+        position="bottom-center"
+        offset={96}
+        toastOptions={{
+          style: {
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            color: "var(--foreground)",
+          },
+        }}
+      />
       <AdminAutoLock />
       <header className="border-b border-white/10 bg-night text-primary-foreground print:hidden">
         <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-3 px-4">
@@ -60,5 +84,6 @@ export default async function AdminProtectedLayout({
       </main>
       <AdminBottomNav locale={locale} />
     </div>
+    </QueryProvider>
   );
 }
