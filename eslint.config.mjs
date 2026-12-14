@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     // Vendored coss UI source. We do not edit it and its upstream lint
     // suppressions are not configured for this project.
     "components/ui/**",
+    // Vendored agent skills (committed tooling, not app code).
+    ".agents/**",
     "hooks/**",
     "lib/composer-*.ts",
     "public/sw.js",
