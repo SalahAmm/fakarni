@@ -64,6 +64,7 @@ export async function getTodayData(): Promise<TodayData> {
         SELECT 1 FROM outcomes o
         WHERE o.customer_id = c.id
           AND o.kind IN ('returned','bought','gift_used')
+          AND o.reverted_at IS NULL
           AND o.created_at >= c.created_at + interval '60 minutes'
           AND o.created_at <= c.created_at + interval '48 hours'
       )
@@ -75,6 +76,7 @@ export async function getTodayData(): Promise<TodayData> {
         SELECT 1 FROM outcomes o
         WHERE o.customer_id = c.id
           AND o.kind = 'gift_used'
+          AND o.reverted_at IS NULL
           AND o.created_at <= c.created_at + interval '48 hours'
       )
     ),
@@ -85,14 +87,19 @@ export async function getTodayData(): Promise<TodayData> {
         AND NOT EXISTS (
           SELECT 1 FROM outcomes o
           WHERE o.customer_id = c.id AND o.kind IN ('returned','bought','lost')
+            AND o.reverted_at IS NULL
         )
-        AND EXISTS (SELECT 1 FROM vouchers v WHERE v.customer_id = c.id)
+        AND EXISTS (
+          SELECT 1 FROM vouchers v
+          WHERE v.customer_id = c.id AND v.kind = 'visitor'
+        )
     ),
     expiring AS (
       SELECT count(*)::int AS total
       FROM vouchers v
       JOIN customers c ON c.id = v.customer_id
       WHERE c.deleted_at IS NULL
+        AND v.kind = 'visitor'
         AND v.used_at IS NULL
         AND v.expires_at > now()
         AND v.expires_at <= now() + interval '24 hours'
@@ -100,13 +107,15 @@ export async function getTodayData(): Promise<TodayData> {
     gift_today AS (
       SELECT count(*)::int AS total
       FROM vouchers v
-      WHERE v.used_at IS NOT NULL
+      WHERE v.kind = 'visitor'
+        AND v.used_at IS NOT NULL
         AND v.used_at >= (SELECT day_start FROM bounds)
     ),
     returned_today AS (
       SELECT count(*)::int AS total
       FROM outcomes o
       WHERE o.kind IN ('returned','bought')
+        AND o.reverted_at IS NULL
         AND o.created_at >= (SELECT day_start FROM bounds)
     )
     SELECT
@@ -139,28 +148,29 @@ export async function getTodayData(): Promise<TodayData> {
       v.title_fr AS voucher_title_fr,
       v.expires_at,
       v.used_at,
-      (v.used_at IS NULL AND v.expires_at <= now() + interval '24 hours') AS urgent,
+      (v.used_at IS NULL AND v.expires_at > now() AND v.expires_at <= now() + interval '24 hours') AS urgent,
       (v.used_at IS NULL AND v.expires_at <= now()) AS expired,
       (
         SELECT o.kind FROM outcomes o
-        WHERE o.customer_id = c.id
+        WHERE o.customer_id = c.id AND o.reverted_at IS NULL
         ORDER BY o.created_at DESC LIMIT 1
       ) AS last_outcome,
       (
         SELECT o.created_at FROM outcomes o
-        WHERE o.customer_id = c.id
+        WHERE o.customer_id = c.id AND o.reverted_at IS NULL
         ORDER BY o.created_at DESC LIMIT 1
       ) AS last_outcome_at
     FROM customers c
     LEFT JOIN LATERAL (
       SELECT * FROM vouchers
-      WHERE customer_id = c.id
+      WHERE customer_id = c.id AND kind = 'visitor'
       ORDER BY issued_at DESC LIMIT 1
     ) v ON true
     WHERE c.deleted_at IS NULL
       AND NOT EXISTS (
         SELECT 1 FROM outcomes o
         WHERE o.customer_id = c.id AND o.kind IN ('returned','bought','lost')
+          AND o.reverted_at IS NULL
       )
       AND v.id IS NOT NULL
     ORDER BY
@@ -211,7 +221,7 @@ export async function getCustomerOutcomes(customerId: string) {
   const rows = await db.execute(sql`
     SELECT kind, note, created_at
     FROM outcomes
-    WHERE customer_id = ${customerId}
+    WHERE customer_id = ${customerId} AND reverted_at IS NULL
     ORDER BY created_at DESC
     LIMIT 20
   `);

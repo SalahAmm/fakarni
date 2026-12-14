@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { CardScanner } from "@/components/admin/card-scanner";
-import { CounterCustomer, type CounterCustomerData } from "@/components/admin/counter-customer";
+import { ScanConsole } from "@/components/owner/scan-console";
+import { PageTitle } from "@/components/system/stat-tile";
 import { requireAdmin } from "@/lib/auth/guard";
-import { getCustomerByPhone, getCustomerByToken } from "@/lib/db/queries/customers";
-import { getCustomerOutcomes } from "@/lib/db/queries/today";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { normalizeAlgerianPhone } from "@/lib/domain/phone";
-import { getOwnerCopy } from "@/lib/i18n/owner";
+import { getCopy } from "@/lib/i18n/v2";
+
+import { lookupCustomerAction, type OwnerCustomer } from "../actions";
 
 export const metadata: Metadata = { title: "Scanner", robots: { index: false } };
 
@@ -21,109 +19,37 @@ export default async function ScanPage({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const copy = getOwnerCopy(locale);
-  await requireAdmin(locale);
+  const copy = getCopy(locale);
+  const settings = await requireAdmin(locale);
+  const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
+
   const { token, phone } = await searchParams;
+  let initialCustomer: OwnerCustomer | null = null;
+  let initialError: string | null = null;
 
-  let customer: CounterCustomerData | null = null;
-  let lookupError: string | null = null;
-
-  if (token) {
-    const found = await getCustomerByToken(token);
-    if (found) {
-      const outcomes = await getCustomerOutcomes(found.id);
-      customer = {
-        id: found.id,
-        name: found.name,
-        phone: found.phone,
-        token: found.publicToken,
-        stage: found.stage,
-        createdAt: found.createdAt,
-        vouchers: found.vouchers.map((voucher) => ({
-          code: voucher.code,
-          title: voucher.title[locale],
-          expiresAt: voucher.expiresAt,
-          usedAt: voucher.usedAt,
-        })),
-        outcomes: outcomes.map((outcome) => ({
-          kind: outcome.kind,
-          createdAt: new Date(outcome.created_at).toISOString(),
-        })),
-      };
+  if (token || phone) {
+    const result = await lookupCustomerAction({ locale, token, phone });
+    if (result.ok) {
+      initialCustomer = result.customer;
     } else {
-      lookupError = copy.scan.notFound;
-    }
-  } else if (phone) {
-    const normalized = normalizeAlgerianPhone(phone);
-    if (!normalized) {
-      lookupError = copy.errors.invalid_phone;
-    } else {
-      const found = await getCustomerByPhone(normalized);
-      if (found) {
-        const outcomes = await getCustomerOutcomes(found.id);
-        customer = {
-          id: found.id,
-          name: found.name,
-          phone: found.phone,
-          token: found.publicToken,
-          stage: found.stage === "buyer" ? "buyer" : "visitor",
-          createdAt: found.createdAt.toISOString(),
-          vouchers: found.vouchers.map((voucher) => ({
-            code: voucher.code,
-            title: locale === "ar" ? voucher.titleAr : voucher.titleFr,
-            expiresAt: voucher.expiresAt.toISOString(),
-            usedAt: voucher.usedAt?.toISOString() ?? null,
-          })),
-          outcomes: outcomes.map((outcome) => ({
-            kind: outcome.kind,
-            createdAt: new Date(outcome.created_at).toISOString(),
-          })),
-        };
-      } else {
-        lookupError = copy.scan.notFound;
-      }
+      initialError =
+        result.error === "not_found"
+          ? (token ? copy.scan.notFound : copy.scan.searchEmpty)
+          : result.error === "invalid_phone"
+            ? copy.claim.errPhone
+            : copy.scan.invalid;
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{copy.scan.title}</h1>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{copy.scan.hint}</p>
-        </div>
-        {customer ? (
-          <Link href={`/${locale}/admin/scan`} className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground active:bg-secondary">
-            {copy.scan.scanAnother}
-          </Link>
-        ) : null}
-      </div>
-
-      {lookupError ? (
-        <p className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive-foreground" role="alert">
-          {lookupError}
-        </p>
-      ) : null}
-
-      {customer ? (
-        <CounterCustomer locale={locale} customer={customer} />
-      ) : (
-        <CardScanner
-          locale={locale}
-          copy={{
-            cameraTitle: copy.scan.title,
-            cameraHint: copy.scan.hint,
-            startCamera: copy.scan.start,
-            stopCamera: copy.scan.stop,
-            cameraDenied: copy.scan.denied,
-            invalidQr: copy.scan.invalid,
-            manualTitle: copy.scan.manual,
-            manualPlaceholder: "05 55 12 34 56",
-            search: copy.scan.search,
-            searching: copy.common.loading,
-          }}
-        />
-      )}
+    <div className="space-y-3">
+      <PageTitle title={copy.scan.title} subtitle={copy.scan.aim} />
+      <ScanConsole
+        locale={locale}
+        shopName={shopName}
+        initialCustomer={initialCustomer}
+        initialError={initialError}
+      />
     </div>
   );
 }

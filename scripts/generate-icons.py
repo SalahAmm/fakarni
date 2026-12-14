@@ -1,78 +1,123 @@
-"""Generate the Fakarni / MyLife VIP app icons without external services."""
+"""Generate the «نهار» PWA icons from a simple brand mark.
+
+Run from the repo root:
+    python scripts/generate-icons.py
+
+Outputs public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon,badge-72}.png
+and app/favicon.ico. The mark is a white M on the brand-deep plate with the
+plaque's yellow accent; no gradients, no external assets.
+"""
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "icons"
 OUT.mkdir(parents=True, exist_ok=True)
 
-OLIVE = (47, 64, 54, 255)
-CREAM = (250, 246, 240, 255)
-GOLD = (185, 137, 74, 255)
+BG = "#1428A1"
+WHITE = "#FFFFFF"
+YELLOW = "#F5C400"
+S = 1024
+
+FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\segoeuib.ttf",
+    r"C:\Windows\Fonts\arialbd.ttf",
+    r"C:\Windows\Fonts\calibrib.ttf",
+    "DejaVuSans-Bold.ttf",
+]
 
 
-def draw_mark(size: int, safe: bool = False) -> Image.Image:
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    pad = int(size * (0.2 if safe else 0.0))
-    radius = int(size * 0.24)
-    draw.rounded_rectangle(
-        (pad, pad, size - pad, size - pad),
-        radius=radius,
-        fill=OLIVE,
+def load_font(size: int) -> ImageFont.FreeTypeFont:
+    for candidate in FONT_CANDIDATES:
+        try:
+            return ImageFont.truetype(candidate, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def mark(size: int = S, scale: float = 1.0) -> Image.Image:
+    img = Image.new("RGB", (size, size), BG)
+    draw = ImageDraw.Draw(img)
+
+    font_size = int(size * 0.55 * scale)
+    font = load_font(font_size)
+    text = "M"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+    cx = size / 2
+    cy = size / 2 - size * 0.02
+    draw.text(
+        (cx - text_w / 2 - bbox[0], cy - text_h / 2 - bbox[1]),
+        text,
+        font=font,
+        fill=WHITE,
     )
-    inset = pad + int(size * 0.2)
-    width = max(2, int(size * 0.035))
-    # Mattress frame
-    draw.rounded_rectangle(
-        (inset, int(size * 0.44), size - inset, int(size * 0.7)),
-        radius=int(size * 0.06),
-        outline=CREAM,
-        width=width,
+
+    # Yellow feather dot at the top-right of the M.
+    radius = size * 0.035 * scale
+    dot_x = cx + text_w * 0.42
+    dot_y = cy - text_h * 0.42
+    draw.ellipse(
+        (dot_x - radius, dot_y - radius, dot_x + radius, dot_y + radius),
+        fill=YELLOW,
     )
-    # Tufting lines
-    for index in range(1, 4):
-        x = inset + int((size - 2 * inset) * index / 4)
-        draw.line(
-            (x, int(size * 0.48), x, int(size * 0.66)),
-            fill=CREAM,
-            width=max(1, width // 2),
-        )
-    # Gold base line
+
+    # Yellow baseline under the mark.
+    bar_w = text_w * 0.9
+    bar_h = size * 0.018 * scale
+    bar_x = cx - bar_w / 2
+    bar_y = cy + text_h / 2 + size * 0.07 * scale
     draw.rounded_rectangle(
-        (inset, int(size * 0.75), size - inset, int(size * 0.75) + width * 2),
-        radius=width,
-        fill=GOLD,
+        (bar_x, bar_y, bar_x + bar_w, bar_y + bar_h),
+        radius=bar_h / 2,
+        fill=YELLOW,
     )
-    return image
+    return img
 
 
-def save_icon(name: str, size: int, safe: bool = False) -> None:
-    draw_mark(size, safe).save(OUT / name)
+def badge() -> Image.Image:
+    size = S
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    font = load_font(int(size * 0.62))
+    bbox = draw.textbbox((0, 0), "M", font=font)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+    draw.text(
+        (size / 2 - text_w / 2 - bbox[0], size / 2 - text_h / 2 - bbox[1]),
+        "M",
+        font=font,
+        fill=WHITE,
+    )
+    return img
 
 
-save_icon("icon-192.png", 192)
-save_icon("icon-512.png", 512)
-save_icon("maskable-512.png", 512, safe=True)
-save_icon("apple-touch-icon.png", 180)
-save_icon("badge-72.png", 72)
+def main() -> None:
+    icon = mark()
+    for name, size in (
+        ("icon-512.png", 512),
+        ("icon-192.png", 192),
+        ("apple-touch-icon.png", 180),
+    ):
+        icon.resize((size, size), Image.LANCZOS).save(OUT / name)
+
+    mark(scale=0.82).resize((512, 512), Image.LANCZOS).save(OUT / "maskable-512.png")
+    badge().resize((72, 72), Image.LANCZOS).save(OUT / "badge-72.png")
+    # Next's ICO decoder requires RGBA PNG payloads; RGB fails the build.
+    icon.convert("RGBA").resize((64, 64), Image.LANCZOS).save(
+        ROOT / "app" / "favicon.ico",
+        format="ICO",
+        sizes=[(32, 32), (48, 48), (64, 64)],
+    )
+
+    print("wrote", OUT)
+    for path in sorted(OUT.glob("*.png")):
+        print(path.name, path.stat().st_size)
 
 
-def save_badge() -> None:
-    image = Image.new("RGBA", (72, 72), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((10, 30, 62, 50), radius=5, fill=(255, 255, 255, 255))
-    for index in range(1, 4):
-        x = 10 + int(52 * index / 4)
-        draw.line((x, 33, x, 47), fill=(0, 0, 0, 0), width=2)
-    image.save(OUT / "badge-72.png")
-
-
-save_badge()
-
-# Browser tab icon
-favicon = draw_mark(64)
-favicon.save(ROOT / "app" / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-print("icons generated")
+if __name__ == "__main__":
+    main()

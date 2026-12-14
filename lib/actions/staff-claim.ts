@@ -9,9 +9,11 @@ import { getWriteDb } from "@/lib/db/write";
 import { customers, events, vouchers } from "@/lib/db/schema";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { createCardToken, createReferralCode, createVoucherCode } from "@/lib/domain/codes";
+import { nextConsentVersion, whatsappConsentPatch } from "@/lib/domain/consent";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 import { addHours } from "@/lib/domain/time";
+import { insertVoucherReminderPlans } from "@/lib/notifications/plans";
 
 export type NewVisitorState = { error?: string };
 
@@ -19,7 +21,8 @@ const schema = z.object({
   locale: z.enum(["ar", "fr"]),
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(6).max(30),
-  consent: z.literal(true),
+  // Optional (counter form can omit it); omitted never infers consent.
+  consent: z.boolean().optional(),
 });
 
 function text(formData: FormData, key: string): string {
@@ -52,29 +55,72 @@ export async function createPassAction(
   const db = getWriteDb();
   let token: string | null = null;
 
+  const shop = {
+    shopNameAr: settings.shopNameAr,
+    shopNameFr: settings.shopNameFr,
+    giftNameAr: settings.giftNameAr,
+    giftNameFr: settings.giftNameFr,
+  };
+
   try {
     token = await db.transaction(async (tx) => {
       const existingRows = await tx
-        .select({ id: customers.id, publicToken: customers.publicToken })
+        .select({
+          id: customers.id,
+          publicToken: customers.publicToken,
+          consentVersion: customers.consentVersion,
+        })
         .from(customers)
         .where(eq(customers.phone, phone))
         .limit(1);
       const existing = existingRows[0];
+      const now = new Date();
+      const consentPatch = whatsappConsentPatch(parsed.data.consent === true, now, "counter");
+
+      const createVoucher = async (customerId: string) => {
+        const insertedVoucher = await tx
+          .insert(vouchers)
+          .values({
+            code: createVoucherCode(),
+            customerId,
+            kind: "visitor",
+            titleAr: settings.offerTitleAr,
+            titleFr: settings.offerTitleFr,
+            descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
+            descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
+            issuedAt: now,
+            expiresAt: addHours(now, settings.voucherHours),
+          })
+          .returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
+        const voucher = insertedVoucher[0];
+        if (!voucher) throw new Error("voucher_not_created");
+        await insertVoucherReminderPlans(tx, {
+          customerId,
+          voucherId: voucher.id,
+          customerName: parsed.data.name,
+          expiresAt: voucher.expiresAt,
+          shop,
+          leadHours: settings.reminderLeadHours,
+          finalHours: settings.finalNudgeHours,
+          now,
+        });
+      };
+
       if (existing) {
         await tx
           .update(customers)
           .set({
             deletedAt: null,
-            whatsappOptIn: parsed.data.consent,
-            consentAt: parsed.data.consent ? new Date() : null,
-            updatedAt: new Date(),
+            ...consentPatch,
+            consentVersion: nextConsentVersion(existing.consentVersion),
+            updatedAt: now,
           })
           .where(eq(customers.id, existing.id));
+        // Same phone, same card: no second gift and no second plan set.
         return existing.publicToken;
       }
 
       const publicToken = createCardToken();
-      const now = new Date();
       const insertedRows = await tx
         .insert(customers)
         .values({
@@ -84,24 +130,15 @@ export async function createPassAction(
           locale,
           referralCode: createReferralCode(),
           stage: "visitor",
-          whatsappOptIn: parsed.data.consent,
-          consentAt: parsed.data.consent ? now : null,
+          ...consentPatch,
+          consentVersion: parsed.data.consent === true ? 1 : 0,
         })
         .returning({ id: customers.id, publicToken: customers.publicToken });
       const inserted = insertedRows[0];
       if (!inserted) throw new Error("customer_not_created");
 
-      await tx.insert(vouchers).values({
-        code: createVoucherCode(),
-        customerId: inserted.id,
-        kind: "visitor",
-        titleAr: settings.offerTitleAr,
-        titleFr: settings.offerTitleFr,
-        descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
-        descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
-        issuedAt: now,
-        expiresAt: addHours(now, settings.voucherHours),
-      });
+      await createVoucher(inserted.id);
+
       await tx.insert(events).values({
         type: "claim",
         customerId: inserted.id,

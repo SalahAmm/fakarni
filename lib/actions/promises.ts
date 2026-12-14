@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth/guard";
@@ -31,6 +31,7 @@ import {
   PROMISE_OPTION_KINDS,
   type PromiseStatus,
 } from "@/lib/domain/promises";
+import { cancelPromiseReminderPlan, insertPromiseReminderPlan } from "@/lib/notifications/plans";
 import { checkRateLimit, clientIpFromHeaders } from "@/lib/security/rate-limit";
 
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -195,6 +196,27 @@ export async function createPromiseAction(formData: FormData): Promise<void> {
       const promise = inserted[0];
       if (!promise) throw new Error("promise_not_created");
 
+      // The single promise heads-up plan (push at slot − reminderMinutes) is
+      // created in the same transaction, so a booked promise always has its
+      // reminder or a documented reason why not (no fixed slot).
+      if (option.slotAt) {
+        await insertPromiseReminderPlan(tx, {
+          customerId: context.customer.customerId,
+          promiseId: promise.id,
+          voucherId: voucher.voucherId,
+          customerName: context.customer.name,
+          slotAt: option.slotAt,
+          shop: {
+            shopNameAr: settings.shopNameAr,
+            shopNameFr: settings.shopNameFr,
+            giftNameAr: settings.giftNameAr,
+            giftNameFr: settings.giftNameFr,
+          },
+          reminderMinutes: settings.promiseReminderMinutes,
+          now: new Date(),
+        });
+      }
+
       await tx.insert(auditLog).values({
         action: "promise.created",
         entity: "promise",
@@ -270,6 +292,14 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
       })
       .where(and(eq(promises.id, promiseId), eq(promises.status, "scheduled")));
 
+    // A closed promise never gets its heads-up; cancelling now also cancels the
+    // pending owner WhatsApp task in the same transaction.
+    await cancelPromiseReminderPlan(
+      tx,
+      promiseId,
+      outcome === "arrived" ? "promise_arrived" : "promise_no_show",
+    );
+
     if (outcome === "arrived") {
       // The customer came back: one append-only outcome event, same vocabulary
       // as every other owner tap (`returned` closes the follow-up line). Skip it
@@ -282,6 +312,7 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
           and(
             eq(outcomes.customerId, promise.customerId),
             inArray(outcomes.kind, ["returned", "bought", "lost"]),
+            isNull(outcomes.revertedAt),
           ),
         )
         .limit(1);
@@ -290,6 +321,8 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
           customerId: promise.customerId,
           kind: "returned",
           note: "promise",
+          voucherId: promise.voucherId,
+          attribution: "promise",
         });
       }
     }
@@ -343,6 +376,8 @@ export async function cancelPromiseAction(formData: FormData): Promise<void> {
       .update(promises)
       .set({ status: "cancelled", outcomeAt: new Date() })
       .where(and(eq(promises.id, promise.id), eq(promises.status, "scheduled")));
+
+    await cancelPromiseReminderPlan(tx, promise.id, "promise_cancelled");
 
     await tx.insert(auditLog).values({
       action: "promise.cancelled",

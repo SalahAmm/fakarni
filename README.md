@@ -1,73 +1,70 @@
 # Fakarni — MyLife VIP
 
-A deliberately small PWA for **MyLifeMattress** (Chéraga, Alger): one loop, two features, no loyalty-suite bloat.
+A deliberately small, Arabic-first PWA for **MyLifeMattress** (Chéraga, Alger). It does one loop: a walk-in shopper scans the counter QR, claims a real 48-hour gift pass with a name and phone, gets one push and one WhatsApp reminder before it expires, and the owner works a four-tab counter console to bring them back and record the outcome.
 
-**Live:** https://fakarni-gray.vercel.app  
-**Owner entry:** `/{ar|fr}/admin` · header key icon on every customer screen · PWA shortcut “لوحة المتجر”
+**Live:** https://fakarni-gray.vercel.app
+**Owner entry:** `/{ar|fr}/admin` · Settings and lock live in the nav bar · PWA shortcut «اليوم»
 
-## The one loop
+## The loop
 
-> Capture every showroom visitor with a 48-hour VIP pass, ask when they will come back, then make sure the owner is waiting.
+1. **Counter Pass (customer).** One QR at the counter. Name + phone, no account, no app store. The pass shows a QR, the real absolute expiry, the gift state, and one primary WhatsApp action. One push at expiry−12 h if installed and allowed, one WhatsApp at expiry−6 h (the shop team sends it from the queue by default; the optional Meta Cloud adapter can automate it when configured).
+2. **Owner Pulse (owner).** Four tabs: **Today** (next-up + at-stake counts + today's arrivals), **Queue** (one follow-up at a time, WhatsApp + confirm), **Scan** (camera → customer sheet → outcome in two taps, 4s undo), **Visitors** (server search, Arabic folding, last-9 phone). Settings, lock and poster sit in the nav bar.
+3. **One metric.** The 48-hour return rate: last 30 completed cards, 60-minute floor, 48-hour ceiling. Gift redemptions and reminder reach are companions, not headlines. No revenue dashboard.
 
-1. **Walk-in VIP Pass** — one QR at the counter/entrance, name + phone + consent, a real 48-hour gift, a digital card with QR and countdown.
-2. **«الوعد» The Promise** — after the claim, one question: “نستناك إمتى؟” with three options. One tap; the card confirms the hold; the owner sees the promise in Today; one push 60 minutes before (or the owner’s WhatsApp when push is unavailable); arrived/no-show in one tap.
-3. **Owner Today** — promises and visitors needing follow-up, one-tap WhatsApp, scanner/phone lookup, outcomes (`gift used`, `returned`, `bought`, `lost`), and the 48-hour return rate.
+No catalog, points, referrals, birthday/care automation, broadcasts, dashboard charts, native app, Wallet, geofence, SMS/OTP, or unofficial WhatsApp automation. The honest limits are in [docs/design/v2/README.md](docs/design/v2/README.md) and [docs/adr/0006-reminder-engine.md](docs/adr/0006-reminder-engine.md).
 
-No points. No referrals. No catalog. No broadcasts. No birthday/care automations. No native Wallet. No geofenced push. No competitor interception. The video’s impossible promises are documented in [docs/design/PRODUCT-INTENT.md](docs/design/PRODUCT-INTENT.md).
+## Reminder engine
+
+| Moment | When | Channel | Default |
+| --- | --- | --- | --- |
+| Push | expiry − 12 h | Web Push | automatic if installed + opted in; quiet hours 21:00–09:00 |
+| WhatsApp | expiry − 6 h | WhatsApp | one owner-queue task; Cloud adapter only when env + flag + approved template |
+| Promise | slot − 60 min | Web Push | existing promise reminder |
+
+- Two automated touches per voucher, versioned idempotency keys, no reset, no campaign.
+- Manual WhatsApp is `queued` until the owner confirms; Cloud acceptance is not delivery. The app never claims a push was displayed or a message was read.
+- The owner queue is the source of truth for manual outreach. The push opt-in lives on the pass and asks only inside a tap; iOS requires Add to Home Screen first.
+- Scheduler: GitHub Actions every 30 minutes; Vercel daily cron is a backup; the cron route returns 200 when the lease is held.
+
+## Design — «نهار» (Nahar)
+
+iOS-native grouped surfaces, one deep-brand sign plate, brand blue, a brass gift accent, Inter + Noto Sans Arabic, one moving number. Cards are white, separators are hairlines, shadows only on the sheet and toast, radii 8/10/14/20/26/34, targets 44/56/64, safe areas, 16px inputs, RTL-first. The claim route loads no owner kit and no Motion. Full system: [DESIGN.md](DESIGN.md); screen map: [docs/design/v2/README.md](docs/design/v2/README.md).
+
+## Copy
+
+The copy is a gated artefact, not an afterthought:
+- [docs/COPY.md](docs/COPY.md) — approved AR/FR deck, voice, claims register, banned words, QA rubric.
+- [.agents/product-marketing.md](.agents/product-marketing.md) — audience, offer, objections, voice, proof.
+- `lib/i18n/v2` — typed, shape-identical implementation; `tests/copy.test.ts` gates parity, banned terms, claims and lengths.
+- Installed skills: `copywriting`, `copy-editing`, `product-marketing`, `offers` (global `~/.agents/skills`). Use them before a new surface; no unconfirmed proof, no discount framing, no automatic-WhatsApp claim while the Cloud flag is off.
 
 ## Screens
 
-- Customer: claim (`/{locale}/claim`) → pass (`/{locale}/card/{token}`) → promise question/confirmation → recovery/privacy/offline.
-- Owner: login → Today (`/admin`) → Promises (`/admin/promises`) → Scan (`/admin/scan`) → Visitors (`/admin/visitors`) → Settings (`/admin/settings`) → A4/A5 poster (`/admin/poster`).
-- Removed: catalog, product pages, points, referrals, broadcasts, campaigns, dashboard charts, customer CRM, exports UI, poster studio, image uploads.
-
-## Security
-
-- PIN required on cold launch; auto-lock after 5 minutes in the background / 15 minutes idle.
-- 6-digit keypad (existing 4-digit PINs remain valid until changed); no PIN reset.
-- “Remember this device” is off by default; 7 days if enabled; otherwise 12 hours.
-- Re-auth is required for CSV export, delete visitor, and PIN change.
-- The owner app caches the last Today/Promises/Visitors snapshot for offline viewing; lock/logout clears it. Offline actions are currently read-only; the outcome queue is the next step.
-
-## Offline and performance
-
-- The customer pass, QR, promise confirmation and offline guide work offline.
-- The owner shell and last snapshot are cached for 24 hours; offline banner shows the state.
-- Static assets, fonts and brand images are cache-first/immutable; claim/pass use stale-while-revalidate.
-- Repeat-visit LCP target ≤0.8s; initial claim LCP ≤1.5s.
+- Customer: `/claim` → `/card/{token}` (pass) → `/card/{token}/gift` → `/recover`, `/privacy`, `/start`; one error/offline surface.
+- Owner: `/admin` (Today), `/admin/queue`, `/admin/scan`, `/admin/visitors`, `/admin/settings` (+ subpages), `/admin/new`, `/admin/poster`, `/admin/login`, `/setup`.
+- Shipped as an optionally installed PWA; `start_url` is `/start`, which resolves owner → Today, customer → pass, else claim.
 
 ## Stack
 
-- Next.js 16.5 App Router, React 19, TypeScript 5.9, Tailwind CSS 4
-- Neon Postgres + Drizzle (`neon-http` reads, serverless Pool transactions)
-- PIN auth with `scrypt`, JWT HttpOnly cookie, 30-day remembered device / 12-hour default, safe `next`
-- PWA: standalone manifest, shortcuts, offline card, service worker; no push opt-in in v1 (manual WhatsApp is the channel)
-- $0: Vercel Hobby, Neon Free, GitHub Actions; no paid APIs, no WhatsApp API, no SMS/OTP, no Apple/Google Wallet
+- Next.js 16.5 App Router, React 19.3, TypeScript 5.9, Tailwind CSS 4
+- shadcn/ui **base-nova** on Base UI, coss segmented control/OTP, Motion only in owner/pass islands
+- Neon Postgres + Drizzle (`neon-http` reads, serverless Pool transactions); additive migration `0003`
+- PIN auth with `scrypt`, HttpOnly JWT, auto-lock (5 min background / 15 min idle), 6-digit new PIN (legacy 4–6 verify), no reset backdoor
+- PWA: standalone manifest, offline pass/owner snapshot, Web Push (VAPID), service worker; zero third-party requests
+- $0: Vercel Hobby, Neon Free, GitHub Actions; WhatsApp manual-first, Cloud optional and env-gated; no paid APIs by default
 
-## Install-first customer experience
+## Security and data
 
-- After the pass, a prominent install card appears with a real home-screen preview.
-- Android: one tap opens the native install prompt.
-- iPhone: a visual 3-step Add to Home Screen guide.
-- WhatsApp/Instagram in-app browsers: copy the link and open in Safari; no fake prompt.
-- Installed: install UI disappears. Dismissed: no nag for 7 days; a small “تثبيت” link remains in the top bar.
-- Install never blocks the claim, QR, gift, WhatsApp, or promise.
-- Dedicated `/{locale}/install` page for sharing/instructions.
+- PIN required on cold launch; auto-lock; lock clears the owner snapshot cache. No PIN reset, no backdoor.
+- Customer data: name, phone, gift state, outcomes, consent, optional push subscription. No location, contacts, payment data, photos or third-party analytics.
+- CSV export and delete are in Settings/customer sheet. Production data is never reset or seeded by an agent.
+- Public settings never include PIN hashes, session versions or secrets.
 
-## Design
+## Offline and performance
 
-The current visual world is **«The Quiet Room»**: midnight ink, moonstone, linen, brushed brass, sage, deadline red; Noto Kufi Arabic headings, IBM Plex Sans Arabic body; full-bleed shop photography; owner console rows instead of a card kit. The old paper/ticket world is replaced.
-
-## Performance
-
-Measured on the production build against the test database, Lighthouse 13 mobile, Slow 4G, Casablanca:
-
-| Page | Performance | LCP | TBT | CLS |
-|---|---:|---:|---:|---:|
-| Claim | **99** | **1.4s** | **100ms** | 0 |
-| Card | manual | — | — | 0 |
-
-The card is a dynamic personal page; the claim form is a progressive-enhancement server form (no client hydration for the form). First-load JS is dominated by React/Next (~110KB gzip floor); third-party requests are zero. Fonts are self-hosted IBM Plex Sans Arabic 400/600. Brand photos are the shop’s own, optimised WebP under `public/brand/`.
+- The pass and the last owner snapshot are cached; the pass is read-only offline, writes are visibly disabled with a reason.
+- The QR is generated server-side and cached; the service worker version is bumped on each release.
+- Budgets: claim Lighthouse mobile ≥95, LCP ≤2.0s, CLS ≤0.05, INP ≤200ms on Slow 4G; claim first-load JS near the React/Next floor; zero third-party requests; two preloaded font families.
 
 ## Commands
 
@@ -84,25 +81,24 @@ pnpm db:migrate
 
 ## Setup and owner access
 
-- Fresh install: `/{locale}/setup?key=<SETUP_KEY>` — 2 steps, 6-digit PIN, no catalog step, setup locks permanently.
-- Owner login: header key icon or `/{locale}/admin`; “remember this device 30 days” default; lock button; PIN change invalidates all sessions.
-- PWA: install from the browser; long-press the icon for **لوحة المتجر** and **الماسح**.
-- Lost PIN: no reset/backdoor; contact the app operator.
-- Customer data: export CSV from Settings; soft-delete a visitor from the scan customer sheet.
+- Fresh install: `/{locale}/setup?key=<SETUP_KEY>` — two steps, 6-digit PIN, no catalog step, setup locks permanently.
+- Owner login: `/{locale}/admin`; Settings and lock are in the nav bar; changing the PIN invalidates every session.
+- PWA: install from the browser; long-press the icon for **اليوم** and **المسح**.
+- Lost PIN: no reset/backdoor; contact the app operator. Reminder/WhatsApp operations: [docs/runbook.md](docs/runbook.md).
 
 ## Docs
 
-- [docs/design/PRODUCT-INTENT.md](docs/design/PRODUCT-INTENT.md) — video promise vs honest reality
-- [docs/design/DIRECTION.md](docs/design/DIRECTION.md) — «بطاقة المحل» visual system
-- [docs/design/FLOWS.md](docs/design/FLOWS.md), [BLUEPRINTS.md](docs/design/BLUEPRINTS.md), [COPY.md](docs/design/COPY.md)
+- [DESIGN.md](DESIGN.md) — «نهار» design system and QA gate
+- [docs/design/v2/README.md](docs/design/v2/README.md) — loop, IA, screens, timeline, success criteria
+- [docs/COPY.md](docs/COPY.md) — AR/FR copy deck and claims
+- [docs/adr/0006-reminder-engine.md](docs/adr/0006-reminder-engine.md), [docs/adr/0007-nahar-design-system.md](docs/adr/0007-nahar-design-system.md)
+- [docs/design/PRODUCT-INTENT.md](docs/design/PRODUCT-INTENT.md) — v1 promise-vs-reality mapping
 - [docs/business/CORE.md](docs/business/CORE.md), [METRIC.md](docs/business/METRIC.md), [OFFER.md](docs/business/OFFER.md)
-- [docs/audit/BACKEND.md](docs/audit/BACKEND.md), [UI.md](docs/audit/UI.md), [PERF.md](docs/audit/PERF.md), [BASELINE.md](docs/audit/BASELINE.md)
 - [docs/runbook.md](docs/runbook.md), [docs/QA.md](docs/QA.md)
 
 ## Limits
 
 - Vercel Hobby is not a commercial SLA; move to a small VPS/Render if the shop depends on it daily.
-- iOS push requires Add to Home Screen (16.4+); WhatsApp is the primary follow-up and works everywhere.
-- The app never sends WhatsApp itself; it opens a prefilled chat. “Sent” is a human action.
-- No native Wallet, background geofencing, automated campaigns, points, or referrals. Those are not built and must not be promised.
+- iOS Web Push needs Add to Home Screen (16.4+). WhatsApp is the channel that works everywhere.
+- Manual WhatsApp is a human action; the app prepares the message and records the confirmation. Cloud WhatsApp costs money and requires Meta approval.
 - The free-tier app cannot fix low showroom traffic. If the shop has fewer than ~5 serious visitor conversations/day, fix traffic first.

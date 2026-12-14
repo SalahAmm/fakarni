@@ -68,7 +68,7 @@ export async function getCustomerByToken(token: string): Promise<CardCustomer | 
     FROM customers c
     LEFT JOIN LATERAL (
       SELECT * FROM vouchers
-      WHERE customer_id = c.id
+      WHERE customer_id = c.id AND kind = 'visitor'
       ORDER BY issued_at DESC
       LIMIT 6
     ) v ON true

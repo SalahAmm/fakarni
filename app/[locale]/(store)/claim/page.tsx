@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AppClaimForm } from "@/components/app/app-claim-form";
+import { ClaimForm } from "@/components/customer/claim-form";
+import { NavBar } from "@/components/system/nav-bar";
 import { readCustomerSession } from "@/lib/auth/session";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { getOwnerCopy } from "@/lib/i18n/owner";
+import { getCopy } from "@/lib/i18n/v2";
 
-export const metadata: Metadata = {
-  title: "Carte VIP",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  return {
+    title: getCopy(locale).claim.title,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function ClaimPage({
   params,
@@ -22,72 +32,103 @@ export default async function ClaimPage({
   const { locale: rawLocale } = await params;
   const { src, error } = await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const copy = getOwnerCopy(locale);
   const settings = await getPublicSettings();
   if (!settings) redirect(`/${locale}/setup`);
 
   const session = await readCustomerSession();
   if (session) redirect(`/${locale}/card/${session.cardToken}`);
 
+  const copy = getCopy(locale);
+  const shopName = settings.shopName[locale];
+  const source = src === "poster" || src === "counter" ? src : "qr";
+
   return (
-    <div className="-mx-4 -mt-5 space-y-4">
-      <section className="relative overflow-hidden bg-night text-primary-foreground">
-        <div className="relative h-[258px] w-full overflow-hidden">
-          <img
-            src="/brand/storefront-strip.webp"
-            width={680}
-            height={272}
-            alt={locale === "ar" ? "واجهة متجر ماي لايف ماتريس في الشراقة" : "Façade du magasin MyLifeMattress à Chéraga"}
-            className="size-full object-cover"
-            fetchPriority="high"
-            decoding="async"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/65 to-night/10" />
-          <div className="absolute inset-x-0 bottom-0 p-5">
-            <p className="text-[11px] font-semibold leading-4 text-primary-foreground/70">
-              {settings.shopName[locale]}
-            </p>
-            <h1 className="mt-1 max-w-[320px] text-[32px] font-semibold leading-[40px] text-primary-foreground">
-              {settings.offerTitle[locale]}
-            </h1>
-            <p className="mt-2 max-w-[300px] text-[13px] leading-5 text-primary-foreground/80">
-              {settings.offerSubtitle[locale]}
-            </p>
-            <div className="mt-4 flex items-center gap-2">
-              <span className="border border-thread px-2.5 py-1 text-[11px] font-semibold leading-4 text-thread">
-                {settings.voucherHours} {locale === "ar" ? "ساعة" : "h"}
-              </span>
-              <span className="text-[12px] font-medium text-primary-foreground/80">
-                {settings.giftName[locale]}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-x border-b border-border bg-card px-5 pb-6 pt-5">
-        <h2 className="text-[24px] font-semibold leading-[32px] text-foreground">
-          {copy.claim.title}
-        </h2>
-        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{copy.claim.subtitle}</p>
-        <div className="mt-5">
-          <AppClaimForm
-            locale={locale}
-            termsHref={`/${locale}/claim#terms`}
-            privacyHref={`/${locale}/privacy`}
-            recoverHref={`/${locale}/card`}
-            source={src === "poster" || src === "counter" ? src : "qr"}
-            errorCode={error}
-          />
-        </div>
-        <p className="mt-4 border-t border-border pt-3 text-[11px] leading-5 text-muted-foreground">
-          {locale === "ar" ? "بلا بطاقة بنكية. الاسم ورقم الهاتف فقط." : "Sans carte bancaire. Nom et téléphone."}
+    <div className="min-h-dvh bg-background">
+      <NavBar title={shopName} />
+      <main className="screen">
+        <p className="text-footnote font-semibold text-muted-foreground">
+          {settings.address[locale]}
         </p>
-      </section>
+        <h1 className="mt-2 text-display font-semibold text-foreground text-balance">
+          {copy.claim.h1}
+        </h1>
+        <p className="mt-2 text-body text-muted-foreground text-pretty">
+          {copy.claim.sub}
+        </p>
 
-      <section id="terms" className="scroll-mt-20 px-1 text-[12px] leading-5 text-muted-foreground">
-        {settings.offerTerms[locale]}
-      </section>
+        <div className="mt-5">
+          <ClaimForm
+            locale={locale}
+            source={source}
+            error={error}
+            labels={{
+              name: copy.claim.name,
+              phone: copy.claim.phone,
+              phonePlaceholder: copy.claim.phonePlaceholder,
+              phoneHelp: copy.claim.phoneHelp,
+              consent: copy.claim.consent,
+              cta: copy.claim.cta,
+              pending: copy.claim.pending,
+              errName: copy.claim.errName,
+              errPhone: copy.claim.errPhone,
+              errFailed: copy.claim.errFailed,
+              errRate: copy.claim.errRate,
+              errOffline: copy.claim.errOffline,
+              rateMinutes: 15,
+            }}
+          />
+        </div>
+
+        <p className="mt-4 px-1 text-footnote text-muted-foreground">
+          {copy.claim.micro}
+        </p>
+
+        <details className="mt-4 rounded-[20px] bg-card px-4 py-3">
+          <summary className="cursor-pointer text-body font-semibold text-foreground">
+            {copy.claim.whatYouGet}
+          </summary>
+          <ul className="mt-2 list-disc space-y-1.5 ps-5 text-callout text-muted-foreground">
+            <li>{copy.claim.bullet1}</li>
+            <li>{copy.claim.bullet2}</li>
+            <li>{copy.claim.bullet3}</li>
+          </ul>
+          <p className="mt-3 text-footnote leading-5 text-muted-foreground">
+            {copy.claim.conditions}
+          </p>
+        </details>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-footnote text-muted-foreground">
+          <span className="flex gap-3">
+            <Link href="#terms" prefetch={false} className="underline underline-offset-2">
+              {copy.claim.termsLink}
+            </Link>
+            <Link
+              href={`/${locale}/privacy`}
+              prefetch={false}
+              className="underline underline-offset-2"
+            >
+              {copy.claim.privacyLink}
+            </Link>
+          </span>
+          <span>
+            {copy.claim.haveCard}{" "}
+            <Link
+              href={`/${locale}/recover`}
+              prefetch={false}
+              className="font-semibold text-brand"
+            >
+              {copy.claim.recover}
+            </Link>
+          </span>
+        </div>
+
+        <section id="terms" className="mt-6 scroll-mt-20 px-1 text-caption leading-5 text-muted-foreground">
+          <p className="mb-1 text-footnote font-semibold text-foreground">
+            {copy.claim.termsLink}
+          </p>
+          {copy.claim.conditions}
+        </section>
+      </main>
     </div>
   );
 }

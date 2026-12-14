@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
-import { AppTopBar } from "@/components/app/app-top-bar";
-import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { getPublicSettings } from "@/lib/db/queries/public";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { getDictionary } from "@/lib/i18n";
+import { defaultLocale, isLocale } from "@/lib/domain/locales";
 
 export const dynamic = "force-dynamic";
 
-export default async function AppLayout({
+export default async function StoreLayout({
   children,
   params,
 }: {
@@ -17,20 +14,9 @@ export default async function AppLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const settings = await getPublicSettings();
   if (!settings) redirect(`/${locale}/setup`);
-  const dict = getDictionary(locale);
 
-  return (
-    <div className="app-shell flex min-h-dvh flex-col bg-background">
-      <AppTopBar
-        settings={settings}
-        locale={locale}
-        labels={{ arabic: dict.common.arabic, french: dict.common.french }}
-      />
-      <OfflineBanner locale={locale} />
-      <main className="mx-auto w-full max-w-[480px] flex-1 px-4 py-5">{children}</main>
-    </div>
-  );
+  return <div className="min-h-dvh bg-background">{children}</div>;
 }

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { getReadDb } from "@/lib/db/read";
@@ -40,13 +40,26 @@ export async function POST(request: Request) {
   const customer = rows[0];
   if (!customer) return new Response(null, { status: 404 });
 
-  await getWriteDb()
-    .delete(pushSubscriptions)
-    .where(
-      and(
-        eq(pushSubscriptions.customerId, customer.id),
-        eq(pushSubscriptions.endpoint, parsed.data.endpoint),
-      ),
-    );
+  const now = new Date();
+  await getWriteDb().transaction(async (tx) => {
+    await tx
+      .update(customers)
+      .set({
+        pushOptIn: false,
+        consentSource: "card",
+        consentVersion: sql`${customers.consentVersion} + 1`,
+        updatedAt: now,
+      })
+      .where(eq(customers.id, customer.id));
+
+    await tx
+      .delete(pushSubscriptions)
+      .where(
+        and(
+          eq(pushSubscriptions.customerId, customer.id),
+          eq(pushSubscriptions.endpoint, parsed.data.endpoint),
+        ),
+      );
+  });
   return Response.json({ ok: true });
 }

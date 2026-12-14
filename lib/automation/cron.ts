@@ -1,8 +1,13 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 
-import { createNotification, dispatchNotification, dispatchPendingNotifications } from "@/lib/notifications/deliver";
+import {
+  createNotification,
+  dispatchNotification,
+  dispatchPendingNotifications,
+} from "@/lib/notifications/deliver";
 import { getWriteDb } from "@/lib/db/write";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { getDuePromiseReminders } from "@/lib/db/queries/promises";
@@ -18,25 +23,9 @@ import { cardUrl } from "@/lib/domain/urls";
 import type { Locale } from "@/lib/domain/locales";
 import { formatTime, isQuietHour } from "@/lib/domain/time";
 import { getOwnerCopy } from "@/lib/i18n/owner";
+import { acquireCronLock, releaseCronLock, runReminders } from "@/lib/notifications/reminders";
 
 type CronStats = Record<string, number>;
-
-async function acquireLock(): Promise<boolean> {
-  const db = getWriteDb();
-  const result = await db.execute(sql`
-    INSERT INTO cron_lock (id, locked_until, updated_at)
-    VALUES (1, now() + interval '4 minutes', now())
-    ON CONFLICT (id) DO UPDATE
-      SET locked_until = now() + interval '4 minutes', updated_at = now()
-      WHERE cron_lock.locked_until < now()
-    RETURNING id
-  `);
-  return result.rows.length > 0;
-}
-
-async function releaseLock(): Promise<void> {
-  await getWriteDb().execute(sql`UPDATE cron_lock SET locked_until = now() WHERE id = 1`);
-}
 
 async function createRun(): Promise<string | null> {
   const result = await getWriteDb().execute(sql`
@@ -57,13 +46,23 @@ async function finishRun(id: string | null, stats: CronStats, error?: string): P
   `);
 }
 
+/**
+ * One scheduler tick.
+ *
+ * The whole tick runs under the single `cron_lock` lease (owner UUID), then the
+ * v2 reminder engine runs with `lockHeld: true` so it does not try to take the
+ * same lease again. `locked` is a normal outcome (another worker is running):
+ * the HTTP route answers 200, not 500.
+ */
 export async function runAutomation(): Promise<{
   ok: boolean;
   locked?: boolean;
   stats?: CronStats;
   error?: string;
 }> {
-  if (!(await acquireLock())) return { ok: false, locked: true };
+  const owner = randomUUID();
+  if (!(await acquireCronLock(owner))) return { ok: true, locked: true };
+
   const runId = await createRun();
   const stats: CronStats = { expiries: 0 };
 
@@ -80,43 +79,50 @@ export async function runAutomation(): Promise<{
     }
 
     const db = getWriteDb();
-    const rows = await db.execute(sql`
-      SELECT v.id AS voucher_id, v.expires_at,
-             c.id AS customer_id, c.public_token, c.name, c.locale
-      FROM vouchers v
-      JOIN customers c ON c.id = v.customer_id
-      WHERE v.used_at IS NULL
-        AND v.expires_at > now()
-        AND v.expires_at <= now() + interval '24 hours'
-        AND c.deleted_at IS NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM notifications n WHERE n.subject_key = 'expiry:' || v.id
-        )
-      ORDER BY v.expires_at ASC
-      LIMIT 50
-    `);
 
-    for (const row of rows.rows as Array<Record<string, string | Date>>) {
-      const locale: Locale = row.locale === "fr" ? "fr" : "ar";
-      const template = getTemplate(settings.templates, "expiry");
-      const shop = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
-      const vars = { name: String(row.name), shop };
-      const id = await createNotification({
-        customerId: String(row.customer_id),
-        kind: "expiry",
-        subjectKey: `expiry:${row.voucher_id}`,
-        titleAr: settings.offerTitleAr,
-        titleFr: settings.offerTitleFr,
-        bodyAr: renderTemplate(template.ar, vars),
-        bodyFr: renderTemplate(template.fr, vars),
-        url: cardUrl(locale, String(row.public_token)),
-      });
-      if (id) {
-        if (!quiet) {
-          await dispatchNotification(id);
-          stats.expiries = (stats.expiries ?? 0) + 1;
-        } else {
-          stats.queued = (stats.queued ?? 0) + 1;
+    // ── Legacy v1 expiry push (fallback only) ─────────────────────────────
+    // The v2 reminder engine owns the two voucher moments. The legacy 24-hour
+    // push would duplicate the engine's T−12h push (and would ignore push
+    // consent), so it only runs when the operator hard-disables reminders.
+    if (!settings.reminderEnabled) {
+      const rows = await db.execute(sql`
+        SELECT v.id AS voucher_id, v.expires_at,
+               c.id AS customer_id, c.public_token, c.name, c.locale
+        FROM vouchers v
+        JOIN customers c ON c.id = v.customer_id
+        WHERE v.used_at IS NULL
+          AND v.expires_at > now()
+          AND v.expires_at <= now() + interval '24 hours'
+          AND c.deleted_at IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM notifications n WHERE n.subject_key = 'expiry:' || v.id
+          )
+        ORDER BY v.expires_at ASC
+        LIMIT 50
+      `);
+
+      for (const row of rows.rows as Array<Record<string, string | Date>>) {
+        const locale: Locale = row.locale === "fr" ? "fr" : "ar";
+        const template = getTemplate(settings.templates, "expiry");
+        const shop = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
+        const vars = { name: String(row.name), shop };
+        const id = await createNotification({
+          customerId: String(row.customer_id),
+          kind: "expiry",
+          subjectKey: `expiry:${row.voucher_id}`,
+          titleAr: settings.offerTitleAr,
+          titleFr: settings.offerTitleFr,
+          bodyAr: renderTemplate(template.ar, vars),
+          bodyFr: renderTemplate(template.fr, vars),
+          url: cardUrl(locale, String(row.public_token)),
+        });
+        if (id) {
+          if (!quiet) {
+            await dispatchNotification(id);
+            stats.expiries = (stats.expiries ?? 0) + 1;
+          } else {
+            stats.queued = (stats.queued ?? 0) + 1;
+          }
         }
       }
     }
@@ -124,6 +130,7 @@ export async function runAutomation(): Promise<{
     // ── «الوعد» (the Promise) ───────────────────────────────────────────────
     // 1. Housekeeping: a promise whose hold lapsed is expired, with a grace
     //    window so the owner can still record the outcome after closing time.
+    //    (The v2 engine also sweeps this; the statement is idempotent.)
     const expiredPromises = await db.execute(sql`
       UPDATE promises
       SET status = 'expired'
@@ -133,22 +140,17 @@ export async function runAutomation(): Promise<{
     `);
     stats.promises_expired = expiredPromises.rows.length;
 
-    // 2. One reminder push per promise, 55–65 minutes before the slot.
-    //    Idempotent by subject_key + notified_at; quiet hours are respected;
-    //    a customer without a push subscription is skipped (never queued as
-    //    a WhatsApp fallback).
-    if (isPromiseFeatureEnabled(settings)) {
+    // 2. Legacy promise reminder push. Kept as fallback only: when the v2
+    //    reminder engine is on, it schedules the promise plan itself (with
+    //    push consent, quiet hours and retries).
+    if (!settings.reminderEnabled && isPromiseFeatureEnabled(settings)) {
       const now = new Date();
       const reminderMinutes = settings.promiseReminderMinutes;
       const candidates = await getDuePromiseReminders({
         from: new Date(
-          now.getTime() +
-            (reminderMinutes - PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
+          now.getTime() + (reminderMinutes - PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
         ),
-        to: new Date(
-          now.getTime() +
-            (reminderMinutes + PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
-        ),
+        to: new Date(now.getTime() + (reminderMinutes + PROMISE_REMINDER_WINDOW_MINUTES) * 60_000),
       });
 
       if (candidates.length > 0) {
@@ -156,13 +158,11 @@ export async function runAutomation(): Promise<{
         const frCopy = getOwnerCopy("fr").promise;
         for (const candidate of candidates) {
           if (quiet) {
-            stats.promise_reminders_quiet =
-              (stats.promise_reminders_quiet ?? 0) + 1;
+            stats.promise_reminders_quiet = (stats.promise_reminders_quiet ?? 0) + 1;
             continue;
           }
           if (!candidate.hasPushSubscription) {
-            stats.promise_reminders_no_push =
-              (stats.promise_reminders_no_push ?? 0) + 1;
+            stats.promise_reminders_no_push = (stats.promise_reminders_no_push ?? 0) + 1;
             continue;
           }
 
@@ -216,6 +216,22 @@ export async function runAutomation(): Promise<{
     await db.execute(sql`DELETE FROM rate_limits WHERE window_start < now() - interval '2 days'`);
     await db.execute(sql`DELETE FROM events WHERE created_at < now() - interval '180 days'`);
 
+    // ── v2 reminder engine (ADR 0006) ───────────────────────────────────────
+    // Same tick, same lease: materialise, sweep, claim due plans and dispatch.
+    // Stats are flattened into the one run row so the runbook has a single
+    // record per tick.
+    const reminders = await runReminders(new Date(), { lockHeld: true });
+    for (const [key, value] of Object.entries(reminders.stats)) {
+      stats[`reminder_${key}`] = value;
+    }
+    if (!reminders.ok) {
+      stats.reminder_failed = 1;
+      const message = reminders.error ?? "reminders_failed";
+      console.error("reminder engine failed", message);
+      await finishRun(runId, stats, message);
+      return { ok: false, error: message, stats };
+    }
+
     await finishRun(runId, stats);
     return { ok: true, stats };
   } catch (error) {
@@ -224,6 +240,6 @@ export async function runAutomation(): Promise<{
     await finishRun(runId, stats, message);
     return { ok: false, error: message, stats };
   } finally {
-    await releaseLock();
+    await releaseCronLock(owner);
   }
 }

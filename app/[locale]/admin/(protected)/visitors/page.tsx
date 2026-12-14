@@ -1,450 +1,391 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
-import { ChevronLeft, Plus, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus, Search, Users } from "lucide-react";
 
-import { VisitorDetailSheet, type VisitorSheetData } from "@/components/admin/visitor-detail-sheet";
-import { VisitorFilterChips, type FilterChip } from "@/components/admin/visitor-filter-chips";
-import { VisitorSearch } from "@/components/admin/visitor-search";
+import { VisitorSheet } from "@/components/owner/visitor-sheet";
+import { buildWhatsappMessage } from "@/components/owner/messages";
+import { buttonVariants } from "@/components/system/button";
+import { EmptyState } from "@/components/system/empty-state";
+import { PageTitle } from "@/components/system/stat-tile";
 import { requireAdmin } from "@/lib/auth/guard";
-import { getCustomerById } from "@/lib/db/queries/customers";
-import { getCustomerOutcomes } from "@/lib/db/queries/today";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
-import { remainingHoursLabel } from "@/lib/domain/time";
-import { getOwnerCopy } from "@/lib/i18n/owner";
+import { hoursBetween } from "@/lib/domain/time";
+import { formatHours, formatVisitors, getCopy } from "@/lib/i18n/v2";
 
 import {
-  getCustomerPromise,
-  getPromiseCustomerStatuses,
-  promiseSlotLabel,
-  promiseStatusLabel,
-  type CustomerPromiseBadge,
-} from "../promises/promise-day";
-import { getVisitorDirectory, type VisitorListRow } from "./visitor-data";
+  VISITORS_PAGE_SIZE,
+  VISITOR_FILTERS,
+  getVisitorCard,
+  searchVisitors,
+  type VisitorFilter,
+  type VisitorListRow,
+} from "./visitor-data";
 
-export const metadata: Metadata = { title: "الزوار", robots: { index: false } };
-
-const FILTERS = ["all", "open", "expiring", "promised", "returned"] as const;
-type VisitorFilter = (typeof FILTERS)[number];
-
-function parseFilter(raw: string | undefined): VisitorFilter {
-  return FILTERS.find((filter) => filter === raw) ?? "all";
-}
-
-const TERMINAL_OUTCOMES = new Set(["returned", "bought", "lost"]);
-const RETURNED_OUTCOMES = new Set(["returned", "bought"]);
+export const metadata: Metadata = { title: "Visiteurs", robots: { index: false } };
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseFilter(raw: string | undefined): VisitorFilter {
+  return VISITOR_FILTERS.find((filter) => filter === raw) ?? "all";
+}
+
+function parsePage(raw: string | undefined): number {
+  const value = Number.parseInt(raw ?? "1", 10);
+  return Number.isFinite(value) && value > 0 ? value : 1;
+}
 
 export default async function VisitorsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string; filter?: string; visitor?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    filter?: string;
+    page?: string;
+    visitor?: string;
+  }>;
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const copy = getOwnerCopy(locale);
-  await requireAdmin(locale);
+  const copy = getCopy(locale);
+  const settings = await requireAdmin(locale);
+  const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
 
-  const { q = "", filter: rawFilter, visitor } = await searchParams;
+  const {
+    q = "",
+    filter: rawFilter,
+    page: rawPage,
+    visitor,
+  } = await searchParams;
+  const query = q.trim().slice(0, 80);
   const filter = parseFilter(rawFilter);
-  const query = q.trim();
+  const page = parsePage(rawPage);
 
-  const rows = await getVisitorDirectory();
-  const promiseMap = await getPromiseCustomerStatuses(rows.map((row) => row.customerId));
+  const { rows, total } = await searchVisitors({
+    query,
+    filter,
+    page: page - 1,
+    locale,
+  });
+  const pages = Math.max(1, Math.ceil(total / VISITORS_PAGE_SIZE));
+
   const selectedId = visitor && UUID_RE.test(visitor) ? visitor : null;
-
-  const t =
-    locale === "ar"
-      ? {
-          title: "الزوار",
-          subtitle: "كل زوار المتجر. اضغط على زائر باش تشوف الملف، الهدية والسجل.",
-          newVisitor: "زائر جديد",
-          filtersLabel: "فلترة الزوار",
-          all: "الكل",
-          open: "بلا متابعة",
-          expiring: "ينتهي قريباً",
-          promised: "عندهم وعد",
-          returned: "رجعو/شراو",
-          searchLabel: "بحث في الزوار",
-          searchPlaceholder: "الاسم أو الهاتف",
-          search: "بحث",
-          clear: "مسح البحث",
-          emptyAllTitle: "ما كانش زوار بعد.",
-          emptyAllBody: "سجّل أول زائر كي يجي للمحل، ولا خلّيه يسجّل بروحو من البوستر.",
-          emptySearch: "ما لقيناش زوار بهذا البحث.",
-          emptyFilter: "ما كانش زوار في هذا الفلتر.",
-          emptyPromised: "ما كانش زوار عندهم وعد. الوعد يتسجّل من بطاقة الزبون.",
-          resetSearch: "امسح البحث",
-          showAll: "شوف الكل",
-          registerFirst: "سجّل أول زائر",
-          openPoster: "افتح البوستر",
-          visitor: "زائر",
-          buyer: "عميل",
-          promise: "وعد",
-          noVoucher: "بلا هدية",
-          used: "الهدية استُعملت",
-          expired: "الهدية انتهت",
-          last: "آخر نتيجة",
-          notFound: "ما لقيناش هذا الزائر. يمكن تحذف.",
-          close: "إغلاق",
-          results: "زائر",
-          limitNote: "نعرضو آخر 250 زائر.",
-        }
-      : {
-          title: "Visiteurs",
-          subtitle: "Tous les visiteurs. Touchez un visiteur pour voir sa fiche, son cadeau et son historique.",
-          newVisitor: "Nouveau",
-          filtersLabel: "Filtrer les visiteurs",
-          all: "Tous",
-          open: "À suivre",
-          expiring: "Expire bientôt",
-          promised: "Avec promesse",
-          returned: "Revenus/achats",
-          searchLabel: "Rechercher un visiteur",
-          searchPlaceholder: "Nom ou téléphone",
-          search: "Chercher",
-          clear: "Effacer la recherche",
-          emptyAllTitle: "Aucun visiteur pour l'instant.",
-          emptyAllBody: "Enregistrez le premier visiteur, ou laissez-le s'inscrire depuis l'affiche.",
-          emptySearch: "Aucun visiteur pour cette recherche.",
-          emptyFilter: "Aucun visiteur dans ce filtre.",
-          emptyPromised: "Aucune promesse enregistrée. La promesse se crée depuis la carte du visiteur.",
-          resetSearch: "Effacer la recherche",
-          showAll: "Voir tous",
-          registerFirst: "Enregistrer un visiteur",
-          openPoster: "Ouvrir l'affiche",
-          visitor: "Visiteur",
-          buyer: "Client",
-          promise: "Promesse",
-          noVoucher: "Sans cadeau",
-          used: "Cadeau utilisé",
-          expired: "Cadeau expiré",
-          last: "Dernier résultat",
-          notFound: "Visiteur introuvable. Il a peut-être été supprimé.",
-          close: "Fermer",
-          results: "visiteurs",
-          limitNote: "Les 250 derniers visiteurs sont affichés.",
-        };
-
-  const digits = query.replace(/\D/g, "");
-  const matchesQuery = (row: VisitorListRow) => {
-    if (!query) return true;
-    if (row.name.toLowerCase().includes(query.toLowerCase())) return true;
-    return digits.length >= 2 && row.phone.includes(digits);
-  };
-
-  const isPromise = (row: VisitorListRow) => {
-    const badge = promiseMap.get(row.customerId);
-    return Boolean(badge && badge.status === "scheduled");
-  };
-  const isOpen = (row: VisitorListRow) =>
-    !row.lastOutcome || !TERMINAL_OUTCOMES.has(row.lastOutcome);
-  const isReturned = (row: VisitorListRow) =>
-    Boolean(row.lastOutcome && RETURNED_OUTCOMES.has(row.lastOutcome));
-  const isExpiring = (row: VisitorListRow) => {
-    if (!row.expiresAt || row.usedAt) return false;
-    return row.urgent;
-  };
-
-  const searched = rows.filter(matchesQuery);
-  const predicate: Record<VisitorFilter, (row: VisitorListRow) => boolean> = {
-    all: () => true,
-    open: isOpen,
-    expiring: isExpiring,
-    promised: isPromise,
-    returned: isReturned,
-  };
-  const visible = searched.filter(predicate[filter]);
-  const counts: Record<VisitorFilter, number> = {
-    all: searched.length,
-    open: searched.filter(isOpen).length,
-    expiring: searched.filter(isExpiring).length,
-    promised: searched.filter(isPromise).length,
-    returned: searched.filter(isReturned).length,
-  };
+  const selected = selectedId ? await getVisitorCard(selectedId, locale) : null;
 
   const href = (next: {
     q?: string;
     filter?: VisitorFilter;
-    includeVisitor?: string | null;
-  }) => {
+    page?: number;
+    visitor?: string | null;
+  }): string => {
     const search = new URLSearchParams();
     const nextQuery = next.q ?? query;
     const nextFilter = next.filter ?? filter;
+    const nextPage = next.page ?? page;
     if (nextQuery) search.set("q", nextQuery);
     if (nextFilter !== "all") search.set("filter", nextFilter);
-    if (next.includeVisitor) search.set("visitor", next.includeVisitor);
+    if (nextPage > 1) search.set("page", String(nextPage));
+    if (next.visitor) search.set("visitor", next.visitor);
     const suffix = search.toString();
     return `/${locale}/admin/visitors${suffix ? `?${suffix}` : ""}`;
   };
 
-  const chips: FilterChip[] = [
-    { key: "all", label: t.all, href: href({ filter: "all" }), active: filter === "all", count: counts.all },
-    { key: "open", label: t.open, href: href({ filter: "open" }), active: filter === "open", count: counts.open },
-    {
-      key: "expiring",
-      label: t.expiring,
-      href: href({ filter: "expiring" }),
-      active: filter === "expiring",
-      count: counts.expiring,
-    },
-    {
-      key: "promised",
-      label: t.promised,
-      href: href({ filter: "promised" }),
-      active: filter === "promised",
-      count: counts.promised,
-    },
-    {
-      key: "returned",
-      label: t.returned,
-      href: href({ filter: "returned" }),
-      active: filter === "returned",
-      count: counts.returned,
-    },
-  ];
+  const now = new Date();
+  const giftLine = (row: VisitorListRow): string | null => {
+    const status = row.usedAt
+      ? copy.sheet.giftUsed
+      : row.expiresAt && hoursBetween(now, row.expiresAt) <= 0
+        ? copy.sheet.giftExpired
+        : row.expiresAt
+          ? copy.sheet.giftRemaining.replace(
+              "{hours}",
+              formatHours(locale, Math.max(1, hoursBetween(now, row.expiresAt))),
+            )
+          : null;
+    const giftName =
+      settings.giftNameAr && settings.giftNameFr
+        ? locale === "ar"
+          ? settings.giftNameAr
+          : settings.giftNameFr
+        : null;
+    if (!giftName && !status) return null;
+    return [giftName, status].filter(Boolean).join(" · ");
+  };
 
-  let sheet: {
-    data: VisitorSheetData;
-    promise: { label: string; slotAtLabel: string } | null;
-  } | null = null;
-
-  if (selectedId) {
-    const customer = await getCustomerById(selectedId);
-    if (customer) {
-      const [outcomes, latestPromise] = await Promise.all([
-        getCustomerOutcomes(customer.id),
-        getCustomerPromise(customer.id),
-      ]);
-      const badge: CustomerPromiseBadge | null = latestPromise;
-      sheet = {
-        data: {
-          id: customer.id,
-          publicToken: customer.publicToken,
-          name: customer.name,
-          phone: customer.phone,
-          customerLocale: customer.locale === "fr" ? "fr" : "ar",
-          stage: customer.stage === "buyer" ? "buyer" : "visitor",
-          createdAt: customer.createdAt.toISOString(),
-          points: customer.points,
-          whatsappOptIn: customer.whatsappOptIn,
-          vouchers: customer.vouchers.map((voucher) => ({
-            code: voucher.code,
-            title: locale === "ar" ? voucher.titleAr : voucher.titleFr,
-            expiresAt: voucher.expiresAt.toISOString(),
-            usedAt: voucher.usedAt?.toISOString() ?? null,
-          })),
-          outcomes: outcomes.map((outcome: { kind: string; created_at: string }) => ({
-            kind: outcome.kind,
-            createdAt: new Date(outcome.created_at).toISOString(),
-          })),
-        },
-        promise: badge
-          ? {
-              label: promiseStatusLabel(badge.status, locale),
-              slotAtLabel: promiseSlotLabel(badge.slotAt, locale),
-            }
-          : null,
-      };
+  const outcomeLabel = (kind: string | null): string | null => {
+    switch (kind) {
+      case "returned":
+        return copy.outcome.returned;
+      case "bought":
+        return copy.outcome.bought;
+      case "lost":
+        return copy.outcome.lost;
+      case "gift_used":
+        return copy.outcome.gift;
+      default:
+        return null;
     }
-  }
+  };
+
+  const isFiltered = filter !== "all" || query.length > 0;
 
   return (
-    <div className="space-y-0">
-      <div className="flex items-start justify-between gap-3 pb-3">
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-8 text-foreground">{t.title}</h1>
-          <p className="text-[12px] leading-5 text-muted-foreground">
-            <bdi>{visible.length}</bdi> {t.results}
-            {query ? ` · «${query}»` : ""}
-          </p>
-          <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{t.subtitle}</p>
-        </div>
-        <Link
-          href={`/${locale}/admin/new`}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 bg-tape px-3 text-[12px] font-semibold text-primary-foreground active:bg-tape/90"
-        >
-          <Plus className="size-4" aria-hidden="true" strokeWidth={2} />
-          {t.newVisitor}
-        </Link>
-      </div>
-
-      <div className="space-y-2 pb-3">
-        <VisitorSearch
-          action={`/${locale}/admin/visitors`}
-          id="visitors-search"
-          defaultValue={query}
-          label={t.searchLabel}
-          placeholder={t.searchPlaceholder}
-          submitLabel={t.search}
-          clearHref={query ? href({ q: "" }) : undefined}
-          clearLabel={t.clear}
-          hidden={{ filter: filter === "all" ? undefined : filter }}
-        />
-        <VisitorFilterChips label={t.filtersLabel} chips={chips} />
-      </div>
-
-      {rows.length === 0 ? (
-        <section className="border-y border-foreground/15 bg-card px-4 py-10 text-center">
-          <Users
-            className="mx-auto size-8 text-muted-foreground/70"
-            aria-hidden="true"
-            strokeWidth={1.5}
-          />
-          <p className="mt-2 text-[15px] font-semibold leading-6 text-foreground">
-            {t.emptyAllTitle}
-          </p>
-          <p className="mx-auto mt-1 max-w-xs text-[12px] leading-5 text-muted-foreground">
-            {t.emptyAllBody}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+    <div className="space-y-3">
+      <PageTitle
+        title={copy.visitors.title}
+        subtitle={
+          <>
+            <span className="block">{formatVisitors(locale, total)}</span>
+            {query ? (
+              <span className="block truncate text-caption">«{query}»</span>
+            ) : null}
+          </>
+        }
+        actions={
+          <span className="flex items-center gap-1">
+            {/* API route returns a CSV attachment; a plain anchor is correct. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
+              href="/api/export/contacts"
+              aria-label={copy.visitors.export}
+              className="inline-flex size-11 items-center justify-center rounded-full bg-card text-foreground/70 active:bg-overlay-press"
+            >
+              <Download className="size-5" aria-hidden="true" strokeWidth={1.7} />
+            </a>
             <Link
               href={`/${locale}/admin/new`}
-              className="inline-flex h-11 items-center bg-tape px-3 text-[12px] font-semibold text-primary-foreground active:bg-tape/90"
+              aria-label={copy.today.emptyPrimary}
+              className="inline-flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground active:bg-primary-pressed"
             >
-              {t.registerFirst}
+              <Plus className="size-5" aria-hidden="true" strokeWidth={2} />
             </Link>
-            <Link
-              href={`/${locale}/admin/poster`}
-              className="inline-flex h-11 items-center border border-foreground/20 px-3 text-[12px] font-semibold text-foreground active:bg-muted"
-            >
-              {t.openPoster}
-            </Link>
-          </div>
-        </section>
-      ) : visible.length === 0 ? (
-        <section className="border-y border-foreground/15 bg-card px-4 py-10 text-center">
-          <Users
-            className="mx-auto size-8 text-muted-foreground/70"
+          </span>
+        }
+      />
+
+      <Form
+        action={`/${locale}/admin/visitors`}
+        role="search"
+        className="flex items-center gap-2"
+      >
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">{copy.visitors.search}</span>
+          <Search
+            className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground"
             aria-hidden="true"
-            strokeWidth={1.5}
+            strokeWidth={1.8}
           />
-          <p className="mt-2 text-[15px] font-semibold leading-6 text-foreground">
-            {query
-              ? t.emptySearch
-              : filter === "promised"
-                ? t.emptyPromised
-                : t.emptyFilter}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            {query ? (
-              <Link
-                href={href({ q: "" })}
-                className="inline-flex h-11 items-center border border-foreground/20 px-3 text-[12px] font-semibold text-foreground active:bg-muted"
-              >
-                {t.resetSearch}
-              </Link>
-            ) : null}
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder={copy.visitors.searchPlaceholder}
+            className="h-11 w-full rounded-[12px] border border-separator bg-card ps-9 pe-3 text-body text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-brand"
+          />
+        </label>
+        {filter !== "all" ? (
+          <input type="hidden" name="filter" value={filter} />
+        ) : null}
+        {query ? (
+          <Link
+            href={href({ q: "" })}
+            className="inline-flex h-11 shrink-0 items-center rounded-[12px] px-3 text-footnote font-semibold text-brand active:bg-overlay-press"
+          >
+            {copy.visitors.clear}
+          </Link>
+        ) : null}
+      </Form>
+
+      <nav
+        aria-label={copy.visitors.title}
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5"
+      >
+        {VISITOR_FILTERS.map((key) => {
+          const active = key === filter;
+          return (
             <Link
-              href={href({ filter: "all" })}
-              className="inline-flex h-11 items-center border border-tape px-3 text-[12px] font-semibold text-tape active:bg-tape/5"
+              key={key}
+              href={href({ filter: key, page: 1, visitor: null })}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-footnote font-semibold ${
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-card text-foreground/70 active:bg-overlay-press"
+              }`}
             >
-              {t.showAll}
+              {copy.visitors.filter[key]}
             </Link>
-          </div>
-        </section>
-      ) : (
-        <section aria-live="polite">
-          {visible.map((row) => {
-            const badge = promiseMap.get(row.customerId);
-            const voucherTitle =
-              locale === "ar" ? row.voucherTitleAr : row.voucherTitleFr;
-            const expiry = row.expiresAt
-              ? row.usedAt
-                ? t.used
-                : row.expired
-                  ? t.expired
-                  : `${copy.card.expires} ${remainingHoursLabel(row.expiresAt, locale)}`
-              : null;
-            const lastOutcome = row.lastOutcome
-              ? outcomeLabel(row.lastOutcome, copy)
-              : null;
-            return (
+          );
+        })}
+      </nav>
+
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={<Users aria-hidden="true" />}
+          title={
+            isFiltered
+              ? query
+                ? copy.empty.search
+                : copy.empty.filter
+              : copy.visitors.empty
+          }
+          primary={
+            isFiltered ? (
               <Link
-                key={row.customerId}
-                href={href({ includeVisitor: row.customerId })}
-                className="flex min-h-[64px] items-center gap-2 border-b border-foreground/15 py-2.5 active:bg-muted/60"
+                href={`/${locale}/admin/visitors`}
+                className={buttonVariants({ variant: "secondary", size: "lg" })}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                    <p className="max-w-full truncate text-[15px] font-semibold leading-5 text-foreground">
-                      {row.name}
-                    </p>
-                    <span className="inline-flex h-5 items-center border border-foreground/20 px-1 text-[10px] font-semibold text-muted-foreground">
-                      {row.stage === "buyer" ? t.buyer : t.visitor}
-                    </span>
-                    {badge && badge.status === "scheduled" ? (
-                      <span className="inline-flex h-5 items-center gap-1 bg-tape px-1.5 text-[10px] font-semibold text-primary-foreground">
-                        {t.promise} <bdi dir="ltr">{promiseSlotLabel(badge.slotAt, locale)}</bdi>
-                      </span>
-                    ) : null}
-                    {isReturned(row) ? (
-                      <span className="inline-flex h-5 items-center bg-success/10 px-1.5 text-[10px] font-semibold text-success-foreground">
-                        {lastOutcome}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-[11px] leading-4 text-muted-foreground" dir="ltr">
-                    {formatAlgerianPhoneLocal(row.phone)}
-                  </p>
-                  <p className="mt-0.5 truncate text-[12px] leading-5 text-foreground/75">
-                    {voucherTitle ?? t.noVoucher}
-                    {expiry ? ` · ${expiry}` : ""}
-                  </p>
-                </div>
-                <ChevronLeft
-                  className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-                  aria-hidden="true"
-                  strokeWidth={1.8}
-                />
+                {copy.visitors.reset}
               </Link>
-            );
-          })}
+            ) : (
+              <Link
+                href={`/${locale}/admin/new`}
+                className={buttonVariants({ variant: "primary", size: "lg" })}
+              >
+                {copy.today.emptyPrimary}
+              </Link>
+            )
+          }
+        />
+      ) : (
+        <section
+          aria-live="polite"
+          className="overflow-hidden rounded-[20px] bg-card"
+        >
+          <ul className="divide-y divide-separator/70">
+            {rows.map((row) => {
+              const lastLabel = outcomeLabel(row.lastOutcome);
+              const line = giftLine(row);
+              return (
+                <li key={row.customerId}>
+                  <Link
+                    href={href({ visitor: row.customerId })}
+                    className="flex min-h-16 items-center gap-3 px-4 py-2.5 pressable"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate text-body font-semibold text-foreground">
+                          {row.name}
+                        </span>
+                        {row.stage === "buyer" ? (
+                          <span className="shrink-0 text-caption font-semibold text-brand">
+                            {copy.today.reason.buyer}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span
+                        className="mt-0.5 block text-footnote text-muted-foreground"
+                        dir="ltr"
+                      >
+                        {formatAlgerianPhoneLocal(row.phone)}
+                      </span>
+                      {line ? (
+                        <span className="mt-0.5 block truncate text-caption text-muted-foreground">
+                          {line}
+                        </span>
+                      ) : null}
+                    </span>
+                    {lastLabel ? (
+                      <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-caption font-semibold text-success">
+                        {lastLabel}
+                      </span>
+                    ) : null}
+                    <ChevronRight
+                      className="size-4 shrink-0 text-muted-foreground/70 rtl:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
-      {rows.length >= 250 ? (
-        <p className="pt-3 text-center text-[11px] leading-5 text-muted-foreground/80">
-          {t.limitNote}
-        </p>
-      ) : null}
-
-      {selectedId && !sheet ? (
-        <p
-          role="alert"
-          className="mt-3 border border-destructive/30 bg-destructive/5 px-4 py-3 text-[13px] leading-5 text-destructive-foreground"
+      {pages > 1 ? (
+        <nav
+          aria-label={copy.visitors.title}
+          className="flex items-center justify-between gap-2 pt-1"
         >
-          {t.notFound}
-        </p>
+          {page > 1 ? (
+            <Link
+              href={href({ page: page - 1, visitor: null })}
+              className="inline-flex h-11 items-center gap-1 rounded-[12px] px-3 text-footnote font-semibold text-brand active:bg-overlay-press"
+            >
+              <ChevronLeft
+                className="size-4 rtl:rotate-180"
+                aria-hidden="true"
+                strokeWidth={1.8}
+              />
+              {copy.aria.previous}
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          <span className="num text-footnote text-muted-foreground">
+            <bdi>
+              {page} / {pages}
+            </bdi>
+          </span>
+          {page < pages ? (
+            <Link
+              href={href({ page: page + 1, visitor: null })}
+              className="inline-flex h-11 items-center gap-1 rounded-[12px] px-3 text-footnote font-semibold text-brand active:bg-overlay-press"
+            >
+              {copy.visitors.loadMore}
+              <ChevronLeft
+                className="size-4 rotate-180 rtl:rotate-0"
+                aria-hidden="true"
+                strokeWidth={1.8}
+              />
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+        </nav>
       ) : null}
 
-      {sheet ? (
-        <VisitorDetailSheet
+      {selected ? (
+        <VisitorSheet
           locale={locale}
-          data={sheet.data}
-          promise={sheet.promise}
-          closeHref={href({})}
-          cardHref={`/${locale}/card/${sheet.data.publicToken}`}
+          customer={{
+            customerId: selected.customerId,
+            publicToken: selected.publicToken,
+            name: selected.name,
+            phone: selected.phone,
+            createdAt: selected.createdAt,
+            stage: selected.stage,
+            whatsappOptIn: selected.whatsappOptIn,
+            voucherTitle:
+              settings.giftNameAr && settings.giftNameFr
+                ? locale === "ar"
+                  ? settings.giftNameAr
+                  : settings.giftNameFr
+                : selected.voucherTitle,
+            expiresAt: selected.expiresAt,
+            usedAt: selected.usedAt,
+            lastOutcome: selected.lastOutcome,
+            lastOutcomeAt: selected.lastOutcomeAt,
+            note: selected.note,
+          }}
+          shopName={shopName}
+          message={buildWhatsappMessage({
+            locale,
+            variant: "followUp",
+            name: selected.name,
+            shopName,
+            expiresAt: selected.expiresAt,
+            now,
+          })}
+          closeHref={href({ visitor: null })}
         />
       ) : null}
     </div>
   );
-}
-
-function outcomeLabel(
-  kind: string,
-  copy: ReturnType<typeof getOwnerCopy>,
-): string {
-  const labels: Record<string, string> = {
-    contacted: copy.scan.contacted,
-    returned: copy.scan.returned,
-    bought: copy.scan.bought,
-    lost: copy.scan.lost,
-    gift_used: copy.scan.useGift,
-  };
-  return labels[kind] ?? kind;
 }

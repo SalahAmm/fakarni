@@ -22,6 +22,20 @@
       "when": 1796979891381,
       "tag": "0002_numerous_komodo",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796999184619,
+      "tag": "0003_fine_vision",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797228624159,
+      "tag": "0004_copy_defaults",
+      "breakpoints": true
     }
   ]
 }

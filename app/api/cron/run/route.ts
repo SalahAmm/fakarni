@@ -16,7 +16,10 @@ async function handle(request: Request) {
     return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
   const result = await runAutomation();
-  return Response.json(result, { status: result.ok ? 200 : 500 });
+  // `locked` means another worker owns the lease; that is a healthy tick, not a
+  // failure, so the scheduler must see 200 or it will retry-storm.
+  const status = result.ok || result.locked ? 200 : 500;
+  return Response.json(result, { status });
 }
 
 export async function GET(request: Request) {

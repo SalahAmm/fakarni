@@ -1,14 +1,44 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Shield } from "lucide-react";
+import type { ReactNode } from "react";
 
+import { NavBar } from "@/components/system/nav-bar";
+import { logoutCustomerAction } from "@/lib/actions/claim";
+import { readCustomerSession } from "@/lib/auth/session";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { whatsappHref } from "@/lib/domain/whatsapp";
-import { getDictionary } from "@/lib/i18n";
+import { getCopy } from "@/lib/i18n/v2";
 
-export const metadata: Metadata = {
-  title: "الخصوصية · Confidentialité",
-};
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  return {
+    title: getCopy(locale).privacy.title,
+    robots: { index: false, follow: false },
+  };
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-[20px] bg-card p-4">
+      <h2 className="text-headline font-semibold text-foreground">{title}</h2>
+      <div className="mt-1 text-callout leading-6 text-muted-foreground">{children}</div>
+    </section>
+  );
+}
 
 export default async function PrivacyPage({
   params,
@@ -17,64 +47,73 @@ export default async function PrivacyPage({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const dict = getDictionary(locale);
   const settings = await getPublicSettings();
-  if (!settings) return null;
+  const session = await readCustomerSession();
+  const copy = getCopy(locale);
+  const backHref = session
+    ? `/${locale}/card/${session.cardToken}`
+    : `/${locale}/claim`;
+  const deleteHref = settings
+    ? whatsappHref(settings.whatsappE164, copy.privacy.deleteMessage)
+    : null;
 
   return (
-    <div className="mx-auto max-w-[480px]">
-      <p className="text-[11px] font-semibold leading-4 text-muted-foreground">{dict.brand.name}</p>
-      <h1 className="mt-1 text-[22px] font-semibold leading-[30px] text-foreground">{dict.privacy.title}</h1>
-      <p className="mt-3 text-[13px] leading-5 text-muted-foreground">{dict.privacy.intro}</p>
-
-      <div className="mt-6 space-y-6">
-        <section>
-          <h2 className="text-[16px] font-semibold leading-6 text-foreground">{dict.privacy.dataTitle}</h2>
-          <ul className="mt-2 space-y-2 text-[13px] leading-5 text-muted-foreground">
-            {dict.privacy.data.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="mt-2 size-1.5 shrink-0 bg-thread" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2 className="text-[16px] font-semibold leading-6 text-foreground">{dict.privacy.useTitle}</h2>
-          <ul className="mt-2 space-y-2 text-[13px] leading-5 text-muted-foreground">
-            {dict.privacy.use.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="mt-2 size-1.5 shrink-0 bg-tape" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2 className="text-[16px] font-semibold leading-6 text-foreground">{dict.privacy.rightsTitle}</h2>
-          <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{dict.privacy.rights}</p>
-        </section>
-        <section>
-          <h2 className="text-[16px] font-semibold leading-6 text-foreground">{dict.privacy.contactTitle}</h2>
-          <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{dict.privacy.contact}</p>
-          <a
-            href={whatsappHref(settings.whatsappE164, dict.common.whatsapp)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex h-12 items-center rounded-none bg-tape px-4 text-[13px] font-semibold text-primary-foreground"
-          >
-            {dict.common.whatsapp}
-          </a>
-        </section>
-        <p className="border-s-2 border-thread px-3 text-[12px] leading-5 text-muted-foreground">
-          {dict.privacy.noTrackers}
+    <div className="min-h-dvh bg-background">
+      <NavBar
+        title={copy.privacy.title}
+        backHref={backHref}
+        backLabel={copy.privacy.back}
+      />
+      <main className="screen space-y-3">
+        <div className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand-soft-foreground">
+          <Shield className="size-6" aria-hidden="true" />
+        </div>
+        <p className="text-body text-foreground text-pretty">{copy.privacy.intro}</p>
+        <p className="text-callout font-medium text-foreground">
+          {copy.privacy.notTracking}
         </p>
-      </div>
-      <p className="mt-8 text-[13px]">
-        <Link href={`/${locale}/claim`} className="font-semibold text-tape">
-          {dict.card.backHome}
-        </Link>
-      </p>
+
+        <Section title={copy.privacy.whyTitle}>
+          <p>{copy.privacy.why}</p>
+        </Section>
+        <Section title={copy.privacy.whoTitle}>
+          <p>{copy.privacy.who}</p>
+        </Section>
+        <Section title={copy.privacy.rightsTitle}>
+          <p>{copy.privacy.rights}</p>
+          {deleteHref ? (
+            <a
+              href={deleteHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex text-body font-semibold text-brand"
+            >
+              {copy.privacy.deleteCta}
+            </a>
+          ) : null}
+        </Section>
+
+        {session ? (
+          <Section title={copy.privacy.clearTitle}>
+            <p>{copy.privacy.clearBody}</p>
+            <form action={logoutCustomerAction} className="mt-3">
+              <input type="hidden" name="locale" value={locale} />
+              <button
+                type="submit"
+                className="inline-flex h-11 items-center justify-center rounded-[14px] bg-destructive/10 px-4 text-callout font-semibold text-destructive active:bg-destructive/20"
+              >
+                {copy.privacy.clearCta}
+              </button>
+            </form>
+          </Section>
+        ) : null}
+
+        <p className="pt-2 text-center text-footnote text-muted-foreground">
+          <a href={`/${locale}/admin`} className="font-medium text-muted-foreground underline underline-offset-2">
+            {copy.privacy.ownerLink}
+          </a>
+        </p>
+      </main>
     </div>
   );
 }

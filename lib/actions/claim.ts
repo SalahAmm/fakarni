@@ -9,22 +9,14 @@ import { getWriteDb } from "@/lib/db/write";
 import { getReadDb } from "@/lib/db/read";
 import { customers, events, vouchers } from "@/lib/db/schema";
 import { getSettingsRow } from "@/lib/db/queries/public";
-import {
-  clearCustomerSession,
-  createCustomerSession,
-} from "@/lib/auth/session";
-import {
-  checkRateLimit,
-  clientIpFromHeaders,
-} from "@/lib/security/rate-limit";
-import {
-  createCardToken,
-  createReferralCode,
-  createVoucherCode,
-} from "@/lib/domain/codes";
+import { clearCustomerSession, createCustomerSession } from "@/lib/auth/session";
+import { checkRateLimit, clientIpFromHeaders } from "@/lib/security/rate-limit";
+import { createCardToken, createReferralCode, createVoucherCode } from "@/lib/domain/codes";
+import { nextConsentVersion, whatsappConsentPatch } from "@/lib/domain/consent";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 import { addHours } from "@/lib/domain/time";
+import { insertVoucherReminderPlans } from "@/lib/notifications/plans";
 
 export type ClaimState = {
   error?: string;
@@ -35,7 +27,10 @@ const claimSchema = z.object({
   locale: z.enum(["ar", "fr"]),
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(6).max(30),
-  consent: z.literal(true),
+  // Optional, not `literal(true)`: the form may omit the checkbox and the
+  // server must never infer consent. `true` records the opt-in evidence,
+  // `false` records a withdrawal, omitted leaves an existing record untouched.
+  consent: z.boolean().optional(),
   source: z.string().trim().max(24).optional(),
 });
 
@@ -84,6 +79,13 @@ export async function claimAction(
   const db = getWriteDb();
   let card: { id: string; publicToken: string } | null = null;
 
+  const shop = {
+    shopNameAr: settings.shopNameAr,
+    shopNameFr: settings.shopNameFr,
+    giftNameAr: settings.giftNameAr,
+    giftNameFr: settings.giftNameFr,
+  };
+
   try {
     card = await db.transaction(async (tx) => {
       const existingRows = await tx
@@ -92,9 +94,43 @@ export async function claimAction(
         .where(eq(customers.phone, phone))
         .limit(1);
       const existing = existingRows[0];
+      const now = new Date();
+      const consentPatch =
+        data.consent === undefined ? {} : whatsappConsentPatch(data.consent, now, "claim");
+
+      // Voucher + both reminder plans are written in the same transaction, so
+      // a claimed card can never exist without its T−12h / T−6h plans (the
+      // cron backfill remains as a safety net).
+      const createVoucher = async (customerId: string, customerName: string) => {
+        const insertedVoucher = await tx
+          .insert(vouchers)
+          .values({
+            code: createVoucherCode(),
+            customerId,
+            kind: "visitor",
+            titleAr: settings.offerTitleAr,
+            titleFr: settings.offerTitleFr,
+            descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
+            descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
+            issuedAt: now,
+            expiresAt: addHours(now, settings.voucherHours),
+          })
+          .returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
+        const voucher = insertedVoucher[0];
+        if (!voucher) throw new Error("voucher_not_created");
+        await insertVoucherReminderPlans(tx, {
+          customerId,
+          voucherId: voucher.id,
+          customerName,
+          expiresAt: voucher.expiresAt,
+          shop,
+          leadHours: settings.reminderLeadHours,
+          finalHours: settings.finalNudgeHours,
+          now,
+        });
+      };
 
       if (existing) {
-        const now = new Date();
         if (existing.deletedAt) {
           const publicToken = createCardToken();
           await tx
@@ -104,37 +140,35 @@ export async function claimAction(
               name: data.name,
               locale,
               deletedAt: null,
-              whatsappOptIn: data.consent,
-              consentAt: data.consent ? now : null,
+              ...consentPatch,
+              ...(data.consent === undefined
+                ? {}
+                : { consentVersion: nextConsentVersion(existing.consentVersion) }),
               updatedAt: now,
             })
             .where(eq(customers.id, existing.id));
-          await tx.insert(vouchers).values({
-            code: createVoucherCode(),
+          await createVoucher(existing.id, data.name);
+          await tx.insert(events).values({
+            type: "claim",
             customerId: existing.id,
-            kind: "visitor",
-            titleAr: settings.offerTitleAr,
-            titleFr: settings.offerTitleFr,
-            descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
-            descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
-            issuedAt: now,
-            expiresAt: addHours(now, settings.voucherHours),
+            meta: { locale, source: data.source ?? "qr", reactivated: true },
           });
           return { id: existing.id, publicToken };
         }
-        await tx
-          .update(customers)
-          .set({
-            whatsappOptIn: data.consent,
-            consentAt: data.consent ? now : null,
-            updatedAt: now,
-          })
-          .where(eq(customers.id, existing.id));
+        if (data.consent !== undefined) {
+          await tx
+            .update(customers)
+            .set({
+              ...consentPatch,
+              consentVersion: nextConsentVersion(existing.consentVersion),
+              updatedAt: now,
+            })
+            .where(eq(customers.id, existing.id));
+        }
         return { id: existing.id, publicToken: existing.publicToken };
       }
 
       const publicToken = createCardToken();
-      const now = new Date();
       const insertedRows = await tx
         .insert(customers)
         .values({
@@ -144,24 +178,14 @@ export async function claimAction(
           locale,
           referralCode: createReferralCode(),
           stage: "visitor",
-          whatsappOptIn: data.consent,
-          consentAt: data.consent ? now : null,
+          ...consentPatch,
+          ...(data.consent === undefined ? {} : { consentVersion: data.consent ? 1 : 0 }),
         })
         .returning({ id: customers.id, publicToken: customers.publicToken });
       const inserted = insertedRows[0];
       if (!inserted) throw new Error("customer_not_created");
 
-      await tx.insert(vouchers).values({
-        code: createVoucherCode(),
-        customerId: inserted.id,
-        kind: "visitor",
-        titleAr: settings.offerTitleAr,
-        titleFr: settings.offerTitleFr,
-        descriptionAr: `${settings.giftNameAr} — ${settings.offerTermsAr}`,
-        descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
-        issuedAt: now,
-        expiresAt: addHours(now, settings.voucherHours),
-      });
+      await createVoucher(inserted.id, data.name);
 
       await tx.insert(events).values({
         type: "claim",

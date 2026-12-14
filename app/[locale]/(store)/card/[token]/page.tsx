@@ -1,156 +1,182 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { QrCode } from "lucide-react";
 
-import { AppCardActions } from "@/components/app/app-card-actions";
-import { PassTape } from "@/components/app/pass-tape";
-import { PromisePanel } from "@/components/app/promise-panel";
-import { InstallCard } from "@/components/pwa/install-card";
-import { InstallStep } from "@/components/pwa/install-step";
-import { getPromiseOptions } from "@/lib/actions/promises";
+import { InstallProvider } from "@/components/pwa/install-provider";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { InstallRow } from "@/components/customer/install-row";
+import { DirectionProvider } from "@base-ui/react/direction-provider";import { ReminderIsland } from "@/components/customer/reminder-island";
+import { ListGroup, ListRow } from "@/components/system/list";
+import { NavBar } from "@/components/system/nav-bar";
+import { QrCard } from "@/components/system/qr";
+import { buttonVariants } from "@/components/system/button";
 import { getCustomerByToken } from "@/lib/db/queries/customers";
 import { getPublicSettings } from "@/lib/db/queries/public";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
-import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
-import { remainingHoursLabel } from "@/lib/domain/time";
+import { defaultLocale, dirFor, isLocale, type Locale } from "@/lib/domain/locales";
+import { maskPhone } from "@/lib/domain/phone";
+import { hoursBetween } from "@/lib/domain/time";
 import { cardUrl } from "@/lib/domain/urls";
-import { getOwnerCopy } from "@/lib/i18n/owner";
-import { qrSvg } from "@/lib/qr";
+import { whatsappHref } from "@/lib/domain/whatsapp";
+import { formatExpiry, formatRemainingHours, getCopy } from "@/lib/i18n/v2";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Carte VIP",
-  robots: { index: false, follow: false },
-};
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  return {
+    title: getCopy(locale).pass.title,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function CardPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string; token: string }>;
-  searchParams: Promise<{ promise?: string; install?: string }>;
+  searchParams: Promise<{ welcome?: string; install?: string; promise?: string }>;
 }) {
   const { locale: rawLocale, token } = await params;
-  const { promise: promiseResult, install } = await searchParams;
+  const { welcome, install } = await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const copy = getOwnerCopy(locale);
   const settings = await getPublicSettings();
-  if (!settings) return null;
   const customer = await getCustomerByToken(token);
-  if (!customer) notFound();
+  if (!settings || !customer) notFound();
 
-  const activeVoucher = customer.vouchers.find((voucher) => voucher.state === "active") ?? null;
-  const lastVoucher = activeVoucher ?? customer.vouchers[0] ?? null;
-  const link = cardUrl(locale, customer.publicToken);
-  const qr = await qrSvg(link, 240, "#232840", "#ffffff");
-  const localPhone = formatAlgerianPhoneLocal(customer.phone);
-  const expiredOrUsed = lastVoucher && lastVoucher.state !== "active";
-  const promiseState = await getPromiseOptions(customer.publicToken);
+  const copy = getCopy(locale);
+  const shopName = settings.shopName[locale];
+  const giftName = settings.giftName[locale];
+  const activeVoucher =
+    customer.vouchers.find((voucher) => voucher.state === "active") ??
+    customer.vouchers[0] ??
+    null;
+  const expiresAt = activeVoucher?.expiresAt ?? null;
+  const hours = expiresAt ? hoursBetween(new Date(), expiresAt) : 0;
+  const active = Boolean(expiresAt && hours > 0 && !activeVoucher?.usedAt);
+  const qr = cardUrl(locale, customer.publicToken);
+  const whatsappText = copy.pass.whatsappText.replace("{shop}", shopName);
+  const whatsappLink = whatsappHref(settings.whatsappE164, whatsappText);
+  const showWelcome = welcome === "1" || install === "1";
 
   return (
-    <div className="space-y-4">
-      <section className="overflow-hidden rounded-[4px] border border-border bg-card">
-        <div className="h-[3px] w-full bg-tape" />
-        <div className="flex h-9 items-center justify-between px-3">
-          <img
-            src="/brand/plaque.webp"
-            width={640}
-            height={224}
-            alt={settings.shopName[locale]}
-            className="h-7 w-20 object-contain object-left"
-            loading="eager"
-            decoding="async"
-          />
-          <span className="text-[11px] leading-4 text-muted-foreground">
-            {customer.stage === "buyer" ? copy.card.buyer : copy.card.visitor} VIP
-          </span>
-        </div>
-
-        <div className="px-3">
-          <div className="border border-dashed border-thread px-3 py-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[11px] leading-4 text-muted-foreground">{copy.card.title}</p>
-                <h1 className="mt-1 break-words text-[30px] font-semibold leading-[38px] text-foreground">
-                  {customer.name}
-                </h1>
-                <p className="mt-1 text-[15px] leading-[22px] tabular text-foreground/75" dir="ltr">
-                  {localPhone}
-                </p>
-              </div>
-              <span className="mt-1 inline-block size-1.5 shrink-0 bg-thread" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col items-center px-3">
-          <div className="relative rounded-none border border-[#d8d9d8] bg-white p-3">
-            <span className="absolute -left-1 -top-1 size-3 border-l border-t border-foreground/45" />
-            <span className="absolute -right-1 -top-1 size-3 border-r border-t border-foreground/45" />
-            <span className="absolute -bottom-1 -left-1 size-3 border-b border-l border-foreground/45" />
-            <span className="absolute -bottom-1 -right-1 size-3 border-b border-r border-foreground/45" />
-            <div className="size-[176px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
-          </div>
-          <p className="mt-2 flex items-center gap-1.5 text-center text-[12px] leading-5 text-muted-foreground">
-            <QrCode className="size-3.5 shrink-0" aria-hidden="true" />
-            {copy.card.showQr}
+    <DirectionProvider direction={dirFor(locale)}>
+      <ServiceWorkerRegister />
+      <InstallProvider locale={locale}>
+      <div className="min-h-dvh bg-background">
+      <NavBar title={copy.pass.navTitle} />
+      <main className="screen space-y-3">
+        {showWelcome ? (
+          <p className="rounded-[14px] bg-success-soft px-3.5 py-2.5 text-footnote font-medium text-success">
+            {copy.pass.welcome}
           </p>
-        </div>
+        ) : null}
 
-        {activeVoucher ? (
-          <PassTape
-            expiresAt={activeVoucher.expiresAt}
-            hours={settings.voucherHours}
-            locale={locale}
-            initialLabel={remainingHoursLabel(activeVoucher.expiresAt, locale)}
-          />
-        ) : (
-          <div className="border-t border-foreground/15 px-3 py-4 text-center">
-            <p className="text-[13px] font-semibold text-muted-foreground">
-              {lastVoucher?.state === "used" ? copy.card.used : copy.card.expired}
+        <section className="overflow-hidden rounded-[26px] bg-brand-deep p-5 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <p className="truncate text-footnote text-white/70">{shopName}</p>
+            <span className="shrink-0 text-caption text-white/60">
+              {customer.stage === "buyer" ? copy.pass.used : copy.pass.giftLabel}
+            </span>
+          </div>
+
+          <h1 className="mt-2 break-words text-title-1 font-semibold text-white text-balance">
+            {customer.name}
+          </h1>
+          <p className="num mt-0.5 text-callout text-white/75">
+            {maskPhone(customer.phone)}
+          </p>
+
+          <div className="mt-4 flex flex-col items-center">
+            <QrCard value={qr} size={190} />
+            <p className="mt-3 text-center text-footnote text-white/80">
+              {copy.pass.qrCaption}
             </p>
           </div>
-        )}
 
-        <div className="border-t border-dashed border-foreground/30 px-3 py-3">
-          <div className="flex items-start justify-between gap-3">
+          <div className="mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-3">
             <div className="min-w-0">
-              <p className="text-[11px] leading-4 text-muted-foreground">{copy.card.gift}</p>
-              <p className="mt-0.5 text-[16px] font-semibold leading-6 text-foreground">
-                {lastVoucher ? lastVoucher.title[locale] : copy.card.noGift}
+              <p className="text-footnote text-white/70">{copy.pass.giftLabel}</p>
+              <p className="truncate text-body font-semibold text-white">{giftName}</p>
+            </div>
+            <div className="shrink-0 text-end">
+              <p className="text-headline font-semibold text-white">
+                {active
+                  ? formatExpiry(locale, expiresAt as string)
+                  : activeVoucher?.state === "used"
+                    ? copy.pass.used
+                    : copy.pass.expired}
               </p>
-              {lastVoucher ? (
-                <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
-                  {lastVoucher.code}
+              {active ? (
+                <p className="mt-0.5 text-footnote text-white/70">
+                  {formatRemainingHours(locale, hours)}
                 </p>
               ) : null}
             </div>
-            {expiredOrUsed ? (
-              <span className="-rotate-[4deg] whitespace-nowrap border-[1.5px] border-stamp px-2 py-1 text-[12px] font-semibold leading-4 text-stamp">
-                {lastVoucher?.state === "used" ? copy.card.used : copy.card.expired}
-              </span>
-            ) : null}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <InstallStep autoOpen={install === "1"} />
-      <InstallCard />
+        {active ? null : (
+          <div className="rounded-[20px] bg-card p-4 text-center">
+            <p className="text-callout font-medium text-foreground">
+              {activeVoucher?.state === "used"
+                ? copy.pass.usedNote
+                : copy.pass.expiredNote}
+            </p>
+            <Link
+              href={`/${locale}/claim`}
+              className={cn(buttonVariants({ variant: "secondary", size: "default" }), "mt-3")}
+            >
+              {copy.claim.cta}
+            </Link>
+          </div>
+        )}
 
-      <PromisePanel
-        locale={locale}
-        token={customer.publicToken}
-        state={promiseState}
-        result={promiseResult}
-      />
+        <a
+          href={whatsappLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonVariants({ size: "lg" }), "w-full")}
+        >
+          {copy.pass.primary}
+        </a>
 
-      <AppCardActions
-        locale={locale}
-        token={customer.publicToken}
-        shopPhone={settings.whatsappE164}
-        cardUrl={link}
-      />
-
-      <p className="px-1 text-[12px] leading-5 text-muted-foreground">{copy.card.offline}</p>
-    </div>
+        <ListGroup>
+          <ListRow
+            href={`/${locale}/card/${customer.publicToken}/gift`}
+            title={copy.pass.giftRow}
+            subtitle={giftName}
+          />
+          <ReminderIsland
+            token={customer.publicToken}
+            labels={{
+              row: copy.pass.reminderRow,
+              on: copy.pass.reminderOn,
+              title: copy.reminder.title,
+              body: copy.reminder.body,
+              cta: copy.reminder.cta,
+              enabled: copy.reminder.enabled,
+              disable: copy.reminder.disable,
+              ios: copy.reminder.ios,
+              iosCta: copy.reminder.iosCta,
+              denied: copy.reminder.denied,
+              error: copy.reminder.error,
+              later: copy.reminder.later,
+              whatsappLabel: copy.reminder.whatsappCta,
+              whatsappHref: whatsappLink,
+            }}
+          />
+          <InstallRow token={customer.publicToken} label={copy.pass.installRow} />
+          <ListRow href={`/${locale}/privacy`} title={copy.pass.privacyRow} />
+        </ListGroup>
+      </main>
+      </div>
+      </InstallProvider>
+    </DirectionProvider>
   );
 }

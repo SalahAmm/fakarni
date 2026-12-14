@@ -58,7 +58,15 @@ const nextConfig: NextConfig = {
       { source: "/fr", destination: "/fr/claim", permanent: false },
       { source: "/admin", destination: "/ar/admin", permanent: false },
       { source: "/setup", destination: "/ar/setup", permanent: false },
-      { source: "/card", destination: "/ar/card", permanent: false },
+      { source: "/card", destination: "/ar/recover", permanent: false },
+      { source: "/ar/card", destination: "/ar/recover", permanent: false },
+      { source: "/fr/card", destination: "/fr/recover", permanent: false },
+      { source: "/install", destination: "/ar/claim", permanent: false },
+      { source: "/ar/install", destination: "/ar/claim", permanent: false },
+      { source: "/fr/install", destination: "/fr/claim", permanent: false },
+      { source: "/offline", destination: "/ar/claim", permanent: false },
+      { source: "/ar/offline", destination: "/ar/claim", permanent: false },
+      { source: "/fr/offline", destination: "/fr/claim", permanent: false },
     ];
   },
   async headers() {
@@ -98,6 +106,18 @@ const nextConfig: NextConfig = {
       {
         source: "/:locale(ar|fr)/card/:path*",
         headers: [...noStore, { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/:locale(ar|fr)/recover",
+        headers: [...noStore, { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/start",
+        headers: [...noStore, { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/offline.html",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
       },
       {
         source: "/:locale(ar|fr)/claim",

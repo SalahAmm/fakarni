@@ -23,13 +23,24 @@ function healthResponse(body: HealthBody, status: number): Response {
 // the connection string; the JSON body only carries booleans.
 export async function GET() {
   try {
-    const result = await getReadDb().execute<{ has_outcomes: boolean; has_promises: boolean }>(
+    const result = await getReadDb().execute<{
+      has_outcomes: boolean;
+      has_promises: boolean;
+      has_reminders: boolean;
+      has_outbox: boolean;
+    }>(
       sql`select
         to_regclass('public.outcomes') is not null as has_outcomes,
-        to_regclass('public.promises') is not null as has_promises`,
+        to_regclass('public.promises') is not null as has_promises,
+        to_regclass('public.reminder_plans') is not null as has_reminders,
+        to_regclass('public.whatsapp_outbox') is not null as has_outbox`,
     );
     const row = result.rows[0];
-    const schemaReady = row?.has_outcomes === true && row?.has_promises === true;
+    const schemaReady =
+      row?.has_outcomes === true &&
+      row?.has_promises === true &&
+      row?.has_reminders === true &&
+      row?.has_outbox === true;
 
     if (!schemaReady) {
       return healthResponse({ ok: false, service: "fakarni", db: true, schema: false }, 503);

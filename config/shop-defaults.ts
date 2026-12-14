@@ -18,30 +18,32 @@ export const SHOP_DEFAULTS = {
   depositNoteAr: "ادفع 30–50% في المتجر، والباقي عند الاستلام بعد المعاينة.",
   depositNoteFr:
     "Réglez 30–50 % en boutique, le solde à la livraison après vérification.",
-  offerTitleAr: "ليلة هنية VIP",
-  offerTitleFr: "Nuit Sereine VIP",
-  offerSubtitleAr: "هديتك محجوزة 48 ساعة، بدون تخفيض على السعر.",
-  offerSubtitleFr: "Votre cadeau réservé 48 h, sans remise sur le prix.",
+  offerTitleAr: "هدية الوسادة",
+  offerTitleFr: "L’oreiller offert",
+  offerSubtitleAr:
+    "وسادة نوم ودليل عناية مع أول مرتبة أو سرير. الهدية محجوزة باسمك 48 ساعة.",
+  offerSubtitleFr:
+    "Un oreiller de nuit et un guide d’entretien avec votre premier matelas ou lit. Le cadeau reste réservé 48 h.",
   offerTermsAr:
-    "الهدية مع أول مرتبة أو سرير، واحدة لكل عميل، حسب التوفر، ولا تُستبدل نقداً. الحجز صالح 48 ساعة فقط.",
+    "الهدية مع أول مرتبة أو سرير، واحدة لكل زبون، حسب التوفر. ما تت بدلش بالنقود. الحجز صالح 48 ساعة.",
   offerTermsFr:
-    "Cadeau avec le premier matelas ou lit, une fois par client, selon disponibilité, sans équivalent en espèces. Réservation valable 48 h.",
+    "Cadeau avec le premier matelas ou lit, une fois par client, selon disponibilité. Non échangeable contre de l’argent. Réservation valable 48 h.",
   offerBullets: [
     {
-      ar: "وسادة مريحة هدية مع أول مرتبة — حسب التوفر.",
-      fr: "Oreiller confort offert avec votre première literie — selon disponibilité.",
+      ar: "وسادة نوم مع أول مرتبة أو سرير.",
+      fr: "Un oreiller de nuit avec votre premier matelas ou lit.",
     },
     {
-      ar: "دليل العناية بالمرتبة — خطوات بسيطة تحافظ على شكلها.",
-      fr: "Guide d’entretien offert — des gestes simples pour garder la forme.",
+      ar: "دليل عناية بالمرتبة.",
+      fr: "Un guide d’entretien du matelas.",
     },
     {
-      ar: "بدون تخفيض على السعر: الهدية زايدة.",
-      fr: "Aucune remise sur le prix : un avantage en plus.",
+      ar: "استشارة وتجربة في المعرض.",
+      fr: "Conseil et essai en showroom.",
     },
   ],
-  giftNameAr: "وسادة مريحة",
-  giftNameFr: "Oreiller confort",
+  giftNameAr: "وسادة نوم",
+  giftNameFr: "Oreiller de nuit",
   giftValueDa: null,
   voucherHours: 48,
   pointsPer100Da: 1,

@@ -24,7 +24,7 @@ export async function GET() {
            v.code AS voucher_code, v.title_ar, v.title_fr,
            v.expires_at, v.used_at,
            (SELECT o.kind FROM outcomes o
-            WHERE o.customer_id = c.id
+            WHERE o.customer_id = c.id AND o.reverted_at IS NULL
             ORDER BY o.created_at DESC LIMIT 1) AS last_outcome
     FROM customers c
     LEFT JOIN LATERAL (

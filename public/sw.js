@@ -1,5 +1,5 @@
 /* Fakarni service worker: offline pass, owner snapshot cache and Web Push. */
-const VERSION = "fakarni-v4";
+const VERSION = "fakarni-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const CARD_CACHE = `${VERSION}-cards`;
 const ADMIN_CACHE = `${VERSION}-admin`;
@@ -49,7 +49,7 @@ function isAdminPath(pathname) {
 }
 
 function isClaimPath(pathname) {
-  return /\/(ar|fr)\/(claim|privacy)(\/|$)/.test(pathname);
+  return /\/(ar|fr)\/(claim|privacy|recover)(\/|$)/.test(pathname);
 }
 
 function isStaticAsset(pathname) {
@@ -204,8 +204,8 @@ self.addEventListener("push", (event) => {
       tag: payload.tag,
       icon: payload.icon,
       badge: payload.badge,
-      dir: "rtl",
-      lang: "ar",
+      dir: payload.dir || "rtl",
+      lang: payload.lang || "ar",
       renotify: false,
     }),
   );
