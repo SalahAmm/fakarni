@@ -81,7 +81,7 @@ export async function getTodayData(): Promise<TodayData> {
     open_visitors AS (
       SELECT count(*)::int AS total
       FROM customers c
-      WHERE c.deleted_at IS NULL
+      WHERE c.deleted_at IS NULL AND c.archived_at IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM outcomes o
           WHERE o.customer_id = c.id AND o.kind IN ('returned','bought','lost')
@@ -158,6 +158,7 @@ export async function getTodayData(): Promise<TodayData> {
       ORDER BY issued_at DESC LIMIT 1
     ) v ON true
     WHERE c.deleted_at IS NULL
+      AND c.archived_at IS NULL
       AND NOT EXISTS (
         SELECT 1 FROM outcomes o
         WHERE o.customer_id = c.id AND o.kind IN ('returned','bought','lost')

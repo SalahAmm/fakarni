@@ -32,6 +32,7 @@ export type VisitorListRow = {
   usedAt: string | null;
   urgent: boolean;
   expired: boolean;
+  archivedAt: string | null;
   lastOutcome: string | null;
   lastOutcomeAt: string | null;
 };
@@ -60,6 +61,7 @@ export async function getVisitorDirectory(): Promise<VisitorListRow[]> {
       c.stage,
       c.points,
       c.whatsapp_opt_in,
+      c.archived_at,
       c.created_at,
       v.code AS voucher_code,
       v.title_ar AS voucher_title_ar,
@@ -106,6 +108,7 @@ export async function getVisitorDirectory(): Promise<VisitorListRow[]> {
     usedAt: row.used_at ? new Date(row.used_at as string).toISOString() : null,
     urgent: Boolean(row.urgent),
     expired: Boolean(row.expired),
+    archivedAt: row.archived_at ? new Date(row.archived_at as string).toISOString() : null,
     lastOutcome: row.last_outcome ? String(row.last_outcome) : null,
     lastOutcomeAt: row.last_outcome_at
       ? new Date(row.last_outcome_at as string).toISOString()

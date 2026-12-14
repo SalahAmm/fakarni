@@ -91,11 +91,8 @@ export default async function SettingsPage({
           giftNameFr: settings.giftNameFr,
           voucherHours: String(settings.voucherHours),
           giftStock: String(settings.giftStock),
-          promiseEnabled: settings.promiseEnabled,
           openTime: settings.openTime.slice(0, 5),
           closeTime: settings.closeTime.slice(0, 5),
-          promiseSlotHour: String(settings.promiseSlotHour),
-          promiseReminderMinutes: String(settings.promiseReminderMinutes),
         }}
       />
 

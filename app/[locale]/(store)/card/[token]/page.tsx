@@ -4,12 +4,10 @@ import { QrCode } from "lucide-react";
 
 import { AppCardActions } from "@/components/app/app-card-actions";
 import { PassTape } from "@/components/app/pass-tape";
-import { PromisePanel } from "@/components/app/promise-panel";
 import { PushOptIn } from "@/components/app/push-opt-in";
 import { SpringIn } from "@/components/app/spring-in";
 import { InstallCard } from "@/components/pwa/install-card";
 import { InstallStep } from "@/components/pwa/install-step";
-import { getPromiseOptions } from "@/lib/actions/promises";
 import { getCustomerByToken } from "@/lib/db/queries/customers";
 import { getPublicSettings } from "@/lib/db/queries/public";
 import { displayCustomerName } from "@/lib/domain/customer-name";
@@ -33,7 +31,7 @@ export default async function CardPage({
   searchParams: Promise<{ promise?: string; install?: string }>;
 }) {
   const { locale: rawLocale, token } = await params;
-  const { promise: promiseResult } = await searchParams;
+  await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const copy = getOwnerCopy(locale);
   const settings = await getPublicSettings();
@@ -47,7 +45,6 @@ export default async function CardPage({
   const qr = await qrSvg(link, 240, "#14151a", "#ffffff");
   const localPhone = formatAlgerianPhoneLocal(customer.phone);
   const expiredOrUsed = lastVoucher && lastVoucher.state !== "active";
-  const promiseState = await getPromiseOptions(customer.publicToken);
 
   return (
     <div className="space-y-4 pb-2">
@@ -143,13 +140,6 @@ export default async function CardPage({
 
       <InstallStep autoOpen={false} />
       <InstallCard />
-
-      <PromisePanel
-        locale={locale}
-        token={customer.publicToken}
-        state={promiseState}
-        result={promiseResult}
-      />
 
       <AppCardActions
         locale={locale}

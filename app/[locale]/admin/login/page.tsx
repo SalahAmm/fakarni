@@ -10,10 +10,19 @@ import { getSettingsRow } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 
-export const metadata: Metadata = {
-  title: "Espace équipe",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return {
+    title: "Espace équipe",
+    // Owner-app manifest so the brother's install comes from the login page.
+    manifest: `/${locale}/admin/manifest.webmanifest`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

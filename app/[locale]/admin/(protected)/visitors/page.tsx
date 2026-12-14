@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, Plus, Users } from "lucide-react";
 
 import { VisitorDetailSheet, type VisitorSheetData } from "@/components/admin/visitor-detail-sheet";
+import { VisitorsTable } from "@/components/admin/visitors-table";
 import { VisitorFilterChips, type FilterChip } from "@/components/admin/visitor-filter-chips";
 import { VisitorSearch } from "@/components/admin/visitor-search";
 import { requireAdmin } from "@/lib/auth/guard";
@@ -14,18 +15,11 @@ import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { remainingHoursLabel } from "@/lib/domain/time";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 
-import {
-  getCustomerPromise,
-  getPromiseCustomerStatuses,
-  promiseSlotLabel,
-  promiseStatusLabel,
-  type CustomerPromiseBadge,
-} from "../promises/promise-day";
 import { getVisitorDirectory, type VisitorListRow } from "./visitor-data";
 
 export const metadata: Metadata = { title: "الزوار", robots: { index: false } };
 
-const FILTERS = ["all", "open", "expiring", "promised", "returned"] as const;
+const FILTERS = ["all", "open", "expiring", "history", "returned"] as const;
 type VisitorFilter = (typeof FILTERS)[number];
 
 function parseFilter(raw: string | undefined): VisitorFilter {
@@ -55,7 +49,6 @@ export default async function VisitorsPage({
   const query = q.trim();
 
   const rows = await getVisitorDirectory();
-  const promiseMap = await getPromiseCustomerStatuses(rows.map((row) => row.customerId));
   const selectedId = visitor && UUID_RE.test(visitor) ? visitor : null;
 
   const t =
@@ -68,7 +61,7 @@ export default async function VisitorsPage({
           all: "الكل",
           open: "بلا متابعة",
           expiring: "ينتهي قريباً",
-          promised: "عندهم وعد",
+          history: "الأرشيف",
           returned: "رجعو/شراو",
           searchLabel: "بحث في الزوار",
           searchPlaceholder: "الاسم أو الهاتف",
@@ -78,7 +71,7 @@ export default async function VisitorsPage({
           emptyAllBody: "سجّل أول زائر كي يجي للمحل، ولا خلّيه يسجّل بروحو من البوستر.",
           emptySearch: "ما لقيناش زوار بهذا البحث.",
           emptyFilter: "ما كانش زوار في هذا الفلتر.",
-          emptyPromised: "ما كانش زوار عندهم وعد. الوعد يتسجّل من بطاقة الزبون.",
+          emptyHistory: "ما كانش زوار في الأرشيف.",
           resetSearch: "امسح البحث",
           showAll: "شوف الكل",
           registerFirst: "سجّل أول زائر",
@@ -103,7 +96,7 @@ export default async function VisitorsPage({
           all: "Tous",
           open: "À suivre",
           expiring: "Expire bientôt",
-          promised: "Avec promesse",
+          history: "Archive",
           returned: "Revenus/achats",
           searchLabel: "Rechercher un visiteur",
           searchPlaceholder: "Nom ou téléphone",
@@ -113,7 +106,7 @@ export default async function VisitorsPage({
           emptyAllBody: "Enregistrez le premier visiteur, ou laissez-le s'inscrire depuis l'affiche.",
           emptySearch: "Aucun visiteur pour cette recherche.",
           emptyFilter: "Aucun visiteur dans ce filtre.",
-          emptyPromised: "Aucune promesse enregistrée. La promesse se crée depuis la carte du visiteur.",
+          emptyHistory: "Aucun visiteur archivé.",
           resetSearch: "Effacer la recherche",
           showAll: "Voir tous",
           registerFirst: "Enregistrer un visiteur",
@@ -138,10 +131,7 @@ export default async function VisitorsPage({
     return digits.length >= 2 && row.phone.includes(digits);
   };
 
-  const isPromise = (row: VisitorListRow) => {
-    const badge = promiseMap.get(row.customerId);
-    return Boolean(badge && badge.status === "scheduled");
-  };
+  const isArchived = (row: VisitorListRow) => Boolean(row.archivedAt);
   const isOpen = (row: VisitorListRow) =>
     !row.lastOutcome || !TERMINAL_OUTCOMES.has(row.lastOutcome);
   const isReturned = (row: VisitorListRow) =>
@@ -151,12 +141,15 @@ export default async function VisitorsPage({
     return row.urgent;
   };
 
-  const searched = rows.filter(matchesQuery);
+  // Archived customers live only in History; every other filter is active-only.
+  const searched = rows
+    .filter(matchesQuery)
+    .filter((row) => (filter === "history" ? row.archivedAt : !row.archivedAt));
   const predicate: Record<VisitorFilter, (row: VisitorListRow) => boolean> = {
     all: () => true,
     open: isOpen,
     expiring: isExpiring,
-    promised: isPromise,
+    history: isArchived,
     returned: isReturned,
   };
   const visible = searched.filter(predicate[filter]);
@@ -164,7 +157,7 @@ export default async function VisitorsPage({
     all: searched.length,
     open: searched.filter(isOpen).length,
     expiring: searched.filter(isExpiring).length,
-    promised: searched.filter(isPromise).length,
+    history: rows.filter(matchesQuery).filter(isArchived).length,
     returned: searched.filter(isReturned).length,
   };
 
@@ -194,11 +187,11 @@ export default async function VisitorsPage({
       count: counts.expiring,
     },
     {
-      key: "promised",
-      label: t.promised,
-      href: href({ filter: "promised" }),
-      active: filter === "promised",
-      count: counts.promised,
+      key: "history",
+      label: t.history,
+      href: href({ filter: "history" }),
+      active: filter === "history",
+      count: counts.history,
     },
     {
       key: "returned",
@@ -211,17 +204,12 @@ export default async function VisitorsPage({
 
   let sheet: {
     data: VisitorSheetData;
-    promise: { label: string; slotAtLabel: string } | null;
   } | null = null;
 
   if (selectedId) {
     const customer = await getCustomerById(selectedId);
     if (customer) {
-      const [outcomes, latestPromise] = await Promise.all([
-        getCustomerOutcomes(customer.id),
-        getCustomerPromise(customer.id),
-      ]);
-      const badge: CustomerPromiseBadge | null = latestPromise;
+      const outcomes = await getCustomerOutcomes(customer.id);
       sheet = {
         data: {
           id: customer.id,
@@ -244,12 +232,6 @@ export default async function VisitorsPage({
             createdAt: new Date(outcome.created_at).toISOString(),
           })),
         },
-        promise: badge
-          ? {
-              label: promiseStatusLabel(badge.status, locale),
-              slotAtLabel: promiseSlotLabel(badge.slotAt, locale),
-            }
-          : null,
       };
     }
   }
@@ -327,8 +309,8 @@ export default async function VisitorsPage({
           <p className="mt-2 text-[15px] font-semibold leading-6 text-foreground">
             {query
               ? t.emptySearch
-              : filter === "promised"
-                ? t.emptyPromised
+              : filter === "history"
+                ? t.emptyHistory
                 : t.emptyFilter}
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
@@ -350,61 +332,10 @@ export default async function VisitorsPage({
         </section>
       ) : (
         <section aria-live="polite">
-          {visible.map((row) => {
-            const badge = promiseMap.get(row.customerId);
-            const voucherTitle =
-              locale === "ar" ? row.voucherTitleAr : row.voucherTitleFr;
-            const expiry = row.expiresAt
-              ? row.usedAt
-                ? t.used
-                : row.expired
-                  ? t.expired
-                  : `${copy.card.expires} ${remainingHoursLabel(row.expiresAt, locale)}`
-              : null;
-            const lastOutcome = row.lastOutcome
-              ? outcomeLabel(row.lastOutcome, copy)
-              : null;
-            return (
-              <Link
-                key={row.customerId}
-                href={href({ includeVisitor: row.customerId })}
-                className="flex min-h-[64px] items-center gap-2 border-b border-foreground/15 py-2.5 active:bg-muted/60"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                    <p className="max-w-full truncate text-[15px] font-semibold leading-5 text-foreground">
-                      {displayCustomerName(row.name, locale)}
-                    </p>
-                    <span className="inline-flex h-5 items-center border border-foreground/20 px-1 text-[10px] font-semibold text-muted-foreground">
-                      {row.stage === "buyer" ? t.buyer : t.visitor}
-                    </span>
-                    {badge && badge.status === "scheduled" ? (
-                      <span className="inline-flex h-5 items-center gap-1 bg-tape px-1.5 text-[10px] font-semibold text-primary-foreground">
-                        {t.promise} <bdi dir="ltr">{promiseSlotLabel(badge.slotAt, locale)}</bdi>
-                      </span>
-                    ) : null}
-                    {isReturned(row) ? (
-                      <span className="inline-flex h-5 items-center bg-success/10 px-1.5 text-[10px] font-semibold text-success-foreground">
-                        {lastOutcome}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-[11px] leading-4 text-muted-foreground" dir="ltr">
-                    {formatAlgerianPhoneLocal(row.phone)}
-                  </p>
-                  <p className="mt-0.5 truncate text-[12px] leading-5 text-foreground/75">
-                    {voucherTitle ?? t.noVoucher}
-                    {expiry ? ` · ${expiry}` : ""}
-                  </p>
-                </div>
-                <ChevronLeft
-                  className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-                  aria-hidden="true"
-                  strokeWidth={1.8}
-                />
-              </Link>
-            );
-          })}
+          <VisitorsTable
+            rows={visible.map((row) => ({ ...row, href: href({ includeVisitor: row.customerId }) }))}
+            locale={locale}
+          />
         </section>
       )}
 
@@ -427,7 +358,6 @@ export default async function VisitorsPage({
         <VisitorDetailSheet
           locale={locale}
           data={sheet.data}
-          promise={sheet.promise}
           closeHref={href({})}
           cardHref={`/${locale}/card/${sheet.data.publicToken}`}
         />
