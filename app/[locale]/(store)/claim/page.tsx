@@ -30,46 +30,44 @@ export default async function ClaimPage({
   if (session) redirect(`/${locale}/card/${session.cardToken}`);
 
   return (
-    <div className="-mx-4 -mt-5 space-y-4">
-      <section className="relative overflow-hidden bg-night text-primary-foreground">
-        <div className="relative h-[258px] w-full overflow-hidden">
-          <img
-            src="/brand/storefront-strip.webp"
-            width={680}
-            height={272}
-            alt={locale === "ar" ? "واجهة متجر ماي لايف ماتريس في الشراقة" : "Façade du magasin MyLifeMattress à Chéraga"}
-            className="size-full object-cover"
-            fetchPriority="high"
-            decoding="async"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/65 to-night/10" />
-          <div className="absolute inset-x-0 bottom-0 p-5">
-            <p className="text-[11px] font-semibold leading-4 text-primary-foreground/70">
-              {settings.shopName[locale]}
-            </p>
-            <h1 className="mt-1 max-w-[320px] text-[32px] font-semibold leading-[40px] text-primary-foreground">
-              {settings.offerTitle[locale]}
-            </h1>
-            <p className="mt-2 max-w-[300px] text-[13px] leading-5 text-primary-foreground/80">
-              {settings.offerSubtitle[locale]}
-            </p>
-            <div className="mt-4 flex items-center gap-2">
-              <span className="border border-thread px-2.5 py-1 text-[11px] font-semibold leading-4 text-thread">
-                {settings.voucherHours} {locale === "ar" ? "ساعة" : "h"}
-              </span>
-              <span className="text-[12px] font-medium text-primary-foreground/80">
-                {settings.giftName[locale]}
-              </span>
-            </div>
+    <div className="space-y-4 pb-2">
+      {/* Sign plate: shop + gift, one deep-brand surface. */}
+      <section className="overflow-hidden rounded-[26px] bg-night text-white sheet-shadow">
+        <img
+          src="/brand/storefront-strip.webp"
+          width={680}
+          height={272}
+          alt={locale === "ar" ? "واجهة متجر ماي لايف ماتريس في الشراقة" : "Façade du magasin MyLifeMattress à Chéraga"}
+          className="h-24 w-full object-cover"
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className="p-4">
+          <p className="text-[12px] font-medium leading-5 text-white/70">
+            {settings.shopName[locale]} · {settings.address[locale]}
+          </p>
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-9 text-white text-balance">
+            {settings.offerTitle[locale]}
+          </h1>
+          <p className="mt-1.5 max-w-[320px] text-[13px] leading-6 text-white/80 text-pretty">
+            {settings.offerSubtitle[locale]}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-white/12 px-3 py-1.5 text-[12px] font-semibold leading-4 text-white">
+              {settings.giftName[locale]}
+            </span>
+            <span className="rounded-full border border-white/35 px-3 py-1.5 text-[12px] font-semibold leading-4 text-white tabular">
+              {settings.voucherHours} {locale === "ar" ? "ساعة" : "h"}
+            </span>
           </div>
         </div>
       </section>
 
-      <section className="border-x border-b border-border bg-card px-5 pb-6 pt-5">
-        <h2 className="text-[24px] font-semibold leading-[32px] text-foreground">
+      <section className="rounded-[20px] border border-border bg-card p-5 sheet-shadow">
+        <h2 className="text-[22px] font-semibold leading-7 text-foreground text-balance">
           {copy.claim.title}
         </h2>
-        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{copy.claim.subtitle}</p>
+        <p className="mt-1 text-[13px] leading-6 text-muted-foreground text-pretty">{copy.claim.subtitle}</p>
         <div className="mt-5">
           <AppClaimForm
             locale={locale}
@@ -80,12 +78,12 @@ export default async function ClaimPage({
             errorCode={error}
           />
         </div>
-        <p className="mt-4 border-t border-border pt-3 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-3 text-[12px] leading-5 text-muted-foreground">
           {locale === "ar" ? "بلا بطاقة بنكية. الاسم ورقم الهاتف فقط." : "Sans carte bancaire. Nom et téléphone."}
         </p>
       </section>
 
-      <section id="terms" className="scroll-mt-20 px-1 text-[12px] leading-5 text-muted-foreground">
+      <section id="terms" className="scroll-mt-20 px-1 text-[12px] leading-6 text-muted-foreground">
         {settings.offerTerms[locale]}
       </section>
     </div>

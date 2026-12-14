@@ -24,7 +24,8 @@ const kufi = Noto_Kufi_Arabic({
   weight: ["500", "600"],
   display: "swap",
   variable: "--font-kufi",
-  preload: false,
+  // Preloaded: headings swap late otherwise and shift the claim form (CLS).
+  preload: true,
 });
 
 export function generateStaticParams(): Array<{ locale: Locale }> {
@@ -78,8 +79,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#0f1b2a",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1428a1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0b0e" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default async function RootLayout({

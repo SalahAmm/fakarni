@@ -6,7 +6,7 @@ import { getReadDb } from "@/lib/db/read";
 
 export type TodayRow = {
   customerId: string;
-  name: string;
+  name: string | null;
   phone: string;
   publicToken: string;
   stage: "visitor" | "buyer";
@@ -172,7 +172,7 @@ export async function getTodayData(): Promise<TodayData> {
 
   const rows = (rowsResult.rows as Array<Record<string, unknown>>).map((row) => ({
     customerId: String(row.customer_id),
-    name: String(row.name),
+    name: row.name ? String(row.name) : null,
     phone: String(row.phone),
     publicToken: String(row.public_token),
     stage: row.stage === "buyer" ? "buyer" : "visitor",

@@ -18,7 +18,7 @@ import { getReadDb } from "@/lib/db/read";
 export type VisitorListRow = {
   customerId: string;
   publicToken: string;
-  name: string;
+  name: string | null;
   phone: string;
   locale: "ar" | "fr";
   stage: "visitor" | "buyer";
@@ -39,7 +39,7 @@ export type VisitorListRow = {
 export type TodayOutcomeRow = {
   customerId: string;
   publicToken: string;
-  name: string;
+  name: string | null;
   phone: string;
   kind: "returned" | "bought";
   createdAt: string;
@@ -92,7 +92,7 @@ export async function getVisitorDirectory(): Promise<VisitorListRow[]> {
   return (result.rows as Array<Record<string, unknown>>).map((row) => ({
     customerId: String(row.customer_id),
     publicToken: String(row.public_token),
-    name: String(row.name),
+    name: row.name ? String(row.name) : null,
     phone: String(row.phone),
     locale: row.locale === "fr" ? "fr" : "ar",
     stage: row.stage === "buyer" ? "buyer" : "visitor",
@@ -144,7 +144,7 @@ export async function getTodayOutcomeRows(): Promise<TodayOutcomeRow[]> {
   return (result.rows as Array<Record<string, unknown>>).map((row) => ({
     customerId: String(row.customer_id),
     publicToken: String(row.public_token),
-    name: String(row.name),
+    name: row.name ? String(row.name) : null,
     phone: String(row.phone),
     kind: row.kind === "bought" ? "bought" : "returned",
     createdAt: new Date(row.created_at as string).toISOString(),

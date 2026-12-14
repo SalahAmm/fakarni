@@ -8,6 +8,7 @@ import { VisitorSearch } from "@/components/admin/visitor-search";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getCustomerById } from "@/lib/db/queries/customers";
 import { getCustomerOutcomes } from "@/lib/db/queries/today";
+import { displayCustomerName } from "@/lib/domain/customer-name";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { remainingHoursLabel } from "@/lib/domain/time";
@@ -133,7 +134,7 @@ export default async function VisitorsPage({
   const digits = query.replace(/\D/g, "");
   const matchesQuery = (row: VisitorListRow) => {
     if (!query) return true;
-    if (row.name.toLowerCase().includes(query.toLowerCase())) return true;
+    if ((row.name ?? "").toLowerCase().includes(query.toLowerCase())) return true;
     return digits.length >= 2 && row.phone.includes(digits);
   };
 
@@ -225,7 +226,7 @@ export default async function VisitorsPage({
         data: {
           id: customer.id,
           publicToken: customer.publicToken,
-          name: customer.name,
+          name: displayCustomerName(customer.name, locale),
           phone: customer.phone,
           customerLocale: customer.locale === "fr" ? "fr" : "ar",
           stage: customer.stage === "buyer" ? "buyer" : "visitor",
@@ -372,7 +373,7 @@ export default async function VisitorsPage({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <p className="max-w-full truncate text-[15px] font-semibold leading-5 text-foreground">
-                      {row.name}
+                      {displayCustomerName(row.name, locale)}
                     </p>
                     <span className="inline-flex h-5 items-center border border-foreground/20 px-1 text-[10px] font-semibold text-muted-foreground">
                       {row.stage === "buyer" ? t.buyer : t.visitor}

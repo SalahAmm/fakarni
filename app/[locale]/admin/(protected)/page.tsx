@@ -6,9 +6,13 @@ import { TodayActions } from "@/components/admin/today-actions";
 import { VisitorFilterChips, type FilterChip } from "@/components/admin/visitor-filter-chips";
 import { VisitorSearch } from "@/components/admin/visitor-search";
 import { markPromiseOutcomeAction } from "@/lib/actions/promises";
+import { confirmWhatsappAction } from "@/lib/actions/reminders";
 import { requireAdmin } from "@/lib/auth/guard";
+import { getWhatsappQueue } from "@/lib/db/queries/reminders";
 import { getTodayData, type TodayRow } from "@/lib/db/queries/today";
+import { whatsappHref } from "@/lib/domain/whatsapp";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { displayCustomerName } from "@/lib/domain/customer-name";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { formatDate, remainingHoursLabel } from "@/lib/domain/time";
 import { getOwnerCopy } from "@/lib/i18n/owner";
@@ -26,7 +30,8 @@ const FILTERS = ["all", "open", "expiring", "promised"] as const;
 type TodayFilter = (typeof FILTERS)[number];
 
 function parseFilter(raw: string | undefined): TodayFilter {
-  return FILTERS.find((filter) => filter === raw) ?? "all";
+  // Default landing = the morning follow-up queue, not the whole directory.
+  return FILTERS.find((filter) => filter === raw) ?? "open";
 }
 
 export default async function TodayPage({
@@ -39,13 +44,17 @@ export default async function TodayPage({
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const copy = getOwnerCopy(locale);
-  await requireAdmin(locale);
+  const settings = await requireAdmin(locale);
 
   const { q = "", filter: rawFilter } = await searchParams;
   const filter = parseFilter(rawFilter);
   const query = q.trim();
 
-  const [data, promiseDay] = await Promise.all([getTodayData(), getPromiseDayData(locale)]);
+  const [data, promiseDay, waQueue] = await Promise.all([
+    getTodayData(),
+    getPromiseDayData(locale),
+    getWhatsappQueue(),
+  ]);
   const promiseMap = await getPromiseCustomerStatuses(
     data.rows.map((row) => row.customerId),
   );
@@ -83,6 +92,9 @@ export default async function TodayPage({
           lastResult: "آخر نتيجة",
           results: "زائر",
           registered: "سجّل زائر",
+          expiringGroup: "هدايا تنتهي قريباً",
+          restGroup: "الباقي",
+          moreVisitors: "آخرون في قائمة الزوار",
         }
       : {
           promises: "Promesses du jour",
@@ -108,11 +120,14 @@ export default async function TodayPage({
           lastResult: "Dernier résultat",
           results: "visiteurs",
           registered: "Inscrire",
+          expiringGroup: "Cadeaux qui expirent bientôt",
+          restGroup: "Le reste",
+          moreVisitors: "autres dans la liste des visiteurs",
         };
 
   const matchesQuery = (row: TodayRow) => {
     if (!query) return true;
-    if (row.name.toLowerCase().includes(query.toLowerCase())) return true;
+    if ((row.name ?? "").toLowerCase().includes(query.toLowerCase())) return true;
     const digits = query.replace(/\D/g, "");
     return digits.length >= 2 && row.phone.includes(digits);
   };
@@ -135,12 +150,24 @@ export default async function TodayPage({
     promised: searched.filter(predicate.promised).length,
   };
 
+  // Morning queue order: expiring gifts first, then the rest — capped so a
+  // busy day stays one thumb-scroll (the full directory lives in Visitors).
+  const showGroups = !query && filter !== "expiring" && filter !== "promised";
+  const urgentRows = showGroups
+    ? visible.filter((row) => row.urgent && !row.usedAt).slice(0, 30)
+    : [];
+  const restRows = showGroups
+    ? visible.filter((row) => !(row.urgent && !row.usedAt)).slice(0, 20)
+    : [];
+  const orderedVisible = showGroups ? [...urgentRows, ...restRows] : visible;
+  const hiddenCount = visible.length - orderedVisible.length;
+
   const href = (next: { q?: string; filter?: TodayFilter }) => {
     const search = new URLSearchParams();
     const nextQuery = next.q ?? query;
     const nextFilter = next.filter ?? filter;
     if (nextQuery) search.set("q", nextQuery);
-    if (nextFilter !== "all") search.set("filter", nextFilter);
+    if (nextFilter !== "open") search.set("filter", nextFilter);
     const suffix = search.toString();
     return `/${locale}/admin${suffix ? `?${suffix}` : ""}`;
   };
@@ -207,12 +234,18 @@ export default async function TodayPage({
         </div>
       </div>
 
-      <section className="grid grid-cols-3 border-y border-foreground/15 bg-card">
-        {counters.map((counter, index) => (
-          <div
-            key={counter.label}
-            className={`px-3 py-3 text-center ${index > 0 ? "border-s border-foreground/15" : ""}`}
-          >
+      {settings.giftStock < 10 ? (
+        <p
+          role="status"
+          className="mb-3 rounded-[14px] border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] leading-6 text-warning-foreground"
+        >
+          {copy.today.lowStock.replace("{count}", String(settings.giftStock))}
+        </p>
+      ) : null}
+
+      <section className="grid grid-cols-3 gap-px overflow-hidden rounded-[20px] border border-border bg-border">
+        {counters.map((counter) => (
+          <div key={counter.label} className="bg-card px-3 py-3 text-center">
             <p className="text-[26px] font-semibold leading-7 tabular text-foreground">
               <bdi>{counter.value}</bdi>
             </p>
@@ -295,6 +328,49 @@ export default async function TodayPage({
         )}
       </section>
 
+      {waQueue.length > 0 ? (
+        <section aria-labelledby="today-wa-queue" className="border-b border-border bg-card">
+          <h2 id="today-wa-queue" className="px-3 pt-3 text-[13px] font-semibold text-foreground">
+            {copy.today.waQueue} <bdi className="tabular text-muted-foreground">{waQueue.length}</bdi>
+          </h2>
+          <ul className="divide-y divide-border pb-1">
+            {waQueue.map((task) => (
+              <li key={task.outboxId} className="px-3 py-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate text-[15px] font-semibold leading-6 text-foreground">
+                    {displayCustomerName(task.name, locale)}
+                  </span>
+                  <bdi dir="ltr" className="shrink-0 text-[12px] leading-5 text-muted-foreground tabular">
+                    {formatAlgerianPhoneLocal(task.phone)}
+                  </bdi>
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-[12px] leading-5 text-muted-foreground">{task.body}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <a
+                    href={whatsappHref(task.phone, task.body)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pressable inline-flex h-11 items-center rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
+                  >
+                    {copy.today.whatsapp}
+                  </a>
+                  <form action={confirmWhatsappAction}>
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="outboxId" value={task.outboxId} />
+                    <button
+                      type="submit"
+                      className="pressable inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold text-foreground"
+                    >
+                      {copy.today.contacted}
+                    </button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="space-y-2 py-3">
         <VisitorSearch
           action={`/${locale}/admin`}
@@ -305,7 +381,7 @@ export default async function TodayPage({
           submitLabel={t.search}
           clearHref={query ? href({ q: "" }) : undefined}
           clearLabel={t.clear}
-          hidden={{ filter: filter === "all" ? undefined : filter }}
+          hidden={{ filter: filter === "open" ? undefined : filter }}
         />
         <VisitorFilterChips label={t.filtersLabel} chips={chips} />
       </div>
@@ -359,8 +435,13 @@ export default async function TodayPage({
           <div aria-live="polite">
             <p className="py-1.5 text-[11px] leading-4 text-muted-foreground">
               <bdi>{visible.length}</bdi> {t.results}
+              {showGroups && hiddenCount > 0 ? (
+                <span>
+                  {" "}· <bdi>+{hiddenCount}</bdi> {t.moreVisitors}
+                </span>
+              ) : null}
             </p>
-            {visible.map((row) => {
+            {orderedVisible.map((row, index) => {
               const voucherTitle = locale === "ar" ? row.voucherTitleAr : row.voucherTitleFr;
               const remaining = row.expiresAt
                 ? remainingHoursLabel(row.expiresAt, locale)
@@ -380,6 +461,17 @@ export default async function TodayPage({
                   ? outcomeLabel(row.lastOutcome, copy)
                   : copy.today.open;
               return (
+                <>
+                  {showGroups && index === 0 && urgentRows.length > 0 ? (
+                    <h3 className="px-1 pb-1 pt-3 text-[12px] font-semibold leading-5 text-muted-foreground">
+                      {t.expiringGroup}
+                    </h3>
+                  ) : null}
+                  {showGroups && index === urgentRows.length && restRows.length > 0 ? (
+                    <h3 className="px-1 pb-1 pt-4 text-[12px] font-semibold leading-5 text-muted-foreground">
+                      {t.restGroup}
+                    </h3>
+                  ) : null}
                 <article key={row.customerId} className="border-b border-foreground/15">
                   <div className="flex gap-2.5 py-3">
                     <span className={`w-1 shrink-0 self-stretch ${stripe}`} aria-hidden="true" />
@@ -393,7 +485,7 @@ export default async function TodayPage({
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-1.5">
                                 <span className="truncate text-[16px] font-semibold leading-6 text-foreground">
-                                  {row.name}
+                                  {displayCustomerName(row.name, locale)}
                                 </span>
                                 {badge && badge.status === "scheduled" ? (
                                   <span className="inline-flex h-5 items-center gap-1 bg-tape px-1.5 text-[10px] font-semibold text-primary-foreground">
@@ -425,7 +517,7 @@ export default async function TodayPage({
                       <TodayActions
                         locale={locale}
                         customerId={row.customerId}
-                        name={row.name}
+                        name={displayCustomerName(row.name, locale)}
                         phone={row.phone}
                         customerLocale={row.locale}
                         consent={row.whatsappOptIn}
@@ -435,6 +527,7 @@ export default async function TodayPage({
                     </div>
                   </div>
                 </article>
+                </>
               );
             })}
           </div>

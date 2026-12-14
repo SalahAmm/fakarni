@@ -29,7 +29,7 @@ export type CardVoucher = {
 export type CardCustomer = {
   id: string;
   publicToken: string;
-  name: string;
+  name: string | null;
   phone: string;
   locale: Locale;
   stage: "visitor" | "buyer";
@@ -100,7 +100,7 @@ export async function getCustomerByToken(token: string): Promise<CardCustomer | 
   return {
     id: String(row.id),
     publicToken: String(row.public_token),
-    name: String(row.name),
+    name: row.name ? String(row.name) : null,
     phone: String(row.phone),
     locale: row.locale === "fr" ? "fr" : "ar",
     stage: row.stage === "buyer" ? "buyer" : "visitor",

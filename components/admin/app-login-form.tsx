@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { loginAction, type LoginState } from "@/lib/actions/auth";
 import type { Locale } from "@/lib/domain/locales";
 import { getOwnerCopy } from "@/lib/i18n/owner";
+import { publicErrorClass, publicPrimaryButtonClass } from "@/lib/ui/public-styles";
 
 export function AppLoginForm({
   locale,
@@ -33,7 +34,7 @@ export function AppLoginForm({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="next" value={next} />
       {error ? (
-        <p className="border-s-2 border-stamp bg-stamp/5 px-3 py-2 text-[13px] leading-5 text-stamp" role="alert">
+        <p className={publicErrorClass} role="alert">
           {error}
         </p>
       ) : null}
@@ -53,18 +54,14 @@ export function AppLoginForm({
           maxLength={6}
           dir="ltr"
           placeholder="••••••"
-          className="h-16 w-full rounded-none border border-input bg-card px-4 text-center text-[28px] font-semibold leading-8 tracking-[0.35em] text-foreground outline-none focus:border-tape focus:ring-2 focus:ring-tape/20"
+          className="h-16 w-full rounded-[20px] border border-input/40 bg-muted px-4 text-center text-[28px] font-semibold leading-8 tracking-[0.35em] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/25"
         />
       </div>
-      <label className="flex items-center gap-3 border border-border bg-card px-3 py-3 text-[13px] leading-5 text-foreground/85">
-        <input type="checkbox" name="remember" className="size-4 rounded-none accent-tape" />
+      <label className="flex items-center gap-3 rounded-[14px] bg-muted px-4 py-3 text-[13px] leading-5 text-foreground/85">
+        <input type="checkbox" name="remember" className="size-6 shrink-0 accent-primary" />
         {copy.login.remember}
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex h-14 w-full items-center justify-center rounded-none bg-tape text-base font-semibold text-primary-foreground active:bg-tape/90 disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className={publicPrimaryButtonClass}>
         {pending ? copy.login.loggingIn : copy.login.login}
       </button>
       <p className="text-center text-[12px] leading-5 text-muted-foreground">{copy.login.lost}</p>
