@@ -1,5 +1,5 @@
 /* Fakarni service worker: offline pass, owner snapshot cache and Web Push. */
-const VERSION = "fakarni-v5";
+const VERSION = "fakarni-v6";
 const STATIC_CACHE = `${VERSION}-static`;
 const CARD_CACHE = `${VERSION}-cards`;
 const ADMIN_CACHE = `${VERSION}-admin`;

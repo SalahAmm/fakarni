@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { ChevronDown, MessageCircle } from "lucide-react";
+import { toast } from "sonner";
 
-import { markOutcomeAction } from "@/lib/actions/outcomes";
+import { markOutcomeAction, undoOutcomeAction } from "@/lib/actions/outcomes";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import type { Locale } from "@/lib/domain/locales";
 import { whatsappHref } from "@/lib/domain/whatsapp";
 import { getOwnerCopy } from "@/lib/i18n/owner";
-import {
-  enqueueOutcome,
-  flushOutbox,
-  readOutbox,
-  type OutboxItem,
-} from "@/lib/outcomes/outbox";
+import { enqueueOutcome, flushOutbox, readOutbox } from "@/lib/outcomes/outbox";
 
 export function TodayActions({
   locale,
@@ -34,7 +32,6 @@ export function TodayActions({
   expiresLabel: string | null;
 }) {
   const copy = getOwnerCopy(locale);
-  const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   // WhatsApp is opened for the owner, never auto-recorded: "contacted" is
   // written only when the owner confirms the message actually went out.
@@ -43,7 +40,6 @@ export function TodayActions({
     () => typeof window !== "undefined" && readOutbox().length > 0,
   );
   const outcomeTitle = locale === "ar" ? "سجّل النتيجة" : "Résultat";
-  const closeLabel = locale === "ar" ? "إغلاق" : "Fermer";
 
   useEffect(() => {
     const flush = () => {
@@ -56,14 +52,45 @@ export function TodayActions({
     return () => window.removeEventListener("online", flush);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  const outcomeMutation = useMutation({
+    mutationFn: async (vars: { kind: string; idempotencyKey: string }) => {
+      const data = new FormData();
+      data.set("locale", locale);
+      data.set("customerId", customerId);
+      data.set("kind", vars.kind);
+      data.set("idempotencyKey", vars.idempotencyKey);
+      return markOutcomeAction(data);
+    },
+    onSuccess: (res) => {
+      setOpen(false);
+      if (res?.outcomeId) {
+        const outcomeId = res.outcomeId;
+        toast.success(copy.today.outcomeSaved, {
+          action: {
+            label: copy.today.undo,
+            onClick: async () => {
+              const data = new FormData();
+              data.set("locale", locale);
+              data.set("outcomeId", outcomeId);
+              await undoOutcomeAction(data);
+            },
+          },
+        });
+      }
+    },
+    onError: (_error, vars) => {
+      enqueueOutcome({
+        idempotencyKey: vars.idempotencyKey,
+        customerId,
+        kind: vars.kind,
+        note: "",
+        locale,
+      });
+      setQueuedNotice(true);
+      setOpen(false);
+    },
+  });
+  const pending = outcomeMutation.isPending;
 
   const message =
     customerLocale === "ar"
@@ -82,28 +109,13 @@ export function TodayActions({
       return;
     }
     const idempotencyKey = crypto.randomUUID();
-    const payload: OutboxItem = { idempotencyKey, customerId, kind, note: "", locale };
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      enqueueOutcome(payload);
+      enqueueOutcome({ idempotencyKey, customerId, kind, note: "", locale });
       setQueuedNotice(true);
       setOpen(false);
       return;
     }
-    const data = new FormData();
-    data.set("locale", locale);
-    data.set("customerId", customerId);
-    data.set("kind", kind);
-    data.set("idempotencyKey", idempotencyKey);
-    startTransition(async () => {
-      try {
-        await markOutcomeAction(data);
-        setOpen(false);
-      } catch {
-        enqueueOutcome(payload);
-        setQueuedNotice(true);
-        setOpen(false);
-      }
-    });
+    outcomeMutation.mutate({ kind, idempotencyKey });
   };
 
   return (
@@ -177,40 +189,27 @@ export function TodayActions({
             : "Enregistré hors ligne — envoyé dès le retour du réseau."}
         </p>
       ) : null}
-      {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <button
-            type="button"
-            aria-label={closeLabel}
-            tabIndex={-1}
-            onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-night/45"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={outcomeTitle}
-            className="sheet-shadow relative z-10 w-full max-w-[480px] rounded-t-[26px] border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
-          >
-            <div className="grabber mx-auto mb-3" aria-hidden="true" />
-            <h3 className="px-1 pb-2 text-[15px] font-semibold text-foreground">{outcomeTitle}</h3>
-            <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[20px] border border-border">
-              <button type="button" autoFocus onClick={() => send("gift_used")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-stamp disabled:opacity-60">
-                {copy.today.giftAction}
-              </button>
-              <button type="button" onClick={() => send("returned")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-success-foreground disabled:opacity-60">
-                {copy.today.returnedAction}
-              </button>
-              <button type="button" onClick={() => send("bought")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-primary disabled:opacity-60">
-                {copy.today.boughtAction}
-              </button>
-              <button type="button" onClick={() => send("lost")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-medium text-muted-foreground disabled:opacity-60">
-                {copy.today.lostAction}
-              </button>
-            </div>
+      <Drawer open={open} onOpenChange={(next) => setOpen(next)}>
+        <DrawerContent aria-label={outcomeTitle}>
+          <DrawerTitle className="px-1 pb-2 text-[15px] font-semibold text-foreground">
+            {outcomeTitle}
+          </DrawerTitle>
+          <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[20px] border border-border">
+            <button type="button" onClick={() => send("gift_used")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-stamp disabled:opacity-60">
+              {copy.today.giftAction}
+            </button>
+            <button type="button" onClick={() => send("returned")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-success-foreground disabled:opacity-60">
+              {copy.today.returnedAction}
+            </button>
+            <button type="button" onClick={() => send("bought")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-primary disabled:opacity-60">
+              {copy.today.boughtAction}
+            </button>
+            <button type="button" onClick={() => send("lost")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-medium text-muted-foreground disabled:opacity-60">
+              {copy.today.lostAction}
+            </button>
           </div>
-        </div>
-      ) : null}
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

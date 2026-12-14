@@ -3,7 +3,9 @@
 import { useEffect, useState, useTransition } from "react";
 import { ExternalLink, Gift, MessageCircle } from "lucide-react";
 
-import { markOutcomeAction, deleteCustomerAction } from "@/lib/actions/outcomes";
+import { toast } from "sonner";
+
+import { markOutcomeAction, undoOutcomeAction, deleteCustomerAction } from "@/lib/actions/outcomes";
 import type { Locale } from "@/lib/domain/locales";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { formatDateTime, remainingHoursLabel } from "@/lib/domain/time";
@@ -88,7 +90,21 @@ export function CounterCustomer({
     data.set("idempotencyKey", idempotencyKey);
     startTransition(async () => {
       try {
-        await markOutcomeAction(data);
+        const res = await markOutcomeAction(data);
+        if (res?.outcomeId) {
+          const outcomeId = res.outcomeId;
+          toast.success(copy.today.outcomeSaved, {
+            action: {
+              label: copy.today.undo,
+              onClick: async () => {
+                const undoData = new FormData();
+                undoData.set("locale", locale);
+                undoData.set("outcomeId", outcomeId);
+                await undoOutcomeAction(undoData);
+              },
+            },
+          });
+        }
       } catch {
         enqueueOutcome(payload);
         setQueuedNotice(true);

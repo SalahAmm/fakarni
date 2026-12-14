@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, Gift, HandCoins, X } from "lucide-react";
+import { ExternalLink, Gift, X } from "lucide-react";
 
 import { SheetFocusGuard } from "@/components/admin/sheet-focus-guard";
 import { TodayActions } from "@/components/admin/today-actions";
@@ -41,13 +41,11 @@ export type VisitorSheetData = {
 export function VisitorDetailSheet({
   locale,
   data,
-  promise,
   closeHref,
   cardHref,
 }: {
   locale: Locale;
   data: VisitorSheetData;
-  promise: { label: string; slotAtLabel: string } | null;
   closeHref: string;
   cardHref: string;
 }) {
@@ -175,24 +173,7 @@ export function VisitorDetailSheet({
             ) : null}
           </div>
 
-          <section className="border border-foreground/15 bg-background/40 p-3">
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
-              <HandCoins className="size-4 text-tape" aria-hidden="true" strokeWidth={1.8} />
-              {t.promise}
-            </p>
-            {promise ? (
-              <p className="mt-1.5 flex items-center justify-between gap-2 text-[13px] leading-5">
-                <span className="font-semibold text-foreground">{promise.label}</span>
-                <span className="tabular text-[12px] text-muted-foreground" dir="ltr">
-                  {t.promiseSlot} {promise.slotAtLabel}
-                </span>
-              </p>
-            ) : (
-              <p className="mt-1.5 text-[12px] leading-5 text-muted-foreground">{t.noPromise}</p>
-            )}
-          </section>
-
-          <section className="border border-foreground/15 bg-background/40 p-3">
+          <section className="rounded-[14px] border border-foreground/15 bg-background/40 p-3">
             <p className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
               <Gift className="size-4 text-brand" aria-hidden="true" strokeWidth={1.8} />
               {t.gift}

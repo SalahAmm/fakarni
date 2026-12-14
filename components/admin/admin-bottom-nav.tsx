@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
-  CalendarClock,
   ScanLine,
   Settings,
   Users,
@@ -23,9 +22,8 @@ type NavItem = {
 };
 
 /**
- * Five-slot owner bottom navigation: Today · Promises · Scan (center 56px key)
- * · Visitors · Settings. Labels are Arabic-first with French parity; every slot
- * is a 72px-high tap target and the center key is 56px.
+ * Owner bottom navigation: Today · Visitors · Scan (raised center key) ·
+ * Settings, floating over a 5-column grid so Scan stays the thumb target.
  */
 export function AdminBottomNav({ locale }: { locale: Locale }) {
   const copy = getOwnerCopy(locale);
@@ -34,18 +32,14 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
   const items: NavItem[] = [
     { href: base, label: copy.today.title, icon: CalendarCheck, exact: true },
     {
-      href: `${base}/promises`,
-      label: locale === "ar" ? "الوعود" : "Promesses",
-      icon: CalendarClock,
-    },
-    { href: `${base}/scan`, label: copy.scan.title, icon: ScanLine, center: true },
-    {
       href: `${base}/visitors`,
       label: locale === "ar" ? "الزوار" : "Visiteurs",
       icon: Users,
     },
+    { href: `${base}/scan`, label: copy.scan.title, icon: ScanLine, center: true },
     { href: `${base}/settings`, label: copy.settings.title, icon: Settings },
   ];
+  const slotClass = ["col-start-1", "col-start-2", "col-start-3", "col-start-5"];
 
   const isActive = (item: NavItem) => {
     if (item.exact) {
@@ -61,7 +55,7 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
     >
       <div className="mx-auto w-full max-w-[480px] px-3 pb-2">
         <div className="sheet-shadow grid h-16 grid-cols-5 rounded-[26px] border border-border bg-card">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = isActive(item);
           const Icon = item.icon;
 
@@ -73,7 +67,7 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
                 prefetch={false}
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                className={`flex flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${slotClass[index] ?? ""}`}
               >
                 <span
                   className={`flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 ${
@@ -95,7 +89,7 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
               href={item.href}
               prefetch={false}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${slotClass[index] ?? ""} ${
                 active ? "text-primary" : "text-muted-foreground"
               }`}
             >
