@@ -298,17 +298,17 @@ export default async function PosterPage({
           <div
             role="group"
             aria-label={t.format}
-            className="inline-flex h-11 items-center border border-foreground/20 bg-card p-0.5"
+            className="inline-flex h-11 items-center rounded-full border border-border bg-card p-1"
           >
             {(["a4", "a5"] as const).map((paper) => (
               <Link
                 key={paper}
                 href={`/${locale}/admin/poster?format=${paper}`}
                 aria-current={format === paper ? "true" : undefined}
-                className={`inline-flex h-10 items-center px-3 text-[12px] font-semibold ${
+                className={`pressable inline-flex h-9 items-center rounded-full px-4 text-[12px] font-semibold ${
                   format === paper
-                    ? "bg-tape text-primary-foreground"
-                    : "text-foreground/75 active:bg-muted"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground/75"
                 }`}
               >
                 {paper === "a4" ? t.a4 : t.a5}
@@ -319,7 +319,7 @@ export default async function PosterPage({
         </div>
       </div>
 
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 border-y border-foreground/15 bg-card px-3 py-2">
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-border bg-card px-4 py-3">
         <p className="text-[12px] font-semibold text-foreground">
           {t.preview} · {isA5 ? t.a5 : t.a4} · {`${sheetWidth} × ${sheetHeight}`}
         </p>

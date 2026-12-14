@@ -24,7 +24,8 @@ const kufi = Noto_Kufi_Arabic({
   weight: ["500", "600"],
   display: "swap",
   variable: "--font-kufi",
-  preload: false,
+  // Preloaded: headings swap late otherwise and shift the claim form (CLS).
+  preload: true,
 });
 
 export function generateStaticParams(): Array<{ locale: Locale }> {

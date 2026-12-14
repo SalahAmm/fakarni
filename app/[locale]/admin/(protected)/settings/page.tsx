@@ -57,13 +57,13 @@ export default async function SettingsPage({
           <Link
             href={`/${locale}/admin/visitors`}
             aria-label={t.visitors}
-            className="inline-flex size-11 items-center justify-center border border-foreground/20 bg-card text-foreground/70 active:bg-muted"
+            className="pressable inline-flex size-11 items-center justify-center rounded-full border border-border bg-card text-foreground/70"
           >
             <Users className="size-5" aria-hidden="true" strokeWidth={1.7} />
           </Link>
           <Link
             href={`/${locale}/admin/poster`}
-            className="inline-flex h-11 items-center gap-1.5 border border-foreground/20 bg-card px-2.5 text-[12px] font-semibold text-foreground active:bg-muted"
+            className="pressable inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[12px] font-semibold text-foreground"
           >
             <Printer className="size-4" aria-hidden="true" strokeWidth={1.7} />
             {copy.settings.poster}
