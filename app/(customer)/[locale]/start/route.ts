@@ -1,35 +1,44 @@
-import { NextResponse } from "next/server";
+import { redirect } from "next/navigation";
 
-import { readAdminSession, readCustomerSession } from "@/lib/auth/session";
+import { readCustomerSession } from "@/lib/auth/session";
+import { getCustomerByToken } from "@/lib/db/queries/customers";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { defaultLocale, isLocale } from "@/lib/domain/locales";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Customer entry point (ADR 0008): `/start` is customer-only.
+ *
+ * It never resolves to an owner screen. A device holding a legacy owner cookie
+ * is still a customer here — the owner app starts at `/shop`, whose PIN wall
+ * owns that session. If the shop is not configured yet, setup lives in the shop
+ * app, so send the visitor there.
+ *
+ * The pass is opened only when an **active** voucher exists (D1 §8): an expired
+ * or used card would bounce straight back to `/claim`, so `/start` answers with
+ * the claim screen instead of a loop.
+ *
+ * Redirects are relative (`redirect()`), never `new URL(..., request.origin)`:
+ * an absolute redirect would leak the deployment origin (localhost in dev,
+ * Vercel preview host in staging) into the response `Location`.
+ */
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ locale: string }> },
 ) {
   const { locale: rawLocale } = await params;
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const origin = new URL(request.url).origin;
 
   const settings = await getSettingsRow();
-  if (!settings) {
-    return NextResponse.redirect(new URL(`/${locale}/setup`, origin));
-  }
-
-  const admin = await readAdminSession();
-  if (admin) {
-    return NextResponse.redirect(new URL(`/${locale}/admin`, origin));
-  }
+  if (!settings) redirect("/shop/setup");
 
   const customer = await readCustomerSession();
   if (customer) {
-    return NextResponse.redirect(
-      new URL(`/${locale}/card/${customer.cardToken}`, origin),
-    );
+    const card = await getCustomerByToken(customer.cardToken);
+    const active = card?.vouchers.some((voucher) => voucher.state === "active");
+    if (active) redirect(`/${locale}/card/${customer.cardToken}`);
   }
 
-  return NextResponse.redirect(new URL(`/${locale}/claim`, origin));
+  redirect(`/${locale}/claim`);
 }

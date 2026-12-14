@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { DirectionProvider } from "@base-ui/react/direction-provider";
 
 import { PinPad, type LockReason } from "@/components/owner/pin-pad";
-import { safeAdminNext } from "@/lib/auth/next";
-import { getValidAdminSettings } from "@/lib/auth/guard";
+import { StaffLogin } from "@/components/owner/staff-login";
+import { safeShopNext } from "@/lib/auth/next";
+import { getShopContext } from "@/lib/auth/guard";
+import { listActiveStaff } from "@/lib/auth/staff";
 import { getSettingsRow } from "@/lib/db/queries/public";
-import { defaultLocale, dirFor, isLocale, type Locale } from "@/lib/domain/locales";
-import { getCopy } from "@/lib/i18n/v2";
+import { getShopLocale } from "@/lib/shop/locale";
+import { getCopy, getShopCopy } from "@/lib/i18n/v2";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getShopLocale();
   return {
     title: getCopy(locale).lock.title,
     robots: { index: false, follow: false },
@@ -27,24 +23,43 @@ export async function generateMetadata({
 
 const REASONS = new Set<LockReason>(["cold", "background", "idle", "manual", "changed"]);
 
-function parseReason(value: string | undefined, changed: boolean): LockReason {
+function parseReason(
+  value: string | undefined,
+  changed: boolean,
+  locked: boolean,
+): LockReason {
   if (changed || value === "changed") return "changed";
-  return value && REASONS.has(value as LockReason) ? (value as LockReason) : "cold";
+  if (value && REASONS.has(value as LockReason)) return value as LockReason;
+  return locked ? "manual" : "cold";
 }
 
-export default async function AdminLoginPage({
-  params,
+/**
+ * The shop gate (ADR 0008 + ADR 0010): the first screen of `المحل — ماي لايف`.
+ *
+ * - With staff rows: the staff picker + per-user PIN (the auto-lock reuses the
+ *   same screen, preselecting the last member on this tab).
+ * - Before migration (no staff rows): the legacy single-owner PIN pad, which
+ *   upgrades the owner to a staff session on a successful login.
+ *
+ * It lives outside the `(protected)` group so it renders without console chrome;
+ * old owner URLs (`/{locale}/admin/login`, `/admin`) land here via the 307s. A
+ * valid session skips the gate and goes straight to `next` (shop-scoped only).
+ */
+export default async function ShopLoginPage({
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string; reason?: string; locked?: string; changed?: string }>;
+  searchParams: Promise<{
+    next?: string;
+    reason?: string;
+    locked?: string;
+    changed?: string;
+  }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = await getShopLocale();
   const settings = await getSettingsRow();
-  if (!settings) redirect(`/${locale}/setup`);
+  if (!settings) redirect("/shop/setup");
 
-  const { next: nextParam, reason: rawReason, changed } = await searchParams;
+  const { next: nextParam, reason: rawReason, changed, locked } = await searchParams;
   const requestHeaders = await headers();
   const referer = requestHeaders.get("referer");
   let refererPath: string | null = null;
@@ -55,19 +70,26 @@ export default async function AdminLoginPage({
       refererPath = null;
     }
   }
-  const next = safeAdminNext(nextParam ?? refererPath, locale);
+  const next = safeShopNext(nextParam ?? refererPath);
 
-  const valid = await getValidAdminSettings();
-  if (valid) redirect(next);
+  const context = await getShopContext();
+  if (context) redirect(next);
 
-  const reason = parseReason(rawReason, changed === "1");
+  const staff = await listActiveStaff();
+  const reason = parseReason(rawReason, changed === "1", locked === "1");
   const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
   const copy = getCopy(locale);
+  const shopCopy = getShopCopy(locale);
+  const headerLabel =
+    staff.length > 0
+      ? shopCopy.shop.login.title
+      : reason === "cold"
+        ? copy.login.title
+        : copy.lock.title;
   const mode = reason === "cold" ? "login" : "lock";
 
   return (
-    <DirectionProvider direction={dirFor(locale)}>
-      <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       <header className="chrome-solid pt-[var(--safe-t)] print:hidden">
         <div className="mx-auto flex h-[52px] w-full max-w-[440px] items-center gap-2 px-4">
           <span
@@ -78,20 +100,34 @@ export default async function AdminLoginPage({
             {shopName}
           </p>
           <p className="text-caption font-medium text-chrome-fg/60">
-            {mode === "login" ? copy.login.title : copy.lock.title}
+            {headerLabel}
           </p>
         </div>
       </header>
       <main className="flex flex-1 flex-col justify-center">
-        <PinPad
-          locale={locale}
-          next={next}
-          reason={reason}
-          supportPhone={settings.whatsappE164}
-          mode={mode}
-        />
+        {staff.length > 0 ? (
+          <StaffLogin
+            locale={locale}
+            staff={staff.map((member) => ({
+              id: member.id,
+              name: member.name,
+              role: member.role,
+            }))}
+            next={next}
+            reason={reason}
+            mode={mode}
+            backspaceLabel={copy.common.aria.previous}
+          />
+        ) : (
+          <PinPad
+            locale={locale}
+            next={next}
+            reason={reason}
+            supportPhone={settings.whatsappE164}
+            mode={mode}
+          />
+        )}
       </main>
-      </div>
-    </DirectionProvider>
+    </div>
   );
 }

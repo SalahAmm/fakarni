@@ -71,7 +71,7 @@ export type ClaimWhatsappTaskResult =
 export async function claimWhatsappTaskAction(input: unknown): Promise<ClaimWhatsappTaskResult> {
   const parsed = claimTaskSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  await requireAdmin(resolveLocale(parsed.data.locale));
+  await requireAdmin();
 
   const match = parsed.data.outboxId
     ? sql`id = ${parsed.data.outboxId}::uuid`
@@ -174,7 +174,7 @@ export async function confirmWhatsappSentAction(
   const parsed = confirmSentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale = resolveLocale(parsed.data.locale);
-  await requireAdmin(locale);
+  await requireAdmin();
 
   const db = getWriteDb();
   const result = await db.transaction(async (tx) => {
@@ -275,7 +275,7 @@ export async function retryReminderAction(input: unknown): Promise<RetryReminder
   const parsed = retrySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale = resolveLocale(parsed.data.locale);
-  await requireAdmin(locale);
+  await requireAdmin();
 
   const db = getWriteDb();
   const result = await db.transaction(async (tx) => {

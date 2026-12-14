@@ -2,7 +2,9 @@ import type { Locale } from "@/lib/domain/locales";
 
 import { ariaAr, ariaFr, commonAr, commonFr, emptyAr, emptyFr, toastAr, toastFr } from "./common";
 import { customerAr, customerFr } from "./customer";
+import { messagesAr, messagesFr } from "./messages";
 import { ownerAr, ownerFr } from "./owner";
+import { shopAr, shopFr } from "./shop";
 
 export {
   formatExpiry,
@@ -46,4 +48,27 @@ const dictionaries: Record<Locale, Copy> = { ar, fr };
 
 export function getCopy(locale: Locale): Copy {
   return dictionaries[locale];
+}
+
+/**
+ * v2.1 shop application copy (`/shop`, no locale segment; the owner language is
+ * a staff preference served by `getShopCopy`).
+ *
+ * `shopAr` is defined first and `ShopCopy` is derived from the combined AR
+ * bundle; the combined FR bundle is typed as `ShopCopy`, so a missing root, a
+ * missing leaf or a changed leaf type fails tsc in both directions.
+ *
+ * The customer claim/pass additions from the deck's §9 are not duplicated here:
+ * they live in `customer.ts` and are owned by E6.
+ */
+const shopArCopy = { ...shopAr, ...messagesAr };
+
+export type ShopCopy = typeof shopArCopy;
+
+const shopFrCopy: ShopCopy = { ...shopFr, ...messagesFr };
+
+const shopDictionaries: Record<Locale, ShopCopy> = { ar: shopArCopy, fr: shopFrCopy };
+
+export function getShopCopy(locale: Locale): ShopCopy {
+  return shopDictionaries[locale];
 }

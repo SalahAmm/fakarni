@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/system/button";
 import { EmptyState } from "@/components/system/empty-state";
 import { PageTitle } from "@/components/system/stat-tile";
 import { requireAdmin } from "@/lib/auth/guard";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { getShopLocale } from "@/lib/shop/locale";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { formatDate, formatTime, hoursBetween } from "@/lib/domain/time";
 import { formatExpiry, formatHours, getCopy } from "@/lib/i18n/v2";
@@ -32,16 +32,13 @@ function parseSegment(
 }
 
 export default async function QueuePage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ segment?: string }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = await getShopLocale();
   const copy = getCopy(locale);
-  const settings = await requireAdmin(locale);
+  const settings = await requireAdmin();
   const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
 
   const { segment: rawSegment } = await searchParams;
@@ -157,7 +154,7 @@ export default async function QueuePage({
   );
 
   const hrefFor = (key: QueueSegment) =>
-    `/${locale}/admin/queue?segment=${key}`;
+    `/shop/queue?segment=${key}`;
 
   return (
     <div className="space-y-3">
@@ -212,7 +209,7 @@ export default async function QueuePage({
             title={everythingEmpty ? copy.queue.done : copy.queue.empty}
             primary={
               <Link
-                href={`/${locale}/admin`}
+                href={`/shop`}
                 className={buttonVariants({ variant: "secondary", size: "lg" })}
               >
                 {copy.today.title}

@@ -1,31 +1,44 @@
 import "server-only";
 
 import { absoluteUrl } from "@/lib/env";
-import type { Locale } from "@/lib/domain/locales";
 
-export function storePath(locale: Locale, path = ""): string {
+/** Customer app paths (locale-prefixed) — unchanged by ADR 0008. */
+export function storePath(locale: string, path = ""): string {
   const clean = path.replace(/^\/+/, "");
   return clean ? `/${locale}/${clean}` : `/${locale}`;
 }
 
-export function productUrl(locale: Locale, publicId: string): string {
+export function productUrl(locale: string, publicId: string): string {
   return absoluteUrl(storePath(locale, `p/${encodeURIComponent(publicId)}`));
 }
 
-export function cardUrl(locale: Locale, token: string): string {
+export function cardUrl(locale: string, token: string): string {
   return absoluteUrl(storePath(locale, `card/${encodeURIComponent(token)}`));
 }
 
-export function claimUrl(locale: Locale, source?: string): string {
+export function claimUrl(locale: string, source?: string): string {
   const suffix = source ? `?src=${encodeURIComponent(source)}` : "";
   return absoluteUrl(`${storePath(locale, "claim")}${suffix}`);
 }
 
-export function shopUrl(locale: Locale): string {
-  return absoluteUrl(storePath(locale));
+/**
+ * Shop app paths (bare `/shop`, no locale) — ADR 0008.
+ *
+ * Every owner URL in server-generated output (manifests, notifications, QR
+ * targets, absolute links) must go through these helpers. `SHOP_HOST` is the
+ * subdomain seam: setting it later moves the shop to `shop.<domain>` without a
+ * second route migration; the router still serves `/shop` on the main host.
+ */
+export function shopPath(path = ""): string {
+  const clean = path.replace(/^\/+/, "");
+  return clean ? `/shop/${clean}` : "/shop";
 }
 
-export function adminUrl(locale: Locale, path = ""): string {
-  const clean = path.replace(/^\/+/, "");
-  return absoluteUrl(clean ? `/${locale}/admin/${clean}` : `/${locale}/admin`);
+export function shopUrl(path = ""): string {
+  const host = process.env.SHOP_HOST?.trim();
+  const pathname = shopPath(path);
+  if (host) {
+    return `https://${host.replace(/\/+$/, "")}${pathname}`;
+  }
+  return absoluteUrl(pathname);
 }

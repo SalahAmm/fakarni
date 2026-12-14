@@ -1,0 +1,1051 @@
+{
+  "label": "E14 before: fonts variable (Noto var+Inter opsz), eager error boundaries — build t2WIDYZK",
+  "baseUrl": "http://127.0.0.1:4555",
+  "preset": "mobile",
+  "runs": 5,
+  "settle": 2500,
+  "generatedAt": "2026-12-14T08:28:18.149Z",
+  "buildId": "t2WIDYZK-nUg8x2bb6GTj",
+  "nextVersion": "16.5.1",
+  "git": {
+    "sha": "7578df3",
+    "branch": "feat/v2-1-production",
+    "dirtyFiles": 188
+  },
+  "lighthouse": {
+    "available": false,
+    "version": null,
+    "results": []
+  },
+  "throttleWarnings": [],
+  "routes": [
+    {
+      "route": "/ar/claim /fr/claim",
+      "status": 404,
+      "runs": [
+        {
+          "run": 1,
+          "status": 404,
+          "metrics": {
+            "lcp": 1108,
+            "cls": 0,
+            "tbt": 969,
+            "longTasks": 5,
+            "firstInput": null,
+            "worstInteraction": 0,
+            "interactionCount": 0,
+            "ttfb": 153,
+            "fcp": 1108,
+            "domContentLoaded": 1091,
+            "load": 2760,
+            "htmlTransfer": 2682,
+            "transfer": 270051,
+            "requests": 19,
+            "byType": {
+              "js": 159450,
+              "css": 25237,
+              "fonts": 73316,
+              "images": 4714,
+              "other-static": 0,
+              "other": 4652
+            },
+            "counts": {
+              "js": 10,
+              "css": 2,
+              "fonts": 1,
+              "images": 1,
+              "other-static": 0,
+              "other": 4
+            },
+            "thirdParty": [],
+            "largest": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              }
+            ],
+            "breakdown": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              },
+              {
+                "url": "/_next/static/chunks/0qjsvjcpyl520.js",
+                "kind": "js",
+                "transferSize": 8365
+              },
+              {
+                "url": "/_next/static/chunks/0pg12vzei0f4k.js",
+                "kind": "js",
+                "transferSize": 6685
+              },
+              {
+                "url": "/_next/static/chunks/turbopack-27u243h3tbor7.js",
+                "kind": "js",
+                "transferSize": 4911
+              },
+              {
+                "url": "/favicon.ico",
+                "kind": "images",
+                "transferSize": 4714
+              },
+              {
+                "url": "/_next/static/chunks/29wxgh-8fupre.js",
+                "kind": "js",
+                "transferSize": 3821
+              },
+              {
+                "url": "/_next/static/chunks/3d3_whjyufgv4.js",
+                "kind": "js",
+                "transferSize": 3007
+              },
+              {
+                "url": "/_next/static/chunks/3k7ngqt6b3wgt.css",
+                "kind": "css",
+                "transferSize": 2403
+              },
+              {
+                "url": "/_next/static/chunks/1sq2ogfudcm-u.js",
+                "kind": "js",
+                "transferSize": 2393
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 1761
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 1755
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 569
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 567
+              }
+            ],
+            "serviceWorker": null,
+            "domNodes": 36,
+            "scripts": 11
+          },
+          "durationMs": 5346
+        },
+        {
+          "run": 2,
+          "status": 404,
+          "metrics": {
+            "lcp": 904,
+            "cls": 0,
+            "tbt": 922,
+            "longTasks": 4,
+            "firstInput": null,
+            "worstInteraction": 0,
+            "interactionCount": 0,
+            "ttfb": 152,
+            "fcp": 904,
+            "domContentLoaded": 885,
+            "load": 2663,
+            "htmlTransfer": 2682,
+            "transfer": 270050,
+            "requests": 19,
+            "byType": {
+              "js": 159450,
+              "css": 25237,
+              "fonts": 73316,
+              "images": 4714,
+              "other-static": 0,
+              "other": 4651
+            },
+            "counts": {
+              "js": 10,
+              "css": 2,
+              "fonts": 1,
+              "images": 1,
+              "other-static": 0,
+              "other": 4
+            },
+            "thirdParty": [],
+            "largest": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              }
+            ],
+            "breakdown": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              },
+              {
+                "url": "/_next/static/chunks/0qjsvjcpyl520.js",
+                "kind": "js",
+                "transferSize": 8365
+              },
+              {
+                "url": "/_next/static/chunks/0pg12vzei0f4k.js",
+                "kind": "js",
+                "transferSize": 6685
+              },
+              {
+                "url": "/_next/static/chunks/turbopack-27u243h3tbor7.js",
+                "kind": "js",
+                "transferSize": 4911
+              },
+              {
+                "url": "/favicon.ico",
+                "kind": "images",
+                "transferSize": 4714
+              },
+              {
+                "url": "/_next/static/chunks/29wxgh-8fupre.js",
+                "kind": "js",
+                "transferSize": 3821
+              },
+              {
+                "url": "/_next/static/chunks/3d3_whjyufgv4.js",
+                "kind": "js",
+                "transferSize": 3007
+              },
+              {
+                "url": "/_next/static/chunks/3k7ngqt6b3wgt.css",
+                "kind": "css",
+                "transferSize": 2403
+              },
+              {
+                "url": "/_next/static/chunks/1sq2ogfudcm-u.js",
+                "kind": "js",
+                "transferSize": 2393
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 1761
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 1754
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 569
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 567
+              }
+            ],
+            "serviceWorker": null,
+            "domNodes": 36,
+            "scripts": 11
+          },
+          "durationMs": 5315
+        },
+        {
+          "run": 3,
+          "status": 404,
+          "metrics": {
+            "lcp": 788,
+            "cls": 0,
+            "tbt": 307,
+            "longTasks": 1,
+            "firstInput": null,
+            "worstInteraction": 0,
+            "interactionCount": 0,
+            "ttfb": 153,
+            "fcp": 788,
+            "domContentLoaded": 763,
+            "load": 2119,
+            "htmlTransfer": 2682,
+            "transfer": 270050,
+            "requests": 19,
+            "byType": {
+              "js": 159450,
+              "css": 25237,
+              "fonts": 73316,
+              "images": 4714,
+              "other-static": 0,
+              "other": 4651
+            },
+            "counts": {
+              "js": 10,
+              "css": 2,
+              "fonts": 1,
+              "images": 1,
+              "other-static": 0,
+              "other": 4
+            },
+            "thirdParty": [],
+            "largest": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              }
+            ],
+            "breakdown": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              },
+              {
+                "url": "/_next/static/chunks/0qjsvjcpyl520.js",
+                "kind": "js",
+                "transferSize": 8365
+              },
+              {
+                "url": "/_next/static/chunks/0pg12vzei0f4k.js",
+                "kind": "js",
+                "transferSize": 6685
+              },
+              {
+                "url": "/_next/static/chunks/turbopack-27u243h3tbor7.js",
+                "kind": "js",
+                "transferSize": 4911
+              },
+              {
+                "url": "/favicon.ico",
+                "kind": "images",
+                "transferSize": 4714
+              },
+              {
+                "url": "/_next/static/chunks/29wxgh-8fupre.js",
+                "kind": "js",
+                "transferSize": 3821
+              },
+              {
+                "url": "/_next/static/chunks/3d3_whjyufgv4.js",
+                "kind": "js",
+                "transferSize": 3007
+              },
+              {
+                "url": "/_next/static/chunks/3k7ngqt6b3wgt.css",
+                "kind": "css",
+                "transferSize": 2403
+              },
+              {
+                "url": "/_next/static/chunks/1sq2ogfudcm-u.js",
+                "kind": "js",
+                "transferSize": 2393
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 1761
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 1754
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 569
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 567
+              }
+            ],
+            "serviceWorker": null,
+            "domNodes": 36,
+            "scripts": 11
+          },
+          "durationMs": 4676
+        },
+        {
+          "run": 4,
+          "status": 404,
+          "metrics": {
+            "lcp": 724,
+            "cls": 0,
+            "tbt": 266,
+            "longTasks": 1,
+            "firstInput": null,
+            "worstInteraction": 0,
+            "interactionCount": 0,
+            "ttfb": 152,
+            "fcp": 724,
+            "domContentLoaded": 705,
+            "load": 2182,
+            "htmlTransfer": 2682,
+            "transfer": 270049,
+            "requests": 19,
+            "byType": {
+              "js": 159450,
+              "css": 25237,
+              "fonts": 73316,
+              "images": 4714,
+              "other-static": 0,
+              "other": 4650
+            },
+            "counts": {
+              "js": 10,
+              "css": 2,
+              "fonts": 1,
+              "images": 1,
+              "other-static": 0,
+              "other": 4
+            },
+            "thirdParty": [],
+            "largest": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              }
+            ],
+            "breakdown": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              },
+              {
+                "url": "/_next/static/chunks/0qjsvjcpyl520.js",
+                "kind": "js",
+                "transferSize": 8365
+              },
+              {
+                "url": "/_next/static/chunks/0pg12vzei0f4k.js",
+                "kind": "js",
+                "transferSize": 6685
+              },
+              {
+                "url": "/_next/static/chunks/turbopack-27u243h3tbor7.js",
+                "kind": "js",
+                "transferSize": 4911
+              },
+              {
+                "url": "/favicon.ico",
+                "kind": "images",
+                "transferSize": 4714
+              },
+              {
+                "url": "/_next/static/chunks/29wxgh-8fupre.js",
+                "kind": "js",
+                "transferSize": 3821
+              },
+              {
+                "url": "/_next/static/chunks/3d3_whjyufgv4.js",
+                "kind": "js",
+                "transferSize": 3007
+              },
+              {
+                "url": "/_next/static/chunks/3k7ngqt6b3wgt.css",
+                "kind": "css",
+                "transferSize": 2403
+              },
+              {
+                "url": "/_next/static/chunks/1sq2ogfudcm-u.js",
+                "kind": "js",
+                "transferSize": 2393
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 1762
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 1752
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 569
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 567
+              }
+            ],
+            "serviceWorker": null,
+            "domNodes": 36,
+            "scripts": 11
+          },
+          "durationMs": 4715
+        },
+        {
+          "run": 5,
+          "status": 404,
+          "metrics": {
+            "lcp": 736,
+            "cls": 0,
+            "tbt": 185,
+            "longTasks": 1,
+            "firstInput": null,
+            "worstInteraction": 0,
+            "interactionCount": 0,
+            "ttfb": 152,
+            "fcp": 736,
+            "domContentLoaded": 715,
+            "load": 2094,
+            "htmlTransfer": 2682,
+            "transfer": 270050,
+            "requests": 19,
+            "byType": {
+              "js": 159450,
+              "css": 25237,
+              "fonts": 73316,
+              "images": 4714,
+              "other-static": 0,
+              "other": 4651
+            },
+            "counts": {
+              "js": 10,
+              "css": 2,
+              "fonts": 1,
+              "images": 1,
+              "other-static": 0,
+              "other": 4
+            },
+            "thirdParty": [],
+            "largest": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              }
+            ],
+            "breakdown": [
+              {
+                "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+                "kind": "js",
+                "transferSize": 74126
+              },
+              {
+                "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+                "kind": "fonts",
+                "transferSize": 73316
+              },
+              {
+                "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+                "kind": "js",
+                "transferSize": 37102
+              },
+              {
+                "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+                "kind": "css",
+                "transferSize": 22834
+              },
+              {
+                "url": "/_next/static/chunks/3o39blipky63t.js",
+                "kind": "js",
+                "transferSize": 9743
+              },
+              {
+                "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+                "kind": "js",
+                "transferSize": 9297
+              },
+              {
+                "url": "/_next/static/chunks/0qjsvjcpyl520.js",
+                "kind": "js",
+                "transferSize": 8365
+              },
+              {
+                "url": "/_next/static/chunks/0pg12vzei0f4k.js",
+                "kind": "js",
+                "transferSize": 6685
+              },
+              {
+                "url": "/_next/static/chunks/turbopack-27u243h3tbor7.js",
+                "kind": "js",
+                "transferSize": 4911
+              },
+              {
+                "url": "/favicon.ico",
+                "kind": "images",
+                "transferSize": 4714
+              },
+              {
+                "url": "/_next/static/chunks/29wxgh-8fupre.js",
+                "kind": "js",
+                "transferSize": 3821
+              },
+              {
+                "url": "/_next/static/chunks/3d3_whjyufgv4.js",
+                "kind": "js",
+                "transferSize": 3007
+              },
+              {
+                "url": "/_next/static/chunks/3k7ngqt6b3wgt.css",
+                "kind": "css",
+                "transferSize": 2403
+              },
+              {
+                "url": "/_next/static/chunks/1sq2ogfudcm-u.js",
+                "kind": "js",
+                "transferSize": 2393
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 1761
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 1754
+              },
+              {
+                "url": "/ar/recover",
+                "kind": "other",
+                "transferSize": 569
+              },
+              {
+                "url": "/ar/claim",
+                "kind": "other",
+                "transferSize": 567
+              }
+            ],
+            "serviceWorker": null,
+            "domNodes": 36,
+            "scripts": 11
+          },
+          "durationMs": 4630
+        }
+      ],
+      "metrics": {
+        "lcp": 788,
+        "cls": 0,
+        "tbt": 307,
+        "longTasks": 1,
+        "firstInput": null,
+        "worstInteraction": 0,
+        "interactionCount": 0,
+        "ttfb": 152,
+        "domContentLoaded": 763,
+        "load": 2182,
+        "transfer": 270050,
+        "htmlTransfer": 2682,
+        "requests": 19,
+        "domNodes": 36,
+        "scripts": 11,
+        "byType": {
+          "js": 159450,
+          "css": 25237,
+          "fonts": 73316,
+          "images": 4714,
+          "other-static": 0,
+          "other": 4651
+        },
+        "counts": {
+          "js": 10,
+          "css": 2,
+          "fonts": 1,
+          "images": 1,
+          "other-static": 0,
+          "other": 4
+        },
+        "thirdParty": [],
+        "largest": [
+          {
+            "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+            "kind": "js",
+            "transferSize": 74126
+          },
+          {
+            "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+            "kind": "fonts",
+            "transferSize": 73316
+          },
+          {
+            "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+            "kind": "js",
+            "transferSize": 37102
+          },
+          {
+            "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+            "kind": "css",
+            "transferSize": 22834
+          },
+          {
+            "url": "/_next/static/chunks/3o39blipky63t.js",
+            "kind": "js",
+            "transferSize": 9743
+          },
+          {
+            "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+            "kind": "js",
+            "transferSize": 9297
+          }
+        ],
+        "breakdown": [
+          {
+            "url": "/_next/static/chunks/2f2-l9--vjmxo.js",
+            "kind": "js",
+            "transferSize": 74126
+          },
+          {
+            "url": "/_next/static/media/1daea1adee2c1fa5-s.p.33gca1im1ku45.woff2",
+            "kind": "fonts",
+            "transferSize": 73316
+          },
+          {
+            "url": "/_next/static/chunks/1yuzvinvn_3ns.js",
+            "kind": "js",
+            "transferSize": 37102
+          },
+          {
+            "url": "/_next/static/chunks/0t0i4bneww3fn.css",
+            "kind": "css",
+            "transferSize": 22834
+          },
+          {
+            "url": "/_next/static/chunks/3o39blipky63t.js",
+            "kind": "js",
+            "transferSize": 9743
+          },
+          {
+            "url": "/_next/static/chunks/0g58-64i3m5yo.js",
+            "kind": "js",
+            "transferSize": 9297
+          },
+          {
+            "url": "/_next/static/chunks/0qjsvjcpyl520.js",
+            "kind": "js",
+            "transferSize": 8365
+          },
+          {
+            "url": "/_next/static/chunks/0pg12vzei0f4k.js",
+            "kind": "js",
+            "transferSize": 6685
+          },
+          {
+            "url": "/_next/static/chunks/turbopack-27u243h3tbor7.js",
+            "kind": "js",
+            "transferSize": 4911
+          },
+          {
+            "url": "/favicon.ico",
+            "kind": "images",
+            "transferSize": 4714
+          },
+          {
+            "url": "/_next/static/chunks/29wxgh-8fupre.js",
+            "kind": "js",
+            "transferSize": 3821
+          },
+          {
+            "url": "/_next/static/chunks/3d3_whjyufgv4.js",
+            "kind": "js",
+            "transferSize": 3007
+          },
+          {
+            "url": "/_next/static/chunks/3k7ngqt6b3wgt.css",
+            "kind": "css",
+            "transferSize": 2403
+          },
+          {
+            "url": "/_next/static/chunks/1sq2ogfudcm-u.js",
+            "kind": "js",
+            "transferSize": 2393
+          },
+          {
+            "url": "/ar/recover",
+            "kind": "other",
+            "transferSize": 1761
+          },
+          {
+            "url": "/ar/claim",
+            "kind": "other",
+            "transferSize": 1755
+          },
+          {
+            "url": "/ar/recover",
+            "kind": "other",
+            "transferSize": 569
+          },
+          {
+            "url": "/ar/claim",
+            "kind": "other",
+            "transferSize": 567
+          }
+        ],
+        "serviceWorker": null
+      },
+      "budget": [
+        {
+          "metric": "HTTP status",
+          "value": 404,
+          "pass": false,
+          "budget": "< 400"
+        },
+        {
+          "metric": "LCP",
+          "value": 788,
+          "pass": true,
+          "budget": "≤ 2000 ms"
+        },
+        {
+          "metric": "CLS",
+          "value": 0,
+          "pass": true,
+          "budget": "≤ 0.05"
+        },
+        {
+          "metric": "TBT (INP proxy)",
+          "value": 307,
+          "pass": false,
+          "budget": "≤ 200 ms"
+        },
+        {
+          "metric": "Third-party origins",
+          "value": 0,
+          "pass": true,
+          "budget": "0"
+        },
+        {
+          "metric": "JS transfer",
+          "value": 159450,
+          "pass": false,
+          "budget": "≤ 130.0 KiB"
+        }
+      ]
+    }
+  ]
+}

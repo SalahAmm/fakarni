@@ -1,0 +1,177 @@
+name: uptime
+
+# Scheduled production readiness probe for /api/health (ADR 0011).
+#
+# Enable (one-time, human):
+#   1. Repository secret `HEALTH_PROBE_URL` = the full https URL of the
+#      production health endpoint, e.g. https://fakarni.example/api/health.
+#      Kept as a secret, not a plain variable: the URL may carry a
+#      deployment-protection query value.
+#   2. Optional repository secret `HEALTH_PROBE_BYPASS` = a Vercel
+#      "Protection Bypass for Automation" value. When set it is sent as the
+#      `x-vercel-protection-bypass` header so a protected deployment answers.
+#   3. Settings -> Actions -> General -> Workflow permissions: let the default
+#      GITHUB_TOKEN read and write (this workflow requests issues: write).
+#   4. Actions -> uptime -> Run workflow once. A healthy probe is a green run
+#      with no issue; a failing probe opens an issue labelled `uptime` and the
+#      run goes red.
+#
+# Scheduled workflows run only from the default branch and GitHub pauses them
+# after 60 days without repository activity; both are normal for a low-traffic
+# shop. Manual `workflow_dispatch` is always available.
+#
+# Privacy: an alert issue contains booleans, the HTTP status, a UTC timestamp
+# and the run URL. It never contains the probe URL, a response body, customer
+# data or any secret. `/api/health` itself returns booleans only.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fakarni-uptime
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe /api/health
+        id: probe
+        env:
+          HEALTH_PROBE_URL: ${{ secrets.HEALTH_PROBE_URL }}
+          HEALTH_PROBE_BYPASS: ${{ secrets.HEALTH_PROBE_BYPASS }}
+        run: |
+          set -uo pipefail
+          target="${HEALTH_PROBE_URL:-}"
+
+          if [ -z "$target" ]; then
+            echo "::error::HEALTH_PROBE_URL repository secret is missing; production readiness is unmonitored."
+            {
+              echo "configured=false"
+              echo "ok=false"
+              echo "status=missing"
+              echo "db=unknown"
+              echo "schema=unknown"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          body_file="$(mktemp)"
+          trap 'rm -f "$body_file"' EXIT
+
+          curl_args=(
+            --silent --show-error --location --max-time 20
+            --proto '=https' --tlsv1.2
+          )
+          if [ -n "${HEALTH_PROBE_BYPASS:-}" ]; then
+            curl_args+=(-H "x-vercel-protection-bypass: ${HEALTH_PROBE_BYPASS}")
+          fi
+
+          status="$(curl "${curl_args[@]}" --output "$body_file" \
+            --write-out '%{http_code}' "$target" || true)"
+          status="${status:-000}"
+
+          ok=false
+          db=unknown
+          schema=unknown
+          if [ -s "$body_file" ] && jq -e . "$body_file" >/dev/null 2>&1; then
+            db="$(jq -r 'if .db == true then "true" else "false" end' "$body_file")"
+            schema="$(jq -r 'if .schema == true then "true" else "false" end' "$body_file")"
+            if [ "$status" = "200" ] && \
+              jq -e '.ok == true and .db == true and .schema == true' "$body_file" >/dev/null; then
+              ok=true
+            fi
+          fi
+
+          # Diagnostics are booleans/status only; the body is never printed.
+          echo "http_status=${status} ok=${ok} db=${db} schema=${schema}"
+
+          {
+            echo "configured=true"
+            echo "ok=${ok}"
+            echo "status=${status}"
+            echo "db=${db}"
+            echo "schema=${schema}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the uptime issue
+        if: steps.probe.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROBE_CONFIGURED: ${{ steps.probe.outputs.configured }}
+          PROBE_STATUS: ${{ steps.probe.outputs.status }}
+          PROBE_DB: ${{ steps.probe.outputs.db }}
+          PROBE_SCHEMA: ${{ steps.probe.outputs.schema }}
+        run: |
+          set -euo pipefail
+
+          gh label create uptime --color B60205 \
+            --description "Automated /api/health readiness probe" \
+            --force >/dev/null 2>&1 || true
+
+          if [ "$PROBE_CONFIGURED" = "false" ]; then
+            headline="/api/health uptime probe is not configured"
+            detail="The HEALTH_PROBE_URL repository secret is missing, so production readiness is unmonitored."
+          else
+            headline="/api/health is not ready"
+            detail="HTTP ${PROBE_STATUS}; db=${PROBE_DB}; schema=${PROBE_SCHEMA}."
+          fi
+
+          body="$(cat <<EOF
+          Automated uptime probe failed.
+
+          - UTC: $(date -u '+%Y-%m-%d %H:%M:%SZ')
+          - Result: ${detail}
+          - Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+
+          Triage: docs/runbook.md -> "Uptime and alerts". This probe collects no
+          customer data; never paste customer details into this issue.
+          EOF
+          )"
+
+          existing="$(gh issue list --label uptime --state open --limit 1 \
+            --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Uptime: ${headline}" --label uptime \
+              --body "$body"
+          fi
+
+      - name: Close the recovery issue
+        if: steps.probe.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROBE_STATUS: ${{ steps.probe.outputs.status }}
+          PROBE_DB: ${{ steps.probe.outputs.db }}
+          PROBE_SCHEMA: ${{ steps.probe.outputs.schema }}
+        run: |
+          set -euo pipefail
+          existing="$(gh issue list --label uptime --state open --limit 1 \
+            --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Recovered: /api/health is ready
+          (HTTP ${PROBE_STATUS}; db=${PROBE_DB}; schema=${PROBE_SCHEMA}) at
+          $(date -u '+%Y-%m-%d %H:%M:%SZ').
+          Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            gh issue close "$existing"
+          fi
+
+      - name: Fail the run while unhealthy
+        if: always() && steps.probe.outputs.ok != 'true'
+        env:
+          PROBE_STATUS: ${{ steps.probe.outputs.status }}
+          PROBE_DB: ${{ steps.probe.outputs.db }}
+          PROBE_SCHEMA: ${{ steps.probe.outputs.schema }}
+        run: |
+          echo "::error::Uptime probe unhealthy: HTTP ${PROBE_STATUS} db=${PROBE_DB} schema=${PROBE_SCHEMA}. See the open 'uptime' issue."
+          exit 1

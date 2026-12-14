@@ -1,0 +1,15 @@
+﻿import { chromium } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+const BASE = "http://127.0.0.1:3000";
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport:{width:390,height:844}, colorScheme:"dark" });
+const page = await context.newPage();
+await page.goto(`${BASE}/fr/claim`, { waitUntil:"domcontentloaded", timeout:60000 });
+await page.waitForTimeout(300);
+const before = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+console.log("FR dark before dir flip:", JSON.stringify(before.violations.map(v=>v.nodes.map(n=>({t:n.target,m:n.any?.[0]?.message})))));
+await page.evaluate(() => { document.documentElement.setAttribute("dir","rtl"); });
+const after = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+console.log("FR dark after dir=rtl:", JSON.stringify(after.violations.map(v=>v.nodes.map(n=>({t:n.target,m:n.any?.[0]?.message})))));
+await context.close();
+await browser.close();

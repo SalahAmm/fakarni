@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/system/button";
 import { EmptyState } from "@/components/system/empty-state";
 import { PageTitle } from "@/components/system/stat-tile";
 import { requireAdmin } from "@/lib/auth/guard";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { getShopLocale } from "@/lib/shop/locale";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { hoursBetween } from "@/lib/domain/time";
 import { formatHours, formatVisitors, getCopy } from "@/lib/i18n/v2";
@@ -38,10 +38,8 @@ function parsePage(raw: string | undefined): number {
 }
 
 export default async function VisitorsPage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{
     q?: string;
     filter?: string;
@@ -49,10 +47,9 @@ export default async function VisitorsPage({
     visitor?: string;
   }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = await getShopLocale();
   const copy = getCopy(locale);
-  const settings = await requireAdmin(locale);
+  const settings = await requireAdmin();
   const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
 
   const {
@@ -91,7 +88,7 @@ export default async function VisitorsPage({
     if (nextPage > 1) search.set("page", String(nextPage));
     if (next.visitor) search.set("visitor", next.visitor);
     const suffix = search.toString();
-    return `/${locale}/admin/visitors${suffix ? `?${suffix}` : ""}`;
+    return `/shop/visitors${suffix ? `?${suffix}` : ""}`;
   };
 
   const now = new Date();
@@ -157,7 +154,7 @@ export default async function VisitorsPage({
               <Download className="size-5" aria-hidden="true" strokeWidth={1.7} />
             </a>
             <Link
-              href={`/${locale}/admin/new`}
+              href={`/shop/new`}
               aria-label={copy.today.emptyPrimary}
               className="inline-flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground active:bg-primary-pressed"
             >
@@ -168,7 +165,7 @@ export default async function VisitorsPage({
       />
 
       <Form
-        action={`/${locale}/admin/visitors`}
+        action={`/shop/visitors`}
         role="search"
         className="flex items-center gap-2"
       >
@@ -238,14 +235,14 @@ export default async function VisitorsPage({
           primary={
             isFiltered ? (
               <Link
-                href={`/${locale}/admin/visitors`}
+                href={`/shop/visitors`}
                 className={buttonVariants({ variant: "secondary", size: "lg" })}
               >
                 {copy.visitors.reset}
               </Link>
             ) : (
               <Link
-                href={`/${locale}/admin/new`}
+                href={`/shop/new`}
                 className={buttonVariants({ variant: "primary", size: "lg" })}
               >
                 {copy.today.emptyPrimary}

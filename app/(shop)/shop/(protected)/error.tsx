@@ -4,14 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { defaultLocale, type Locale } from "@/lib/domain/locales";
 import { getCopy } from "@/lib/i18n/v2";
 
 /**
- * Route-level error boundary for every Owner screen under `/[locale]/admin`.
+ * Route-level error boundary for every owner screen under bare `/shop`.
+ *
  * It renders inside the protected layout, so the sign plate and the tab bar
  * keep working while only the content is replaced. The thrown value (stack,
  * digest) is deliberately never rendered.
+ *
+ * The shop copy language is a server-read cookie; client error boundaries
+ * cannot await it, so this boundary uses the Arabic default until the owner
+ * language toggle exposes a client-readable copy (ADR 0008 follow-up).
  */
 type RouteErrorProps = {
   error: Error & { digest?: string };
@@ -19,27 +24,25 @@ type RouteErrorProps = {
   retry?: () => void;
 };
 
-export default function AdminRouteError({ reset, retry }: RouteErrorProps) {
+export default function ShopRouteError({ reset, retry }: RouteErrorProps) {
   const pathname = usePathname() ?? "";
-  const segment = pathname.split("/")[1] ?? "";
-  const locale: Locale = isLocale(segment) ? segment : defaultLocale;
+  const locale: Locale = defaultLocale;
   const copy = getCopy(locale);
-  const onToday =
-    pathname === `/${locale}/admin` || pathname === `/${locale}/admin/`;
+  const onToday = pathname === "/shop" || pathname === "/shop/";
   const recover = retry ?? reset;
 
   return (
     <div className="flex min-h-[60dvh] flex-col justify-center">
       <section
         role="alert"
-        aria-labelledby="admin-route-error-title"
+        aria-labelledby="shop-route-error-title"
         className="rounded-[20px] bg-card px-5 py-6 text-center"
       >
         <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <TriangleAlert className="size-7" aria-hidden="true" strokeWidth={1.8} />
         </span>
         <h1
-          id="admin-route-error-title"
+          id="shop-route-error-title"
           className="mt-3 text-headline font-semibold text-foreground text-balance"
         >
           {copy.error.generic}
@@ -53,7 +56,7 @@ export default function AdminRouteError({ reset, retry }: RouteErrorProps) {
         </button>
         {onToday ? null : (
           <Link
-            href={`/${locale}/admin`}
+            href="/shop"
             className="mt-1 inline-flex h-11 items-center text-footnote font-semibold text-brand active:bg-overlay-press"
           >
             {copy.today.title}

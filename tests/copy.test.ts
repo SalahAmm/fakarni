@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { renderTemplate } from "@/lib/domain/templates";
 import * as copyV2 from "@/lib/i18n/v2";
-import { ar, fr, getCopy, type Copy } from "@/lib/i18n/v2";
+import { ar, fr, getCopy, getShopCopy, type Copy } from "@/lib/i18n/v2";
 import {
   formatExpiry,
   formatHours,
@@ -62,6 +62,7 @@ const EXPECTED_ROOTS = [
   "settings",
   "setup",
   "sheet",
+  "success",
   "toast",
   "today",
   "visitors",
@@ -130,23 +131,30 @@ describe("dictionary shape", () => {
 
 const PLACEHOLDER_RE = /\{([a-zA-Z][a-zA-Z0-9_]*)\}/g;
 const ALLOWED_PLACEHOLDERS = new Set([
+  "approved",
   "current",
   "day",
+  "device",
   "expiry",
   "giftName",
   "giftUsed",
   "hours",
+  "label",
   "minutes",
   "month",
   "n",
   "name",
+  "pending",
   "rate",
+  "reason",
   "remaining",
   "returned",
   "returnedToday",
+  "role",
   "shop",
   "time",
   "total",
+  "verb",
   "version",
   "weekday",
 ]);
@@ -494,6 +502,75 @@ describe("primary actions", () => {
   });
 });
 
+describe("v2.1 claim and pass additions (D1 §9)", () => {
+  const D1_KEYS = [
+    "claim.stepOne",
+    "claim.summaryTitle",
+    "claim.summaryPrice",
+    "claim.summaryValidityLabel",
+    "claim.summaryValidity",
+    "claim.nameOptional",
+    "claim.trustLine",
+    "claim.trustPrivacy",
+    "claim.errPhoneEmpty",
+    "claim.retryIn",
+    "claim.recover",
+    "claim.reissueNotice",
+    "claim.giftUsedNote",
+    "pass.expiresLabel",
+    "pass.expiredCta",
+    "success.installTitle",
+    "success.installBody",
+    "success.reminderTitle",
+    "success.reminderBody",
+    "common.unnamedVisitor",
+  ] as const;
+
+  it("ships every new v2.1 customer key in both locales", () => {
+    for (const key of D1_KEYS) {
+      expect(arCopy[key], `ar ${key}`).toBeTruthy();
+      expect(frCopy[key], `fr ${key}`).toBeTruthy();
+    }
+  });
+
+  it("retires the keys the decimal dropped", () => {
+    for (const key of ["claim.errName", "claim.micro", "claim.errRate"]) {
+      expect(arCopy[key], `ar ${key}`).toBeUndefined();
+      expect(frCopy[key], `fr ${key}`).toBeUndefined();
+    }
+  });
+
+  it("never says the gift is free (D1 risk decision 1)", () => {
+    const freeTerms = [
+      "مجاني",
+      "مجانا",
+      "مجاناً",
+      "بلا مقابل",
+      "gratuit",
+      "gratuite",
+      "offert",
+      "offerte",
+    ];
+    for (const localeCopy of [arCopy, frCopy]) {
+      const value = localeCopy["claim.summaryPrice"] ?? "";
+      for (const term of freeTerms) {
+        expect(value.toLowerCase().includes(term), `${value} / ${term}`).toBe(
+          false,
+        );
+      }
+    }
+    expect(arCopy["claim.summaryPrice"]).toBe("بلا دفع اليوم");
+    expect(frCopy["claim.summaryPrice"]).toBe("Sans paiement aujourd'hui");
+  });
+
+  it("ships no experiment label to customers", () => {
+    const offenders = Object.keys(arCopy).filter(
+      (key) => key.startsWith("flags.experiment.") || key === "flags.experiment",
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("formatHours", () => {
   it("pluralizes Arabic hours at the deck's boundaries", () => {
     const cases: Array<[number, string]> = [
@@ -606,5 +683,334 @@ describe("formatExpiry", () => {
     const algiersNow = new Date("2026-12-14T23:30:00Z");
     expect(formatExpiry("ar", "2026-12-15T13:30:00Z", algiersNow)).toBe("اليوم 14:30");
     expect(formatExpiry("fr", "2026-12-15T13:30:00Z", algiersNow)).toBe("aujourd'hui 14 h 30");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// v2.1 shop application copy — lib/i18n/v2/shop.ts + messages.ts
+// ---------------------------------------------------------------------------
+// The shop bundle is additive: it holds the v2.1 surfaces from
+// docs/design/v2-1/09-copy.md minus the §9 claim/pass checkout rows, which are
+// owned by E6 and live in customer.ts.
+// ---------------------------------------------------------------------------
+
+const shopArCopy = collectLeaves(getShopCopy("ar"));
+const shopFrCopy = collectLeaves(getShopCopy("fr"));
+
+const SHOP_EXPECTED_ROOTS = [
+  "automation",
+  "bulk",
+  "consent",
+  "empty",
+  "error",
+  "filters",
+  "flags",
+  "messages",
+  "onboarding",
+  "people",
+  "person",
+  "playbook",
+  "push",
+  "scan",
+  "segments",
+  "settings",
+  "sheet",
+  "shop",
+  "staff",
+  "tags",
+  "templates",
+  "today",
+  "visitors",
+] as const;
+
+// Existing customer placeholders plus the v2.1 additions from the deck §12.
+const SHOP_ALLOWED_PLACEHOLDERS = new Set([
+  ...ALLOWED_PLACEHOLDERS,
+  "accepted",
+  "amount",
+  "approved",
+  "ar",
+  "date",
+  "days",
+  "delivered",
+  "device",
+  "done",
+  "failed",
+  "fr",
+  "gift",
+  "label",
+  "locale",
+  "m",
+  "pending",
+  "phone",
+  "queued",
+  "reason",
+  "result",
+  "role",
+  "scheduled",
+  "skipped",
+  "source",
+  "staff",
+  "status",
+  "trigger",
+  "verb",
+]);
+
+/**
+ * Automatic-WhatsApp wording is only allowed as a named state or capability
+ * label, never as a promise that a message sends itself. These are the only
+ * approved keys; a new key that mentions automation fails the gate until the
+ * copy deck adds it here with the enabled state.
+ */
+const SHOP_AUTOMATIC_ALLOWED_KEYS = new Set([
+  "consent.noAutoReply",
+  "consent.stopLineAdded",
+  "flags.cloudOff",
+  "flags.cloudOn",
+  "messages.cloudOff",
+  "messages.message.stopLine",
+  "playbook.default.hint",
+  "settings.messages.cloud",
+  "settings.security.autoLock",
+  "today.health.cloudOff",
+  "today.health.cloudOn",
+]);
+
+describe("v2.1 shop copy shape", () => {
+  it("ships the approved shop namespaces", () => {
+    expect(Object.keys(getShopCopy("ar")).sort()).toEqual([...SHOP_EXPECTED_ROOTS]);
+    expect(Object.keys(getShopCopy("fr")).sort()).toEqual([...SHOP_EXPECTED_ROOTS]);
+  });
+
+  it("ships 882 leaves per locale: 886 deck rows minus the 28 E6 claim/pass keys, plus the 24 settings labels Home/Settings need", () => {
+    expect(Object.keys(shopArCopy)).toHaveLength(882);
+    expect(Object.keys(shopFrCopy)).toHaveLength(882);
+  });
+
+  it("keeps the E6-owned checkout roots out of the shop bundle", () => {
+    for (const root of ["claim", "pass", "success", "common"]) {
+      expect(Object.keys(getShopCopy("ar"))).not.toContain(root);
+    }
+  });
+
+  it("has AR/FR deep-key parity", () => {
+    const arKeys = new Set(Object.keys(shopArCopy));
+    const frKeys = new Set(Object.keys(shopFrCopy));
+    expect([...arKeys].filter((key) => !frKeys.has(key))).toEqual([]);
+    expect([...frKeys].filter((key) => !arKeys.has(key))).toEqual([]);
+  });
+
+  it("has only non-empty, trimmed string leaves", () => {
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        expect(typeof value, `${locale}.${key}`).toBe("string");
+        expect(value.length, `${locale}.${key}`).toBeGreaterThan(0);
+        expect(value.trim(), `${locale}.${key}`).toBe(value);
+      }
+    }
+  });
+
+  it("resolves the shop dictionary by locale", () => {
+    expect(getShopCopy("ar")).toBe(getShopCopy("ar"));
+    expect(getShopCopy("fr")).toBe(getShopCopy("fr"));
+  });
+});
+
+describe("v2.1 shop placeholders", () => {
+  it("uses the same placeholder set in AR and FR for every key", () => {
+    const mismatches: string[] = [];
+    for (const key of Object.keys(shopArCopy)) {
+      const arPlaceholders = placeholders(shopArCopy[key] ?? "").join(",");
+      const frPlaceholders = placeholders(shopFrCopy[key] ?? "").join(",");
+      if (arPlaceholders !== frPlaceholders) {
+        mismatches.push(`${key}: ar=[${arPlaceholders}] fr=[${frPlaceholders}]`);
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  it("only uses known placeholders and leaves no stray braces", () => {
+    const problems: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        const found = placeholders(value);
+        for (const name of found) {
+          if (!SHOP_ALLOWED_PLACEHOLDERS.has(name)) {
+            problems.push(`${locale}.${key}: unknown {${name}}`);
+          }
+        }
+        const opens = value.split("{").length - 1;
+        const closes = value.split("}").length - 1;
+        if (opens !== found.length || closes !== found.length) {
+          problems.push(`${locale}.${key}: stray brace`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
+describe("v2.1 shop banned terms and claims", () => {
+  it("ships no banned term from deck §6 in Arabic or French", () => {
+    const hits: string[] = [];
+    for (const [locale, terms, copy] of [
+      ["ar", BANNED_AR, shopArCopy],
+      ["fr", BANNED_FR, shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        for (const term of terms) {
+          if (hasBannedTerm(value, term)) hits.push(`${locale}.${key}: ${term}`);
+        }
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("never promises a free gift or a discount", () => {
+    const freeTerms = [/مجاني/u, /مجانا/u, /gratuit/iu, /offert/iu];
+    const problems: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        for (const term of freeTerms) {
+          if (term.test(value)) problems.push(`${locale}.${key}: ${term}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("never frames sending as bulk or one tap", () => {
+    const bulkTerms = [/one[-\s]?tap/iu, /بضغطة/u, /إرسال جماعي/u, /envoi group/iu];
+    const problems: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        for (const term of bulkTerms) {
+          if (term.test(value)) problems.push(`${locale}.${key}: ${term}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("never guarantees delivery, a warranty, or a rating/customer count", () => {
+    const guaranteeTerms = [
+      /ضمان/u,
+      /garanti/iu,
+      /livraison garantie/iu,
+      /توصيل مضمون/u,
+      /(?<![\d.,])4[.,]9(?![\d])/u,
+      /(?<![\d])(?:\+[\s\u00a0\u202f]?)?5[\s\u00a0\u202f]?000(?![\d])/u,
+    ];
+    const problems: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        for (const term of guaranteeTerms) {
+          if (term.test(value)) problems.push(`${locale}.${key}: ${term}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("only names automatic WhatsApp in the approved state or label keys", () => {
+    const automatic = /تلقائي|automatique|automatiquement|automatic/iu;
+    const problems: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        if (automatic.test(value) && !SHOP_AUTOMATIC_ALLOWED_KEYS.has(key)) {
+          problems.push(`${locale}.${key}: automatic wording`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    // The Cloud state must read as disabled, not as an active promise.
+    expect(shopArCopy["messages.cloudOff"]).toContain("ماشي مفعّل");
+    expect(shopFrCopy["messages.cloudOff"]).toContain("désactivé");
+  });
+
+  it("ships a delivery vocabulary that never equates push with delivered", () => {
+    for (const key of [
+      "messages.status.queued",
+      "messages.status.accepted",
+      "messages.status.delivered",
+      "messages.status.failed",
+      "messages.status.skipped",
+      "messages.status.unconfirmed",
+      "messages.status.pushSent",
+    ]) {
+      expect(shopArCopy[key], key).toBeTruthy();
+      expect(shopFrCopy[key], key).toBeTruthy();
+    }
+    expect(shopArCopy["messages.status.delivered"]).toBe("توصّل");
+    expect(shopFrCopy["messages.status.delivered"]).toBe("Livré");
+    expect(shopArCopy["messages.status.pushSent"]).not.toContain("توصّل");
+    expect(shopFrCopy["messages.status.pushSent"]?.toLowerCase()).not.toContain("livr");
+  });
+});
+
+describe("v2.1 shop limits and punctuation", () => {
+  it("keeps CTAs ≤28, staff push ≤45/120, and message defaults ≤320", () => {
+    const problems: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        const length = codePointLength(value);
+        if (CTA_KEY.test(key) && length > 28) problems.push(`${locale}.${key}: CTA ${length}`);
+        if (/^push\..+\.title$/.test(key) && length > 45) {
+          problems.push(`${locale}.${key}: push title ${length}`);
+        }
+        if (/^push\..+\.body$/.test(key) && length > 120) {
+          problems.push(`${locale}.${key}: push body ${length}`);
+        }
+        if (/^playbook\..+\.default$/.test(key) && length > 320) {
+          problems.push(`${locale}.${key}: message ${length}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("ships no exclamation mark", () => {
+    const offenders = [
+      ...Object.entries(shopArCopy).filter(([, value]) => value.includes("!")),
+      ...Object.entries(shopFrCopy).filter(([, value]) => value.includes("!")),
+    ].map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps em dashes out of short copy except the ADR app name", () => {
+    const offenders: string[] = [];
+    for (const [locale, copy] of [
+      ["ar", shopArCopy],
+      ["fr", shopFrCopy],
+    ] as const) {
+      for (const [key, value] of Object.entries(copy)) {
+        if (key === "shop.appName") continue;
+        const shortCopy =
+          CTA_KEY.test(key) || key.startsWith("push.") || key.startsWith("playbook.");
+        if (shortCopy && value.includes("—")) offenders.push(`${locale}.${key}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { ScanConsole } from "@/components/owner/scan-console";
 import { PageTitle } from "@/components/system/stat-tile";
-import { requireAdmin } from "@/lib/auth/guard";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { requireStaffPage } from "@/lib/auth/guard";
+import { getShopLocale } from "@/lib/shop/locale";
 import { getCopy } from "@/lib/i18n/v2";
 
 import { lookupCustomerAction, type OwnerCustomer } from "../actions";
@@ -11,16 +11,13 @@ import { lookupCustomerAction, type OwnerCustomer } from "../actions";
 export const metadata: Metadata = { title: "Scanner", robots: { index: false } };
 
 export default async function ScanPage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ token?: string; phone?: string }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = await getShopLocale();
   const copy = getCopy(locale);
-  const settings = await requireAdmin(locale);
+  const settings = (await requireStaffPage("counter")).settings;
   const shopName = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
 
   const { token, phone } = await searchParams;

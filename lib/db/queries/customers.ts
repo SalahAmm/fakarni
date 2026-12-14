@@ -29,12 +29,16 @@ export type CardVoucher = {
 export type CardCustomer = {
   id: string;
   publicToken: string;
-  name: string;
+  /** Nullable since v2.1: the claim only requires a phone (D1 §4). */
+  name: string | null;
   phone: string;
   locale: Locale;
   stage: "visitor" | "buyer";
   points: number;
   referralCode: string;
+  isTest: boolean;
+  /** Transactional WhatsApp consent already captured at claim time. */
+  whatsappOptIn: boolean;
   createdAt: string;
   vouchers: CardVoucher[];
 };
@@ -48,7 +52,7 @@ export async function getCustomerByToken(token: string): Promise<CardCustomer | 
   const result = await db.execute(sql`
     SELECT
       c.id, c.public_token, c.name, c.phone, c.locale, c.stage,
-      c.points, c.referral_code, c.created_at,
+      c.points, c.referral_code, c.is_test, c.whatsapp_opt_in, c.created_at,
       COALESCE(
         json_agg(
           json_build_object(
@@ -100,12 +104,14 @@ export async function getCustomerByToken(token: string): Promise<CardCustomer | 
   return {
     id: String(row.id),
     publicToken: String(row.public_token),
-    name: String(row.name),
+    name: row.name == null ? null : String(row.name),
     phone: String(row.phone),
     locale: row.locale === "fr" ? "fr" : "ar",
     stage: row.stage === "buyer" ? "buyer" : "visitor",
     points: Number(row.points ?? 0),
     referralCode: String(row.referral_code),
+    isTest: Boolean(row.is_test),
+    whatsappOptIn: Boolean(row.whatsapp_opt_in),
     createdAt: new Date(row.created_at as string).toISOString(),
     vouchers,
   };

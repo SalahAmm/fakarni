@@ -100,7 +100,9 @@ async function readOwnerCustomer(
   return {
     id: customer.id,
     publicToken: customer.publicToken,
-    name: customer.name,
+    // v2.1 makes the customer name optional (phone-only claim, D1); the owner
+    // read models render the empty value until E7 ships the optional-name UI.
+    name: customer.name ?? "",
     phone: customer.phone,
     locale: customer.locale === "fr" ? "fr" : "ar",
     stage: customer.stage === "buyer" ? "buyer" : "visitor",
@@ -170,7 +172,7 @@ export async function lookupCustomerAction(input: unknown): Promise<LookupState>
   const parsed = lookupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
 
   if (parsed.data.phone && !normalizeAlgerianPhone(parsed.data.phone)) {
     return { ok: false, error: "invalid_phone" };
@@ -198,7 +200,7 @@ export async function undoOutcomeAction(input: unknown): Promise<{ ok: boolean }
   const parsed = undoOutcomeSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
   const { customerId, kind } = parsed.data;
   const db = getWriteDb();
 
@@ -277,8 +279,7 @@ const noteSchema = z.object({
 export async function updateVisitorNoteAction(input: unknown): Promise<{ ok: boolean }> {
   const parsed = noteSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
-  const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
 
   await getWriteDb()
     .update(customers)
@@ -298,7 +299,7 @@ export async function deleteVisitorAction(input: unknown): Promise<{ ok: boolean
   const parsed = deleteSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
 
   const db = getWriteDb();
   await db.transaction(async (tx) => {
@@ -342,7 +343,7 @@ export async function createStaffVisitorAction(
 ): Promise<StaffClaimState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
 
   const parsed = staffClaimSchema.safeParse({
     locale,
@@ -429,7 +430,7 @@ export async function createStaffVisitorAction(
 
   if (!token) return { error: "claim_failed" };
   refresh();
-  redirect(`/${locale}/admin/scan?token=${encodeURIComponent(token)}`);
+  redirect(`/shop/scan?token=${encodeURIComponent(token)}`);
 }
 
 /** Existing-card truth for the new-visitor form, read-only. */
@@ -441,7 +442,7 @@ export async function lookupExistingVisitorAction(
     .safeParse(input);
   if (!parsed.success) return null;
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
   const customerId = await resolveCustomerId({ phone: parsed.data.phone });
   return customerId ? readOwnerCustomer(customerId, locale) : null;
 }

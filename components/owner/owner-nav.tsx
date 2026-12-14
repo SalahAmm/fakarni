@@ -7,20 +7,34 @@ import { Lock, Settings } from "lucide-react";
 import { NavBar, navActionClass } from "@/components/system/nav-bar";
 import { lockAdminAction } from "@/lib/actions/auth";
 import type { Locale } from "@/lib/domain/locales";
-import { getCopy } from "@/lib/i18n/v2";
+import { getCopy, getShopCopy } from "@/lib/i18n/v2";
 
 const LOCK_REASON_KEY = "fakarni_lock_reason";
+
+type StaffRole = "owner" | "manager" | "counter";
 
 /**
  * Owner sign plate. On a tab root it carries the shop name (the owner knows the
  * app, the plate is the sign over the counter); on a pushed screen it becomes a
- * back bar with the section title. The settings and lock affordances never move.
+ * back bar with the section title. Settings is owner-only; the lock affordance
+ * never moves and every role keeps it.
  */
-export function OwnerNav({ locale, shopName }: { locale: Locale; shopName: string }) {
+export function OwnerNav({
+  locale,
+  shopName,
+  role,
+}: {
+  locale: Locale;
+  shopName: string;
+  role: StaffRole;
+}) {
   const copy = getCopy(locale);
+  const shop = getShopCopy(locale);
   const pathname = usePathname() || "";
-  const base = `/${locale}/admin`;
+  const base = "/shop";
   const settingsBase = `${base}/settings`;
+  const messagesBase = `${base}/messages`;
+  const templatesBase = `${messagesBase}/templates`;
   const sectionTitles: Record<string, string> = {
     shop: copy.settings.sections.shop,
     gift: copy.settings.sections.gift,
@@ -34,23 +48,37 @@ export function OwnerNav({ locale, shopName }: { locale: Locale; shopName: strin
   let backHref: string | undefined;
   let backLabel: string | undefined;
 
+  const pushed = (
+    nextTitle: string,
+    nextBack: string,
+    nextBackLabel = copy.common.back,
+  ) => {
+    title = nextTitle;
+    backHref = nextBack;
+    backLabel = nextBackLabel;
+  };
+
   if (pathname === settingsBase) {
-    title = copy.settings.title;
-    backHref = base;
-    backLabel = copy.common.back;
+    pushed(copy.settings.title, base);
   } else if (pathname.startsWith(`${settingsBase}/`)) {
     const segment = pathname.slice(settingsBase.length + 1).split("/")[0] ?? "";
-    title = sectionTitles[segment] ?? copy.settings.title;
-    backHref = settingsBase;
-    backLabel = copy.common.back;
+    pushed(sectionTitles[segment] ?? copy.settings.title, settingsBase);
   } else if (pathname === `${base}/poster`) {
-    title = copy.settings.sections.poster;
-    backHref = base;
-    backLabel = copy.common.back;
+    pushed(copy.settings.sections.poster, base);
   } else if (pathname === `${base}/new`) {
-    title = copy.today.emptyPrimary;
-    backHref = `${base}/scan`;
-    backLabel = copy.common.aria.back;
+    pushed(copy.today.emptyPrimary, `${base}/scan`, copy.common.aria.back);
+  } else if (pathname === `${messagesBase}/new`) {
+    pushed(shop.messages.home.start, messagesBase);
+  } else if (pathname === `${messagesBase}/manual`) {
+    pushed(shop.messages.manual.title, messagesBase);
+  } else if (pathname === `${messagesBase}/history`) {
+    pushed(shop.messages.home.history, messagesBase);
+  } else if (pathname === templatesBase) {
+    pushed(shop.templates.title, messagesBase);
+  } else if (pathname.startsWith(`${templatesBase}/`)) {
+    pushed(shop.templates.detailTitle, templatesBase);
+  } else if (pathname.startsWith(`${messagesBase}/`)) {
+    pushed(shop.messages.live.title, messagesBase);
   }
 
   const onSettings = pathname.startsWith(settingsBase);
@@ -70,7 +98,7 @@ export function OwnerNav({ locale, shopName }: { locale: Locale; shopName: strin
       backLabel={backLabel}
       actions={
         <>
-          {onSettings ? null : (
+          {role === "owner" && !onSettings ? (
             <Link
               href={settingsBase}
               aria-label={copy.common.aria.settings}
@@ -78,7 +106,7 @@ export function OwnerNav({ locale, shopName }: { locale: Locale; shopName: strin
             >
               <Settings className="size-5" aria-hidden="true" strokeWidth={1.8} />
             </Link>
-          )}
+          ) : null}
           <form action={lockAdminAction} onSubmit={rememberManual}>
             <button
               type="submit"

@@ -16,7 +16,7 @@ export default function LocaleError() {
       retryLabel={copy.common.retry}
       primaryHref={`/${locale}/claim`}
       primaryLabel={copy.error.home}
-      secondaryHref={`/${locale}/admin`}
+      secondaryHref="/shop"
       secondaryLabel={copy.privacy.ownerLink}
     />
   );

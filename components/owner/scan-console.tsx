@@ -8,7 +8,7 @@ import { Camera, CameraOff, ExternalLink, Flashlight, Search } from "lucide-reac
 import {
   lookupCustomerAction,
   type OwnerCustomer,
-} from "@/app/[locale]/admin/(protected)/actions";
+} from "@/app/(shop)/shop/(protected)/actions";
 import { buildWhatsappMessage } from "@/components/owner/messages";
 import { OutcomeGrid } from "@/components/owner/outcome-grid";
 import { WhatsappConfirm } from "@/components/owner/whatsapp-confirm";
@@ -195,7 +195,7 @@ export function ScanConsole({
 
   const closeCustomer = () => {
     setCustomer(null);
-    if (initialCustomer) router.replace(`/${locale}/admin/scan`);
+    if (initialCustomer) router.replace(`/shop/scan`);
   };
 
   const search = (event: FormEvent<HTMLFormElement>) => {

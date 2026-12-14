@@ -5,6 +5,11 @@ import { getReadDb } from "@/lib/db/read";
 import { getWriteDb } from "@/lib/db/write";
 import { customers, events } from "@/lib/db/schema";
 import { nextConsentVersion, isWhatsappStopText, whatsappConsentPatch } from "@/lib/domain/consent";
+import {
+  MARKETING_STOP_SOURCE,
+  mapWhatsAppProviderStatus,
+  marketingConsentPatch,
+} from "@/lib/domain/messaging";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 import { cancelCustomerReminderWork } from "@/lib/notifications/plans";
 import { getWhatsAppWebhookSecrets } from "@/lib/notifications/channels/whatsapp-cloud";
@@ -14,14 +19,17 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * WhatsApp Cloud webhook (ADR 0006).
+ * WhatsApp Cloud webhook (ADR 0006 + ADR 0009).
  *
  * GET is the Meta subscription handshake. POST is signature-verified against
  * the raw body with the app secret, then:
- * - provider status updates move `whatsapp_outbox` / `reminder_deliveries`
- *   provider state (acceptance is not delivery; only the webhook says delivered);
- * - inbound messages record `whatsapp_last_inbound_at`, and «إيقاف/STOP» opts the
- *   customer out and cancels pending reminder work in the same transaction.
+ * - provider status updates move `whatsapp_outbox` / `reminder_deliveries` and
+ *   the v2.1 `message_deliveries` provider state (2xx acceptance is not
+ *   delivery; only this signature-verified webhook says delivered/read);
+ * - inbound messages record `whatsapp_last_inbound_at`, and «إيقاف/STOP» opts
+ *   the customer out of transactional AND marketing consent, cancels pending
+ *   reminder work and cancels the pending marketing deliveries (campaign and
+ *   automation rows) in the same transaction.
  *
  * Always 200 for a well-formed, correctly signed request so Meta does not retry;
  * transient database failures return 500 and let Meta retry idempotently.
@@ -193,6 +201,37 @@ async function applyStatus(status: WebhookStatus): Promise<void> {
         updated_at = now()
     WHERE provider_message_id = ${providerMessageId}
   `);
+
+  // v2.1 Messages lane: acceptance was `sent`; only this webhook may promote
+  // it to delivered/read (or record a provider failure).
+  const campaignEvent = mapWhatsAppProviderStatus(providerStatus);
+  if (campaignEvent) {
+    await db.execute(sql`
+      UPDATE message_deliveries
+      SET status = CASE
+            WHEN ${campaignEvent.markFailed} AND status NOT IN ('skipped', 'read') THEN 'failed'
+            WHEN ${campaignEvent.markRead} AND status IN ('sent', 'delivered', 'read') THEN 'read'
+            WHEN ${campaignEvent.markDelivered} AND status IN ('sent', 'delivered') THEN 'delivered'
+            ELSE status
+          END,
+          delivered_at = CASE
+            WHEN ${campaignEvent.markDelivered} THEN coalesce(delivered_at, now())
+            ELSE delivered_at
+          END,
+          read_at = CASE
+            WHEN ${campaignEvent.markRead} THEN coalesce(read_at, now())
+            ELSE read_at
+          END,
+          provider_status = ${providerStatus},
+          provider_status_at = now(),
+          error = CASE
+            WHEN ${campaignEvent.markFailed} THEN coalesce(error, ${error})
+            ELSE error
+          END,
+          updated_at = now()
+      WHERE provider_message_id = ${providerMessageId}
+    `);
+  }
 }
 
 async function applyInbound(message: WebhookMessage): Promise<void> {
@@ -222,6 +261,15 @@ async function applyInbound(message: WebhookMessage): Promise<void> {
         ...(stop
           ? {
               ...whatsappConsentPatch(false, now, "webhook"),
+              // Marketing consent is a separate family (ADR 0009): STOP clears
+              // it explicitly with its own instant/source so the campaign lane
+              // can never reuse the transactional claim consent.
+              ...marketingConsentPatch({
+                channel: "both",
+                optIn: false,
+                at: now,
+                source: MARKETING_STOP_SOURCE,
+              }),
               consentVersion: nextConsentVersion(customer.consentVersion),
             }
           : {}),
@@ -231,6 +279,17 @@ async function applyInbound(message: WebhookMessage): Promise<void> {
 
     if (stop) {
       await cancelCustomerReminderWork(tx, customer.id, "whatsapp_stop");
+      // Cancels queued/claimed campaign AND automation-run deliveries for this
+      // customer. Rows already accepted are never rewritten.
+      await tx.execute(sql`
+        UPDATE message_deliveries
+        SET status = 'skipped',
+            error = 'marketing_opt_out',
+            lease_until = NULL,
+            updated_at = now()
+        WHERE customer_id = ${customer.id}::uuid
+          AND status IN ('queued', 'claimed')
+      `);
     }
 
     await tx.insert(events).values({

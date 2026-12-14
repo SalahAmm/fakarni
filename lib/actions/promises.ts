@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
+import type { StaffRole } from "@/lib/auth/roles";
 import { readAdminSession } from "@/lib/auth/session";
 import { getWriteDb } from "@/lib/db/write";
 import { auditLog, outcomes, promises } from "@/lib/db/schema";
@@ -59,6 +60,24 @@ function text(formData: FormData, key: string): string {
 
 function cardRedirect(locale: Locale, token: string, result: string): never {
   redirect(`/${locale}/card/${encodeURIComponent(token)}?promise=${encodeURIComponent(result)}`);
+}
+
+type ActionAuth =
+  | { ok: true; staffId: string }
+  | { ok: false; error: "forbidden" };
+
+/**
+ * Server-Action variant of `requireStaff`: an insufficient role is a typed 403
+ * refusal so the promise card stays read-only and the mutation never runs.
+ */
+async function requireActor(role: StaffRole): Promise<ActionAuth> {
+  try {
+    const context = await requireStaff(role);
+    return { ok: true, staffId: context.staff.id };
+  } catch (error) {
+    if (isForbiddenError(error)) return { ok: false, error: "forbidden" };
+    throw error;
+  }
 }
 
 /**
@@ -247,25 +266,30 @@ export async function createPromiseAction(formData: FormData): Promise<void> {
   cardRedirect(locale, token, result);
 }
 
+export type PromiseActionResult =
+  | { ok: true }
+  | { ok: false; error: "invalid" | "forbidden" };
+
 /**
  * Records the owner's verdict on a promise (arrived / no-show).
  *
- * Admin only and idempotent: a promise that is no longer `scheduled` is left
+ * Counter+ and idempotent: a promise that is no longer `scheduled` is left
  * untouched, so a double tap cannot write a second `outcomes` row or audit
  * entry. `arrived` also records the `returned` outcome, which is what Today's
  * counters and return rate read.
  */
-export async function markPromiseOutcomeAction(formData: FormData): Promise<void> {
+export async function markPromiseOutcomeAction(formData: FormData): Promise<PromiseActionResult> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
 
   const parsed = markPromiseOutcomeSchema.safeParse({
     locale,
     promiseId: text(formData, "promiseId"),
     outcome: text(formData, "outcome"),
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { ok: false, error: "invalid" };
 
   const { promiseId, outcome } = parsed.data;
   const db = getWriteDb();
@@ -323,6 +347,9 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
           note: "promise",
           voucherId: promise.voucherId,
           attribution: "promise",
+          // ADR 0010: the arrived outcome is attributed to the staff member who
+          // recorded it, never to an anonymous "owner".
+          staffId: auth.staffId,
         });
       }
     }
@@ -331,6 +358,7 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
       action: outcome === "arrived" ? "promise.arrived" : "promise.no_show",
       entity: "promise",
       entityId: promiseId,
+      actorStaffId: auth.staffId,
       meta: {
         customerId: promise.customerId,
         voucherId: promise.voucherId,
@@ -342,16 +370,17 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
   });
 
   refresh();
+  return { ok: true };
 }
 
 /**
- * Cancels a still-scheduled promise before its slot. Admin only; a promise
+ * Cancels a still-scheduled promise before its slot. Manager+; a promise
  * whose appointment already passed cannot be cancelled (it is a no-show).
  */
 export async function cancelPromiseAction(formData: FormData): Promise<void> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
+  const auth = await requireStaff("manager");
 
   const parsed = promiseIdSchema.safeParse({
     locale,
@@ -383,6 +412,7 @@ export async function cancelPromiseAction(formData: FormData): Promise<void> {
       action: "promise.cancelled",
       entity: "promise",
       entityId: promise.id,
+      actorStaffId: auth.staff.id,
       meta: {
         customerId: promise.customerId,
         voucherId: promise.voucherId,
@@ -395,16 +425,16 @@ export async function cancelPromiseAction(formData: FormData): Promise<void> {
   refresh();
 }
 
-/** Admin-only day list for the owner promise page / Today section. */
-export async function getPromisesForDay(locale: Locale, dayKey?: string): Promise<PromiseDayRow[]> {
-  await requireAdmin(locale);
+/** Counter+ day list for the owner promise page / Today section. */
+export async function getPromisesForDay(dayKey?: string): Promise<PromiseDayRow[]> {
+  await requireStaff("counter");
   const safeDayKey =
     typeof dayKey === "string" && DAY_KEY_PATTERN.test(dayKey) ? dayKey : undefined;
   return readPromisesForDay(safeDayKey);
 }
 
-/** Admin-only promise counters for Today. */
-export async function getPromiseMetrics(locale: Locale): Promise<PromiseMetrics> {
-  await requireAdmin(locale);
+/** Counter+ promise counters for Today. */
+export async function getPromiseMetrics(): Promise<PromiseMetrics> {
+  await requireStaff("counter");
   return readPromiseMetrics();
 }

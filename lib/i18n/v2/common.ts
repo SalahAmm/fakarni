@@ -20,6 +20,7 @@ export const commonAr = {
   loading: "جاري التحميل…",
   error: "ما قدرناش. عاود جرّب.",
   offline: "بلا شبكة. عاود كي ترجع.",
+  unnamedVisitor: "زائر",
 };
 
 export type CommonCopy = typeof commonAr;
@@ -33,6 +34,7 @@ export const commonFr: CommonCopy = {
   loading: "Chargement…",
   error: "Ça n'a pas marché. Réessayez.",
   offline: "Hors ligne. Réessayez au retour du réseau.",
+  unnamedVisitor: "Client",
 };
 
 export const toastAr = {

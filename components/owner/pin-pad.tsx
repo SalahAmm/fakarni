@@ -250,7 +250,10 @@ export function PinPad({
           ) : null}
         </div>
 
-        <div className="mx-auto mt-4 grid w-fit grid-cols-3 gap-x-4 gap-y-3">
+        {/* Phone keypad order is always 1-2-3 from the left, in Arabic too:
+            RTL grid flow would mirror it to 3-2-1 and break counter muscle
+            memory. Only the digits block is LTR; labels stay RTL. */}
+        <div dir="ltr" className="mx-auto mt-4 grid w-fit grid-cols-3 gap-x-4 gap-y-3">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
             <button
               key={digit}

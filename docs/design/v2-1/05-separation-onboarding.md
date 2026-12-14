@@ -67,7 +67,7 @@ Two root layouts on one deployment (customer `app/(customer)/[locale]`, shop `ap
 
 | | Customer `/sw.js` | Shop `/shop/sw.js` |
 |---|---|---|
-| Scope | `/` (`Service-Worker-Allowed: /`) | `/shop/` (`Service-Worker-Allowed: /shop/`) |
+| Scope | `/` (`Service-Worker-Allowed: /`) | `/shop` (`Service-Worker-Allowed: /shop`) |
 | Version/caches | `fakarni-customer-v6` static/pass | `fakarni-shop-v6` shell + snapshot (24 h TTL) |
 | Fetch | static cache-first; card/claim network-first; **early return for `/shop*`, `/api/shop*`, `/api/staff*`** | navigations network-first with snapshot; writes blocked offline with banner |
 | Activate | delete every cache not `fakarni-customer-v6-*` (incl. `*-admin`, `fakarni-v5-*`) | delete every cache not `fakarni-shop-v6-*` |
@@ -75,7 +75,7 @@ Two root layouts on one deployment (customer `app/(customer)/[locale]`, shop `ap
 | Click | card URL only | `/shop*` only |
 
 - Registration: customer SW from the card/pass shell; shop SW from the shop root layout (login included, prod only, `updateViaCache:"none"`). Both `skipWaiting`; pages do a one-shot `controllerchange` reload.
-- Two SWs on one origin is legal; until `/shop/sw.js` registers, the customer SW may control `/shop` for one navigation — the early-return guarantees it never caches or serves owner HTML/offline fallback.
+- Two SWs on one origin is legal; the shop worker scope `/shop` controls both `/shop` and its nested routes, while the customer early-return prevents the customer worker from caching or serving owner HTML when `/shop/sw.js` has not registered yet.
 - CSP stays `worker-src 'self'`; no third-party worker.
 
 ## 7. Redirect matrix (all 307, query preserved)

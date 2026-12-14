@@ -16,13 +16,18 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       SESSION_SECRET: ci-session-secret-at-least-32-characters-long
       CRON_SECRET: ci-cron-secret-at-least-32-characters-long
       SETUP_KEY: ci-setup-key-at-least-16-characters
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # Build-time app URL: must match the E2E base URL so absolute links and
+      # the PWA manifest point at the server Playwright drives.
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
       VAPID_SUBJECT: https://example.com
+      E2E_PORT: "3100"
+      # CI always tests the production build (`pnpm build` above), never `next dev`.
+      E2E_WEB_SERVER: start
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -49,3 +54,50 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+
+      # ── E2E release harness (ADR 0011) ─────────────────────────────────────
+      # Runs after the build/typecheck/lint/test gates, against the production
+      # build. Specs are semantic (role/label) and survive the /shop split; the
+      # /shop and legacy-redirect specs skip themselves until E1 lands.
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: E2E smoke + axe (Playwright, Chromium + WebKit, 390/320)
+        # DB-LESS MODE is the default in CI: without the secret, the suite starts
+        # the server with DATABASE_URL="" so no database can be reached
+        # accidentally; /api/health must answer 503 and DB-backed specs skip.
+        #
+        # To enable the full smoke (claim page, bad-token error surface, axe):
+        # create a repository secret E2E_DATABASE_URL pointing at an ISOLATED
+        # Neon branch database whose name contains test/e2e/ci. The harness
+        # refuses anything else and runs migrations + the demo seed on it.
+        env:
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+        run: pnpm test:e2e
+      - name: Upload Playwright traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ── Performance gate (ADR 0011) — documented follow-up, intentionally off ──
+  # Blocked on two things outside this workflow:
+  #   1. an isolated E2E database (E2E_DATABASE_URL) so /ar/claim renders instead
+  #      of redirecting to /setup;
+  #   2. `@lhci/cli` + `lighthouserc.json` (not added in v2.1 yet: the budget must
+  #      be measured on a production build and the claim route budget is
+  #      Lighthouse mobile >=95, LCP <=2.0s, CLS <=0.05, INP <=200ms).
+  # Visual regression baselines (Playwright toHaveScreenshot) are the third
+  # follow-up; see tests/e2e/README.md -> "Release-gate follow-ups".
+  lighthouse:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Lighthouse gate is documented but not enabled
+        run: |
+          echo "Lighthouse is disabled; see tests/e2e/README.md -> Release-gate follow-ups."

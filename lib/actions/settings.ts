@@ -51,7 +51,7 @@ export async function saveSettingsAction(
 ): Promise<SettingsState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
 
   const parsed = schema.safeParse({
     locale,
@@ -108,6 +108,135 @@ export async function saveSettingsAction(
       closeTime: data.closeTime,
       promiseSlotHour: data.promiseSlotHour,
       promiseReminderMinutes: data.promiseReminderMinutes,
+      updatedAt: new Date(),
+    })
+    .where(eq(settings.id, 1));
+
+  updateTag("settings");
+  refresh();
+  return { success: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/* v2.1 per-section settings (D2 §7)                                           */
+/* -------------------------------------------------------------------------- */
+/*
+ * Each Settings subpage owns one action and submits only the fields it shows.
+ * Nothing is carried in hidden cross-section inputs, so saving «المحل» can never
+ * overwrite the gift copy (the v2 mega-page's lost-update bug).
+ *
+ * Optimistic concurrency (`settings_version`) is not in the v2.1 schema yet; the
+ * section actions are deliberately partial, so a concurrent save of another
+ * section cannot clobber this one. A same-section last-write-wins race is
+ * acceptable until the additive `settings_version` column lands (E2 follow-up).
+ */
+
+const shopSectionSchema = z.object({
+  locale: z.enum(["ar", "fr"]),
+  shopNameAr: z.string().trim().min(2).max(80),
+  shopNameFr: z.string().trim().min(2).max(80),
+  addressAr: z.string().trim().min(3).max(160),
+  addressFr: z.string().trim().min(3).max(160),
+  phone: z.string().trim().min(6).max(30),
+  whatsapp: z.string().trim().min(6).max(30),
+  mapUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((value) => value === "" || /^https?:\/\//i.test(value), {
+      message: "map_url_scheme",
+    }),
+});
+
+export async function saveShopSettingsAction(
+  _previousState: SettingsState,
+  formData: FormData,
+): Promise<SettingsState> {
+  const localeValue = text(formData, "locale");
+  const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
+  await requireAdmin();
+
+  const parsed = shopSectionSchema.safeParse({
+    locale,
+    shopNameAr: text(formData, "shopNameAr"),
+    shopNameFr: text(formData, "shopNameFr"),
+    addressAr: text(formData, "addressAr"),
+    addressFr: text(formData, "addressFr"),
+    phone: text(formData, "phone"),
+    whatsapp: text(formData, "whatsapp"),
+    mapUrl: text(formData, "mapUrl"),
+  });
+  if (!parsed.success) return { error: "invalid" };
+
+  const data = parsed.data;
+  const phone = normalizeAlgerianPhone(data.phone);
+  const whatsapp = normalizeAlgerianPhone(data.whatsapp);
+  if (!phone || !whatsapp) return { error: "invalid_phone" };
+
+  await getWriteDb()
+    .update(settings)
+    .set({
+      shopNameAr: data.shopNameAr,
+      shopNameFr: data.shopNameFr,
+      addressAr: data.addressAr,
+      addressFr: data.addressFr,
+      phoneE164: phone,
+      whatsappE164: whatsapp,
+      mapUrl: data.mapUrl ? data.mapUrl : null,
+      updatedAt: new Date(),
+    })
+    .where(eq(settings.id, 1));
+
+  updateTag("settings");
+  refresh();
+  return { success: true };
+}
+
+const giftSectionSchema = z.object({
+  locale: z.enum(["ar", "fr"]),
+  giftNameAr: z.string().trim().min(2).max(80),
+  giftNameFr: z.string().trim().min(2).max(80),
+  offerTitleAr: z.string().trim().min(2).max(80),
+  offerTitleFr: z.string().trim().min(2).max(80),
+  offerSubtitleAr: z.string().trim().min(2).max(200),
+  offerSubtitleFr: z.string().trim().min(2).max(200),
+  offerTermsAr: z.string().trim().min(2).max(500),
+  offerTermsFr: z.string().trim().min(2).max(500),
+});
+
+export async function saveGiftSettingsAction(
+  _previousState: SettingsState,
+  formData: FormData,
+): Promise<SettingsState> {
+  const localeValue = text(formData, "locale");
+  const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
+  await requireAdmin();
+
+  const parsed = giftSectionSchema.safeParse({
+    locale,
+    giftNameAr: text(formData, "giftNameAr"),
+    giftNameFr: text(formData, "giftNameFr"),
+    offerTitleAr: text(formData, "offerTitleAr"),
+    offerTitleFr: text(formData, "offerTitleFr"),
+    offerSubtitleAr: text(formData, "offerSubtitleAr"),
+    offerSubtitleFr: text(formData, "offerSubtitleFr"),
+    offerTermsAr: text(formData, "offerTermsAr"),
+    offerTermsFr: text(formData, "offerTermsFr"),
+  });
+  if (!parsed.success) return { error: "invalid" };
+
+  const data = parsed.data;
+  await getWriteDb()
+    .update(settings)
+    .set({
+      giftNameAr: data.giftNameAr,
+      giftNameFr: data.giftNameFr,
+      offerTitleAr: data.offerTitleAr,
+      offerTitleFr: data.offerTitleFr,
+      offerSubtitleAr: data.offerSubtitleAr,
+      offerSubtitleFr: data.offerSubtitleFr,
+      offerTermsAr: data.offerTermsAr,
+      offerTermsFr: data.offerTermsFr,
       updatedAt: new Date(),
     })
     .where(eq(settings.id, 1));

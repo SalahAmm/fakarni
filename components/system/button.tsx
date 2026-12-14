@@ -18,9 +18,9 @@ export const buttonVariants = cva(
       size: {
         default: "h-11 px-4",
         lg: "h-14 w-full text-body",
-        sm: "h-9 px-3 text-footnote",
+        sm: "h-11 px-3 text-footnote",
         icon: "size-11 min-h-11 p-0",
-        "icon-sm": "size-9 min-h-9 p-0",
+        "icon-sm": "size-11 min-h-11 p-0",
       },
     },
     defaultVariants: { variant: "primary", size: "default" },

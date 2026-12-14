@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/guard";
+import { isForbiddenError, requireStaff } from "@/lib/auth/guard";
+import type { StaffRole } from "@/lib/auth/roles";
 import { getWriteDb } from "@/lib/db/write";
 import { auditLog, customers, outcomes, vouchers } from "@/lib/db/schema";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
@@ -41,9 +42,32 @@ function isTerminal(kind: string): boolean {
   return (TERMINAL_OUTCOMES as readonly string[]).includes(kind);
 }
 
+type ActionAuth =
+  | { ok: true; staffId: string }
+  | { ok: false; error: "forbidden" };
+
+/**
+ * Server-Action variant of `requireStaff`: a role that is too low becomes a
+ * typed 403 refusal returned to the caller — the mutation never runs, and the
+ * client sees «ماشي عندك صلاحية» instead of an unhandled error or a fake
+ * success. A missing session still redirects to the PIN wall (ADR 0010).
+ */
+async function requireActor(role: StaffRole): Promise<ActionAuth> {
+  try {
+    const context = await requireStaff(role);
+    return { ok: true, staffId: context.staff.id };
+  } catch (error) {
+    if (isForbiddenError(error)) return { ok: false, error: "forbidden" };
+    throw error;
+  }
+}
+
 export type MarkOutcomeResult =
   | { ok: true; outcomeId: string | null; duplicate: boolean }
-  | { ok: false; error: "invalid" | "customer_not_found" | "no_active_voucher" };
+  | {
+      ok: false;
+      error: "invalid" | "customer_not_found" | "no_active_voucher" | "forbidden";
+    };
 
 /**
  * Records one owner outcome against the current voucher cycle.
@@ -57,10 +81,11 @@ export type MarkOutcomeResult =
  * `gift_used` stays non-terminal: it may coexist with a later `bought`, which is
  * how the 48-hour return rate sees the same visit.
  */
-export async function markOutcomeAction(formData: FormData): Promise<void> {
+export async function markOutcomeAction(formData: FormData): Promise<MarkOutcomeResult> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
 
   const parsed = outcomeSchema.safeParse({
     locale,
@@ -70,10 +95,11 @@ export async function markOutcomeAction(formData: FormData): Promise<void> {
     idempotencyKey: text(formData, "idempotencyKey") || undefined,
     voucherId: text(formData, "voucherId") || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { ok: false, error: "invalid" };
 
-  await recordOutcome(parsed.data);
-  refresh();
+  const result = await recordOutcome(parsed.data, auth.staffId);
+  if (result.ok) refresh();
+  return result;
 }
 
 /**
@@ -83,13 +109,17 @@ export async function markOutcomeAction(formData: FormData): Promise<void> {
 export async function recordOutcomeAction(input: unknown): Promise<MarkOutcomeResult> {
   const parsed = outcomeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  await requireAdmin(isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale);
-  const result = await recordOutcome(parsed.data);
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
+  const result = await recordOutcome(parsed.data, auth.staffId);
   if (result.ok) refresh();
   return result;
 }
 
-async function recordOutcome(data: z.infer<typeof outcomeSchema>): Promise<MarkOutcomeResult> {
+async function recordOutcome(
+  data: z.infer<typeof outcomeSchema>,
+  actorStaffId: string,
+): Promise<MarkOutcomeResult> {
   const { customerId, kind, note, idempotencyKey } = data;
   const db = getWriteDb();
   const now = new Date();
@@ -220,6 +250,9 @@ async function recordOutcome(data: z.infer<typeof outcomeSchema>): Promise<MarkO
         reminderPlanId,
         attribution,
         idempotencyKey: idempotencyKey || null,
+        // ADR 0010: the outcome carries the acting staff id, so Today's counters
+        // and Insights can attribute every result to a real person.
+        staffId: actorStaffId,
       })
       .returning({ id: outcomes.id });
     const outcome = inserted[0];
@@ -238,6 +271,7 @@ async function recordOutcome(data: z.infer<typeof outcomeSchema>): Promise<MarkO
       action: `outcome.${kind}`,
       entity: "customer",
       entityId: customerId,
+      actorStaffId,
       meta: {
         locale: data.locale,
         outcomeId: outcome.id,
@@ -264,7 +298,8 @@ const revertSchema = z
   .refine((value) => Boolean(value.outcomeId) || Boolean(value.customerId && value.kind));
 
 export type RevertOutcomeResult =
-  { ok: true; outcomeId: string } | { ok: false; error: "invalid" | "not_found" };
+  | { ok: true; outcomeId: string }
+  | { ok: false; error: "invalid" | "not_found" | "forbidden" };
 
 /**
  * Soft-reverts one outcome (`reverted_at`) and restores what it changed.
@@ -278,7 +313,8 @@ export async function revertOutcomeAction(input: unknown): Promise<RevertOutcome
   const parsed = revertSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const locale: Locale = isLocale(parsed.data.locale) ? parsed.data.locale : defaultLocale;
-  await requireAdmin(locale);
+  const auth = await requireActor("counter");
+  if (!auth.ok) return auth;
 
   const db = getWriteDb();
   const result = await db.transaction(async (tx) => {
@@ -351,6 +387,7 @@ export async function revertOutcomeAction(input: unknown): Promise<RevertOutcome
       action: `outcome.revert.${outcome.kind}`,
       entity: "customer",
       entityId: outcome.customerId,
+      actorStaffId: auth.staffId,
       meta: { outcomeId: outcome.id, voucherId: outcome.voucherId, locale },
     });
 
@@ -361,20 +398,36 @@ export async function revertOutcomeAction(input: unknown): Promise<RevertOutcome
   return result;
 }
 
-export async function markContactedAction(formData: FormData): Promise<void> {
+export async function markContactedAction(formData: FormData): Promise<MarkOutcomeResult> {
   return markOutcomeAction(formData);
 }
 
-export async function deleteCustomerAction(formData: FormData): Promise<void> {
-  const localeValue = text(formData, "locale");
-  const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
-  const customerId = text(formData, "customerId");
-  if (!z.string().uuid().safeParse(customerId).success) return;
+export type DeleteCustomerResult =
+  | { ok: true }
+  | { ok: false; error: "invalid" | "forbidden" };
 
-  await getWriteDb()
-    .update(customers)
-    .set({ deletedAt: new Date(), updatedAt: new Date() })
-    .where(and(eq(customers.id, customerId), isNull(customers.deletedAt)));
-  redirect(`/${locale}/admin`);
+/**
+ * Soft delete is a data-delete capability: owner only (ADR 0010 matrix). A
+ * counter/manager gets a typed refusal instead of a silent no-op.
+ */
+export async function deleteCustomerAction(formData: FormData): Promise<DeleteCustomerResult> {
+  const auth = await requireActor("owner");
+  if (!auth.ok) return auth;
+  const customerId = text(formData, "customerId");
+  if (!z.string().uuid().safeParse(customerId).success) return { ok: false, error: "invalid" };
+
+  await getWriteDb().transaction(async (tx) => {
+    await tx
+      .update(customers)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(customers.id, customerId), isNull(customers.deletedAt)));
+    await tx.insert(auditLog).values({
+      action: "customer.deleted",
+      entity: "customer",
+      entityId: customerId,
+      actorStaffId: auth.staffId,
+      meta: { source: "outcomes" },
+    });
+  });
+  redirect("/shop");
 }

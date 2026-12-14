@@ -2,21 +2,16 @@ import type { Metadata } from "next";
 
 import { NewVisitorForm } from "@/components/owner/new-visitor-form";
 import { PageTitle } from "@/components/system/stat-tile";
-import { requireAdmin } from "@/lib/auth/guard";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { requireStaffPage } from "@/lib/auth/guard";
+import { getShopLocale } from "@/lib/shop/locale";
 import { getCopy } from "@/lib/i18n/v2";
 
 export const metadata: Metadata = { title: "Nouveau visiteur", robots: { index: false } };
 
-export default async function NewVisitorPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+export default async function NewVisitorPage() {
+  const locale = await getShopLocale();
   const copy = getCopy(locale);
-  await requireAdmin(locale);
+  await requireStaffPage("counter");
 
   return (
     <div className="space-y-3">

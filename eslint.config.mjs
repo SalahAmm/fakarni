@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     "lib/composer-*.ts",
     "public/sw.js",
     "scripts/**",
+    // Vendored agent skills, installed with `npx skills`. Third-party
+    // browser bundles; their upstream lint suppressions are not ours to fix.
+    ".agents/skills/**/*.js",
   ]),
 ]);
 

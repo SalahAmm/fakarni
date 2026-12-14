@@ -36,7 +36,7 @@ export async function createPassAction(
 ): Promise<NewVisitorState> {
   const localeValue = text(formData, "locale");
   const locale: Locale = isLocale(localeValue) ? localeValue : defaultLocale;
-  await requireAdmin(locale);
+  await requireAdmin();
 
   const parsed = schema.safeParse({
     locale,
@@ -50,7 +50,7 @@ export async function createPassAction(
   if (!phone) return { error: "invalid_phone" };
 
   const settings = await getSettingsRow();
-  if (!settings) redirect(`/${locale}/setup`);
+  if (!settings) redirect("/shop/setup");
 
   const db = getWriteDb();
   let token: string | null = null;
@@ -152,5 +152,5 @@ export async function createPassAction(
   }
 
   if (!token) return { error: "claim_failed" };
-  redirect(`/${locale}/admin/scan?token=${token}`);
+  redirect(`/shop/scan?token=${token}`);
 }

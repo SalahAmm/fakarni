@@ -4,19 +4,20 @@ import { useActionState } from "react";
 
 import { changePinAction } from "@/lib/actions/auth";
 import type { Locale } from "@/lib/domain/locales";
-import { getCopy } from "@/lib/i18n/v2";
+import { getShopCopy } from "@/lib/i18n/v2";
 
 type PinState = { error?: string; success?: boolean };
 
 /**
- * Change the shop PIN.
+ * Change the shop PIN (legacy settings.pin_* path until E3's per-staff PIN lands).
  *
- * Six digits for the new code (the legacy 4–6 digit verification still opens
+ * Six digits for the new code (legacy 4–6 digit verification still opens
  * existing shops, but the app never writes a shorter PIN again) and no reset
- * path: the copy says so, and the server action enforces it.
+ * path: the copy says so and the server action enforces it. When E3 replaces this
+ * with the per-staff PIN, the owner remains the only role that resets team codes.
  */
 export function SettingsSecurityForm({ locale }: { locale: Locale }) {
-  const copy = getCopy(locale);
+  const copy = getShopCopy(locale);
   const [state, action, pending] = useActionState<PinState, FormData>(
     changePinAction,
     {},
@@ -24,21 +25,17 @@ export function SettingsSecurityForm({ locale }: { locale: Locale }) {
 
   const error =
     state.error === "pin_format"
-      ? copy.setup.errPin
+      ? copy.staff.setup.errPin
       : state.error === "pin_mismatch"
-        ? copy.setup.errPinMatch
-        : state.error === "wrong_pin"
-          ? copy.lock.wrong
-          : state.error
-            ? copy.settings.error
-            : null;
+        ? copy.staff.setup.errPinMatch
+        : state.error
+          ? copy.settings.security.error
+          : null;
 
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="locale" value={locale} />
-      <p className="text-footnote text-muted-foreground">
-        {copy.settings.security.hint}
-      </p>
+      <p className="text-footnote text-muted-foreground">{copy.settings.security.hint}</p>
       {(
         [
           ["currentPin", copy.settings.security.current],
@@ -68,7 +65,12 @@ export function SettingsSecurityForm({ locale }: { locale: Locale }) {
       ))}
       {error ? (
         <p className="text-footnote font-medium text-destructive" role="alert">
-          {error.replace("{n}", String(5)).replace("{minutes}", String(15))}
+          {error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p role="status" className="text-footnote font-medium text-success-foreground">
+          {copy.settings.security.saved}
         </p>
       ) : null}
       <button

@@ -6,7 +6,7 @@ import { AppSetupForm } from "@/components/admin/app-setup-form";
 import { SHOP_DEFAULTS } from "@/config/shop-defaults";
 import { getSettingsRow } from "@/lib/db/queries/public";
 import { canOpenSetup } from "@/lib/env";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { getShopLocale } from "@/lib/shop/locale";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 
 export const metadata: Metadata = {
@@ -17,14 +17,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SetupPage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ key?: string }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = await getShopLocale();
   const copy = getOwnerCopy(locale);
   const settings = await getSettingsRow();
   if (settings) notFound();
@@ -37,7 +34,7 @@ export default async function SetupPage({
           <p className="text-[11px] font-semibold leading-4 text-muted-foreground">{copy.setup.title}</p>
           <h1 className="mt-1 text-[22px] font-semibold leading-[30px] text-foreground">{copy.setup.keyTitle}</h1>
           <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{copy.setup.keyBody}</p>
-          <Link href={`/${locale}/claim`} className="mt-5 inline-flex h-12 items-center rounded-none bg-tape px-4 text-[13px] font-semibold text-primary-foreground">
+          <Link href="/shop" className="mt-5 inline-flex h-12 items-center rounded-none bg-tape px-4 text-[13px] font-semibold text-primary-foreground">
             {copy.common.back}
           </Link>
         </div>

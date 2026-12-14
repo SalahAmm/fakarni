@@ -5,10 +5,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { SHOP_DEFAULTS } from "@/config/shop-defaults";
-import { hashPin, isValidPinFormat } from "@/lib/auth/pin";
-import { createAdminSession } from "@/lib/auth/session";
+import { auditValues } from "@/lib/auth/audit";
+import { hashPin, pinSaltFromHash, validateNewPinConfirmation } from "@/lib/auth/pin";
+import { resolveDeviceForLogin } from "@/lib/auth/staff";
+import { createShopSession } from "@/lib/auth/session";
 import { getWriteDb } from "@/lib/db/write";
-import { settings } from "@/lib/db/schema";
+import { auditLog, settings, staff } from "@/lib/db/schema";
 import { canOpenSetup } from "@/lib/env";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
@@ -21,6 +23,7 @@ export type SetupState = {
 
 const schema = z.object({
   locale: z.enum(["ar", "fr"]),
+  ownerName: z.string().trim().min(2).max(80),
   shopNameAr: z.string().trim().min(2).max(80),
   shopNameFr: z.string().trim().min(2).max(80),
   addressAr: z.string().trim().min(3).max(160),
@@ -59,6 +62,7 @@ export async function setupAction(
 
   const parsed = schema.safeParse({
     locale,
+    ownerName: text(formData, "ownerName"),
     shopNameAr: text(formData, "shopNameAr") || SHOP_DEFAULTS.shopNameAr,
     shopNameFr: text(formData, "shopNameFr") || SHOP_DEFAULTS.shopNameFr,
     addressAr: text(formData, "addressAr") || SHOP_DEFAULTS.addressAr,
@@ -88,21 +92,27 @@ export async function setupAction(
   if (!phone || !whatsapp) {
     return { error: "invalid_phone" };
   }
-  if (!isValidPinFormat(data.pin)) {
-    return { error: "pin_format" };
-  }
   if (!/^\d{6}$/.test(data.pin)) {
     return { error: "pin_format" };
   }
-  if (data.pin !== data.pinConfirm) {
-    return { error: "pin_mismatch" };
+  const pinCheck = validateNewPinConfirmation(data.pin, data.pinConfirm);
+  if (!pinCheck.ok) {
+    return {
+      error:
+        pinCheck.error === "pin_weak"
+          ? "pin_weak"
+          : pinCheck.error === "pin_mismatch"
+            ? "pin_mismatch"
+            : "pin_format",
+    };
   }
 
-  const pinHash = await hashPin(data.pin);
+  const pinHash = await hashPin(pinCheck.pin);
   const db = getWriteDb();
+  let ownerId: string | null = null;
 
   try {
-    await db.transaction(async (tx) => {
+    ownerId = await db.transaction(async (tx) => {
       const existing = await tx.select({ id: settings.id }).from(settings).limit(1);
       if (existing.length > 0) throw new Error("setup_locked");
 
@@ -144,6 +154,36 @@ export async function setupAction(
         templates: DEFAULT_TEMPLATES,
         pinHash,
       });
+
+      // ADR 0010: setup creates the founding Owner, not a single shop PIN. The
+      // owner row inherits the PIN just hashed; the session below is a staff
+      // session with its own device row.
+      const owners = await tx
+        .insert(staff)
+        .values({
+          name: data.ownerName,
+          role: "owner",
+          pinHash,
+          pinSalt: pinSaltFromHash(pinHash),
+          pinVersion: 1,
+          sessionVersion: 1,
+          active: true,
+          locale,
+        })
+        .returning({ id: staff.id });
+      const owner = owners[0];
+      if (!owner) throw new Error("owner_not_created");
+
+      await tx.insert(auditLog).values(
+        auditValues({
+          action: "staff.owner.created",
+          entity: "staff",
+          entityId: owner.id,
+          actorStaffId: owner.id,
+          meta: { source: "setup" },
+        }),
+      );
+      return owner.id;
     });
   } catch (error) {
     if (error instanceof Error && error.message === "setup_locked") {
@@ -153,7 +193,12 @@ export async function setupAction(
     return { error: "setup_failed" };
   }
 
+  if (!ownerId) return { error: "setup_failed" };
   updateTag("settings");
-  await createAdminSession(1, 1, false);
-  redirect(`/${locale}/admin?welcome=1`);
+  const deviceId = await resolveDeviceForLogin(ownerId, locale);
+  await createShopSession(
+    { id: ownerId, role: "owner", pinVersion: 1, sessionVersion: 1 },
+    { deviceId, remember: false },
+  );
+  redirect("/shop?welcome=1");
 }

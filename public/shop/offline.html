@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14151A" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>بلا شبكة — المحل — ماي لايف</title>
+    <style>
+      :root {
+        --bg: #f3f3f1;
+        --card: #ffffff;
+        --ink: #14151a;
+        --muted: #5d5f67;
+        --brand: #1b3acf;
+        --deep: #1428a1;
+        --brass: #f5c400;
+        --sep: #cfcec7;
+        --radius: 20px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      .plate {
+        background: var(--ink);
+        color: #fff;
+        border-bottom: 3px solid var(--brass);
+        padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+        text-align: center;
+        font-weight: 600;
+        font-size: 17px;
+        letter-spacing: -0.2px;
+      }
+      .wrap {
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+      }
+      .card {
+        background: var(--card);
+        border-radius: var(--radius);
+        padding: 28px 20px;
+        text-align: center;
+      }
+      .dot {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto;
+        border-radius: 999px;
+        background: #fbefd9;
+        color: #9a5b00;
+        display: grid;
+        place-items: center;
+        font-size: 28px;
+        font-weight: 700;
+      }
+      h1 { margin: 14px 0 6px; font-size: 22px; line-height: 1.45; }
+      p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+      .fr { margin-top: 10px; font-size: 13px; line-height: 1.6; }
+      .btn {
+        display: block;
+        margin-top: 22px;
+        background: var(--brand);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 14px;
+        padding: 16px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .ghost {
+        display: block;
+        width: 100%;
+        margin-top: 10px;
+        background: transparent;
+        border: 1px solid var(--sep);
+        color: var(--ink);
+        border-radius: 14px;
+        padding: 14px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      footer { margin-top: 18px; text-align: center; color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <header class="plate">المحل — ماي لايف</header>
+    <main class="wrap">
+      <section class="card">
+        <div class="dot" aria-hidden="true">!</div>
+        <h1>ما كانش الشبكة</h1>
+        <p>آخر نسخة من المحل محفوظة في هذا الهاتف. عاود كي ترجع الشبكة — كل التبديلات مسكّرة حتى يرجع الاتصال.</p>
+        <p class="fr" dir="ltr">Hors ligne. La dernière copie du magasin est enregistrée sur ce téléphone.</p>
+        <a class="btn" href="/shop">افتح المحل</a>
+        <button class="ghost" type="button" onclick="location.reload()">عاود</button>
+      </section>
+      <footer>ماي لايف ماتريس · الشراقة</footer>
+    </main>
+  </body>
+</html>

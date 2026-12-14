@@ -1,0 +1,873 @@
+﻿[
+  {
+    "locale": "ar",
+    "scheme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": [
+      {
+        "target": [
+          ".text-muted-foreground\\/80"
+        ],
+        "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">خطوة وحدة، 20 ثانية</span>",
+        "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+        "any": [
+          {
+            "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "data": {
+              "fgColor": "#7b7d83",
+              "bgColor": "#f3f3f1",
+              "contrastRatio": 3.7,
+              "fontSize": "9.0pt (12px)",
+              "fontWeight": "normal",
+              "messageKey": null,
+              "expectedContrastRatio": "4.5:1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "locale": "ar",
+    "scheme": "light",
+    "textStyles": [
+      {
+        "tag": "P",
+        "text": "ماي لايف ماتريس",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(243, 243, 241)",
+        "size": "17px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "الشريعة، الجزائر العاصمةخطوة وحدة، 20 ثانية",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "الشريعة، الجزائر العاصمة",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "خطوة وحدة، 20 ثانية",
+        "color": "oklab(0.486503 0.00108391 -0.0129231 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "500"
+      },
+      {
+        "tag": "H1",
+        "text": "هديتك محجوزة 48 ساعة",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "28px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "وسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهات",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "الاسم",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "LABEL",
+        "text": "رقم الهاتف",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "P",
+        "text": "الرقم اللي نتواصلو معاك عليه.",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو",
+        "color": "oklab(0.196913 0.00115552 -0.0100722 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "احجز هديتي",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "بلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "رقمك مخفي في البطاقة.",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "افتح بطاقتك",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "افتح بطاقتك",
+        "color": "rgb(27, 58, 207)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SUMMARY",
+        "text": "وش تحصل",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "واحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقو",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "شروط الهدية",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "·",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "الخصوصية",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "شروط الهدية",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      }
+    ]
+  },
+  {
+    "locale": "fr",
+    "scheme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": [
+      {
+        "target": [
+          ".text-muted-foreground\\/80"
+        ],
+        "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">Une étape, 20 secondes</span>",
+        "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+        "any": [
+          {
+            "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "data": {
+              "fgColor": "#7b7d83",
+              "bgColor": "#f3f3f1",
+              "contrastRatio": 3.7,
+              "fontSize": "9.0pt (12px)",
+              "fontWeight": "normal",
+              "messageKey": null,
+              "expectedContrastRatio": "4.5:1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "locale": "fr",
+    "scheme": "light",
+    "textStyles": [
+      {
+        "tag": "P",
+        "text": "MyLifeMattress",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(243, 243, 241)",
+        "size": "17px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Chéraga, AlgerUne étape, 20 secondes",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Chéraga, Alger",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Une étape, 20 secondes",
+        "color": "oklab(0.486503 0.00108391 -0.0129231 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "500"
+      },
+      {
+        "tag": "H1",
+        "text": "Votre cadeau est réservé 48 h",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "28px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Un oreiller de nuit et un guide d'entretien avec votre premi",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "Nom",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "LABEL",
+        "text": "Téléphone",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "P",
+        "text": "Le numéro sur lequel nous vous contactons.",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez",
+        "color": "oklab(0.196913 0.00115552 -0.0100722 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Réserver mon cadeau",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Sans paiement. Votre nom, votre numéro, la carte sur votre t",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Votre numéro est masqué sur la carte.",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Retrouver ma carte",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "Retrouver ma carte",
+        "color": "rgb(27, 58, 207)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SUMMARY",
+        "text": "Ce que vous recevez",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Une par client, selon disponibilité. Réservation 48 h. Non é",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "Conditions du cadeau",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "·",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "Confidentialité",
+        "color": "rgb(93, 95, 103)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Conditions du cadeau",
+        "color": "rgb(20, 21, 26)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      }
+    ]
+  },
+  {
+    "locale": "ar",
+    "scheme": "dark",
+    "textStyles": [
+      {
+        "tag": "P",
+        "text": "ماي لايف ماتريس",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(10, 11, 14)",
+        "size": "17px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "الشريعة، الجزائر العاصمةخطوة وحدة، 20 ثانية",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "الشريعة، الجزائر العاصمة",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "خطوة وحدة، 20 ثانية",
+        "color": "oklab(0.713742 0.0018045 -0.0144808 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "500"
+      },
+      {
+        "tag": "H1",
+        "text": "هديتك محجوزة 48 ساعة",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "28px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "وسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهات",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "الاسم",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "LABEL",
+        "text": "رقم الهاتف",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "P",
+        "text": "الرقم اللي نتواصلو معاك عليه.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو",
+        "color": "oklab(0.969947 -0.000229001 -0.00283927 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "احجز هديتي",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "بلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "رقمك مخفي في البطاقة.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "افتح بطاقتك",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "افتح بطاقتك",
+        "color": "rgb(47, 85, 232)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SUMMARY",
+        "text": "وش تحصل",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "واحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقو",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "شروط الهدية",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "·",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "الخصوصية",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "شروط الهدية",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      }
+    ]
+  },
+  {
+    "locale": "fr",
+    "scheme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": [
+      {
+        "target": [
+          ".text-brand"
+        ],
+        "html": "<a class=\"font-semibold text-brand\" href=\"/fr/recover\">Retrouver ma carte</a>",
+        "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+        "any": [
+          {
+            "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "data": {
+              "fgColor": "#2f55e8",
+              "bgColor": "#0a0b0e",
+              "contrastRatio": 3.35,
+              "fontSize": "9.8pt (13px)",
+              "fontWeight": "normal",
+              "messageKey": null,
+              "expectedContrastRatio": "4.5:1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "locale": "fr",
+    "scheme": "dark",
+    "textStyles": [
+      {
+        "tag": "P",
+        "text": "MyLifeMattress",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(10, 11, 14)",
+        "size": "17px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Chéraga, AlgerUne étape, 20 secondes",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Chéraga, Alger",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Une étape, 20 secondes",
+        "color": "oklab(0.713742 0.0018045 -0.0144808 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "500"
+      },
+      {
+        "tag": "H1",
+        "text": "Votre cadeau est réservé 48 h",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "28px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Un oreiller de nuit et un guide d'entretien avec votre premi",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Le cadeau",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Sans paiement aujourd'hui",
+        "color": "rgb(124, 224, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Oreiller de nuit",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "600"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Validité",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "48 h à partir de la réservation",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "P",
+        "text": "Montrez ce QR à la caisse.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Montrez ce QR à la caisse.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "LABEL",
+        "text": "Téléphone",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "LABEL",
+        "text": "Nom (facultatif)",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "500"
+      },
+      {
+        "tag": "P",
+        "text": "Le numéro sur lequel nous vous contactons.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "SUMMARY",
+        "text": "Ce que vous recevez",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "P",
+        "text": "Une par client, selon disponibilité. Réservation 48 h. Non é",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Sans paiement. Votre nom, votre numéro, la carte sur votre t",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Votre numéro est masqué sur la carte.",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Retrouver ma carte",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "Retrouver ma carte",
+        "color": "rgb(47, 85, 232)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "600"
+      },
+      {
+        "tag": "LABEL",
+        "text": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez",
+        "color": "oklab(0.969947 -0.000229001 -0.00283927 / 0.8)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "13px",
+        "weight": "400"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Réserver mon cadeau",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "size": "16px",
+        "weight": "600"
+      },
+      {
+        "tag": "A",
+        "text": "Conditions du cadeau",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgb(10, 11, 14)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "SPAN",
+        "text": "·",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgb(10, 11, 14)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "A",
+        "text": "Confidentialité",
+        "color": "rgb(160, 162, 172)",
+        "bg": "rgb(10, 11, 14)",
+        "size": "12px",
+        "weight": "400"
+      },
+      {
+        "tag": "P",
+        "text": "Conditions du cadeau",
+        "color": "rgb(244, 245, 247)",
+        "bg": "rgb(10, 11, 14)",
+        "size": "13px",
+        "weight": "600"
+      }
+    ]
+  }
+]

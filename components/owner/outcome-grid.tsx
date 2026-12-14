@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Gift, HandCoins, RotateCcw, ShoppingBag, UserX } from "lucide-react";
 
-import { undoOutcomeAction } from "@/app/[locale]/admin/(protected)/actions";
+import { undoOutcomeAction } from "@/app/(shop)/shop/(protected)/actions";
 import { markOutcomeAction } from "@/lib/actions/outcomes";
 import type { Locale } from "@/lib/domain/locales";
 import { getCopy } from "@/lib/i18n/v2";

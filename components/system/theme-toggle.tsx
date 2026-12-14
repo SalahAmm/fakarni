@@ -78,7 +78,7 @@ export function ThemeToggle({
           role="radio"
           aria-checked={theme === value}
           onClick={() => setTheme(value)}
-          className={`h-9 rounded-md px-3 text-footnote font-medium transition-colors ${
+          className={`h-11 min-w-11 rounded-md px-3 text-footnote font-medium transition-colors ${
             theme === value
               ? "bg-card text-foreground"
               : "text-muted-foreground"

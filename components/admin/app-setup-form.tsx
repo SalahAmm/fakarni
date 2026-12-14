@@ -75,6 +75,10 @@ export function AppSetupForm({
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{copy.setup.shopHint}</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block sm:col-span-2">
+              <span className="mb-1 block text-xs font-semibold text-foreground">{copy.setup.ownerName}</span>
+              <input name="ownerName" required minLength={2} maxLength={80} autoComplete="name" className={inputClass} />
+            </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.shopNameAr}</span>
               <input name="shopNameAr" defaultValue={values.shopNameAr} required className={inputClass} />

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Trash2 } from "lucide-react";
 
-import { deleteVisitorAction } from "@/app/[locale]/admin/(protected)/actions";
+import { deleteVisitorAction } from "@/app/(shop)/shop/(protected)/actions";
 import { OutcomeGrid } from "@/components/owner/outcome-grid";
 import { WhatsappConfirm } from "@/components/owner/whatsapp-confirm";
 import { Sheet } from "@/components/system/sheet";

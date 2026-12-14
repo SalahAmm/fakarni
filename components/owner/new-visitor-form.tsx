@@ -10,7 +10,7 @@ import {
   lookupExistingVisitorAction,
   type OwnerCustomer,
   type StaffClaimState,
-} from "@/app/[locale]/admin/(protected)/actions";
+} from "@/app/(shop)/shop/(protected)/actions";
 import { markOutcomeAction } from "@/lib/actions/outcomes";
 import type { Locale } from "@/lib/domain/locales";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
@@ -102,7 +102,7 @@ export function NewVisitorForm({ locale }: { locale: Locale }) {
           </p>
         </div>
         <Link
-          href={`/${locale}/admin/scan?token=${encodeURIComponent(existing.publicToken)}`}
+          href={`/shop/scan?token=${encodeURIComponent(existing.publicToken)}`}
           className="inline-flex h-14 w-full items-center justify-center rounded-[14px] bg-primary text-body font-semibold text-primary-foreground active:bg-primary-pressed"
         >
           {copy.new.openCard}
@@ -137,7 +137,7 @@ export function NewVisitorForm({ locale }: { locale: Locale }) {
           {copy.outcome.saved}
         </p>
         <Link
-          href={`/${locale}/admin/scan`}
+          href={`/shop/scan`}
           className="mt-5 inline-flex h-12 w-full max-w-xs items-center justify-center rounded-[14px] bg-primary text-body font-semibold text-primary-foreground active:bg-primary-pressed"
         >
           {copy.scan.title}

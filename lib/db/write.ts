@@ -22,3 +22,14 @@ export function getWriteDb(): WriteDatabase {
   cached ??= createWriteDatabase();
   return cached;
 }
+
+/**
+ * Test/harness seam: closes the cached pool so an integration suite can end the
+ * process cleanly. Never called from application code.
+ */
+export async function closeWriteDb(): Promise<void> {
+  if (!cached) return;
+  const db = cached;
+  cached = undefined;
+  await db.$client.end();
+}

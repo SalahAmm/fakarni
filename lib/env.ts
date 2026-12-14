@@ -31,6 +31,17 @@ export function getSessionSecret(): string {
   return value;
 }
 
+/**
+ * Shop tokens may use a dedicated secret (ADR 0010); it falls back to
+ * `SESSION_SECRET` so existing deployments keep their sessions and the two apps
+ * still share one signing key until `SHOP_SESSION_SECRET` is provisioned.
+ */
+export function getShopSessionSecret(): string {
+  const dedicated = process.env.SHOP_SESSION_SECRET;
+  if (dedicated && dedicated.length >= 32) return dedicated;
+  return getSessionSecret();
+}
+
 export function getCronSecret(): string | null {
   const value = process.env.CRON_SECRET;
   return value && value.length >= 16 ? value : null;

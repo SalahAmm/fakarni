@@ -1,0 +1,586 @@
+{
+  "checkedAt": "2026-12-14T08:21:32.339Z",
+  "base": "http://127.0.0.1:3000",
+  "rows": [
+    {
+      "id": "_ar_claim-ar-light-varb-chromium",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "light",
+      "variant": "b",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-dark-varb-chromium",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "dark",
+      "variant": "b",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-light-varb-chromium",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "light",
+      "variant": "b",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-dark-varb-chromium",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "dark",
+      "variant": "b",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-light-vara-chromium",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "light",
+      "variant": "a",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-dark-vara-chromium",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "dark",
+      "variant": "a",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-light-vara-chromium",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "light",
+      "variant": "a",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-dark-vara-chromium",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "dark",
+      "variant": "a",
+      "browser": "chromium",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-light-varb-webkit",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "light",
+      "variant": "b",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-dark-varb-webkit",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "dark",
+      "variant": "b",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-light-varb-webkit",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "light",
+      "variant": "b",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-dark-varb-webkit",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "dark",
+      "variant": "b",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-light-vara-webkit",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "light",
+      "variant": "a",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_ar_claim-ar-dark-vara-webkit",
+      "pathName": "/ar/claim",
+      "locale": "ar",
+      "scheme": "dark",
+      "variant": "a",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "هديتك محجوزة 48 ساعة",
+      "eyebrow": {
+        "text": "خطوة وحدة، 20 ثانية",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "افتح بطاقتك",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-light-vara-webkit",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "light",
+      "variant": "a",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "bodyBg": "rgb(243, 243, 241)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(93, 95, 103)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(27, 58, 207)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "_fr_claim-fr-dark-vara-webkit",
+      "pathName": "/fr/claim",
+      "locale": "fr",
+      "scheme": "dark",
+      "variant": "a",
+      "browser": "webkit",
+      "status": 200,
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "bodyBg": "rgb(10, 11, 14)",
+      "h1": "Votre cadeau est réservé 48 h",
+      "eyebrow": {
+        "text": "Une étape, 20 secondes",
+        "cls": "shrink-0 text-caption font-medium text-muted-foreground",
+        "color": "rgb(160, 162, 172)",
+        "fontSize": "12px"
+      },
+      "brandLinks": [
+        {
+          "text": "Retrouver ma carte",
+          "color": "rgb(124, 155, 255)",
+          "size": "13px"
+        }
+      ],
+      "fiberKeys": 0,
+      "scriptTags": 24,
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "id": "shop-login-fr-light",
+      "pathName": "/shop/login",
+      "scheme": "light",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "shop-login-fr-dark",
+      "pathName": "/shop/login",
+      "scheme": "dark",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    }
+  ]
+}

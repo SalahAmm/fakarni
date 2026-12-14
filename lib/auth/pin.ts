@@ -2,6 +2,35 @@ import "server-only";
 
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 
+import {
+  isSixDigitPin,
+  isValidPinFormat,
+  isWeakPin,
+} from "@/lib/auth/pin-policy";
+
+export {
+  isLoginPinLengthAllowed,
+  isSixDigitPin,
+  isValidPinFormat,
+  isWeakPin,
+  pinSaltFromHash,
+  pinWarning,
+  validateNewPin,
+  validateNewPinConfirmation,
+} from "@/lib/auth/pin-policy";
+
+export type { NewPinCheck, NewPinConfirmation, NewPinError } from "@/lib/auth/pin-policy";
+
+/**
+ * scrypt PIN hashing shared by every staff PIN write.
+ *
+ * Verification keeps accepting the legacy 4–6 digit form so a migrated owner is
+ * never locked out; *writing* a PIN is stricter — exactly six digits, never one
+ * of the trivial codes (see `pin-policy.ts`). Callers validate with
+ * `validateNewPin` first; this helper refuses an unsafe PIN as the last line of
+ * defence.
+ */
+
 const SCRYPT_N = 32768;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
@@ -22,23 +51,9 @@ function derive(
   });
 }
 
-export function isValidPinFormat(pin: string): boolean {
-  return /^\d{4,6}$/.test(pin);
-}
-
-export function pinWarning(pin: string): string | null {
-  if (!/^\d{4,6}$/.test(pin)) return "pin_format";
-  if (pin.length < 6) return "pin_short";
-  if (/^(\d)\1+$/.test(pin)) return "pin_repeated";
-  if (["1234", "12345", "123456", "000000", "111111"].includes(pin)) {
-    return "pin_common";
-  }
-  return null;
-}
-
 export async function hashPin(pin: string): Promise<string> {
-  if (!isValidPinFormat(pin)) {
-    throw new Error("PIN must be 4 to 6 digits");
+  if (!isSixDigitPin(pin) || isWeakPin(pin)) {
+    throw new Error("PIN must be six digits and not trivially weak");
   }
   const salt = randomBytes(16);
   const derived = await derive(pin, salt, KEY_LENGTH, {
@@ -50,6 +65,10 @@ export async function hashPin(pin: string): Promise<string> {
   return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString("base64")}$${derived.toString("base64")}`;
 }
 
+/**
+ * Verifies a legacy 4–6 digit PIN (migrated owners) and a modern 6-digit PIN.
+ * The format check is intentionally the legacy one: the stored hash decides.
+ */
 export async function verifyPin(pin: string, stored: string): Promise<boolean> {
   if (!isValidPinFormat(pin)) return false;
   const parts = stored.split("$");

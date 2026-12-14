@@ -70,7 +70,7 @@ pnpm db:migrate
 
 ## Matt Pocock skills
 
-The set is vendored in this repo at `.agents/skills/` — 40 skills, pinned by `skills-lock.json`, installed with `npx skills@latest add mattpocock/skills -p -a universal --copy`. Agents load them by bare name (`tdd`, not `mp-tdd`); a same-named global `mp-*` copy exists on this machine and is not the reference for this repo. Refresh with `npx skills@latest update -p`.
+The set is vendored in this repo at `.agents/skills/` — 40 skills, pinned by `skills-lock.json`, installed with `npx skills@latest add mattpocock/skills -p -a universal --copy`. Agents load them by bare name (`tdd`, not `mp-tdd`); a same-named global `mp-*` copy exists on this machine and is not the reference for this repo. Refresh with `npx skills@latest update -p`. Five design skills sit in the same folder but outside the lockfile (`impeccable`, `apple-design`, `break-ui`, `design`, `ui-ux-kit`); update those by copying from the global set by hand.
 
 Use:
 - `grill-with-docs` before a fuzzy change; write terms into `GLOSSARY.md` and only qualifying decisions into ADRs.
@@ -78,7 +78,7 @@ Use:
 - `code-review` before a deploy; review standards and spec separately.
 - `codebase-design` when changing module seams.
 - `writing-for-agents` when editing this file or a skill.
-- UI: `impeccable`, `mobile-native`, `apple-design`, `coss`, `ui-ux-pro-max`, `frontend-design`, `emil-design-eng`, `fix-layout-shift`.
+- UI: `impeccable`, `apple-design`, `break-ui`, `design`, `ui-ux-kit` (all five vendored in `.agents/skills/`); `mobile-native`, `coss`, `ui-ux-pro-max`, `frontend-design`, `emil-design-eng`, `fix-layout-shift` (global set only).
 - Copy: `copywriting`, `copy-editing`, `product-marketing`, `offers` (installed globally; use before a new surface or a copy rewrite).
 
 Do not create a `CLAUDE.md`; this repo uses `AGENTS.md`.

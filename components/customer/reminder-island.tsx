@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useInstall } from "@/components/pwa/install-context";
 import { buttonVariants } from "@/components/system/button";
 import { Sheet } from "@/components/system/sheet";
+import { trackClientEvent } from "@/lib/funnel/client";
 import { cn } from "@/lib/utils";
 
 import { ActionRow } from "./action-row";
@@ -49,7 +50,7 @@ export function ReminderIsland({
   token: string;
   labels: ReminderLabels;
 }) {
-  const { platform, ready, setOpen: setInstallOpen } = useInstall();
+  const { platform, ready, openInstall: setInstallOpen } = useInstall();
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<PushPhase>("loading");
 
@@ -103,13 +104,33 @@ export function ReminderIsland({
     setPhase("working");
     const result = await enablePush(token, applicationServerKey);
     setPhase(result);
-    if (result === "enabled") setOpen(false);
+    if (result === "enabled") {
+      trackClientEvent("reminder_enabled", {
+        token,
+        channel: "push",
+        platform: platform === "promptable" ? "android" : platform,
+      });
+      setOpen(false);
+    } else if (result === "denied") {
+      trackClientEvent("reminder_declined", {
+        token,
+        channel: "push",
+        platform: platform === "promptable" ? "android" : platform,
+      });
+    }
   }
 
   async function onDisable() {
     setPhase("working");
     const ok = await disablePush(token);
     setPhase(ok ? "idle" : "error");
+    if (ok) {
+      trackClientEvent("reminder_declined", {
+        token,
+        channel: "push",
+        platform: platform === "promptable" ? "android" : platform,
+      });
+    }
   }
 
   const later = (
@@ -145,7 +166,7 @@ export function ReminderIsland({
         type="button"
         onClick={() => {
           setOpen(false);
-          setInstallOpen(true);
+          setInstallOpen("pass");
         }}
         className={cn(buttonVariants({ size: "lg" }), "w-full")}
       >

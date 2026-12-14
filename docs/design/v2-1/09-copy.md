@@ -859,13 +859,13 @@ The runner persists the position server-side, suspends auto-lock only while a ha
 | `templates.edit` | حرّر | Modifier |
 | `templates.editHint` | التعديل يولّد مسودة جديدة. | Toute modification crée un brouillon. |
 | `templates.pendingNote` | ما نقدروش نبعثو حتى يتقبل. | Envoi impossible avant approbation. |
-| `templates.detail` | القالب | Modèle |
+| `templates.detailTitle` | القالب | Modèle |
 | `templates.detail.timeline` | {status} في {time} | {status} le {time} |
 | `templates.detail.reviewNote` | المراجعة عند واتساب. حنا نعرضو غير الحالة. | L'examen est chez WhatsApp. Nous affichons seulement l'état. |
 | `templates.detail.back` | رجوع | Retour |
 | `templates.error` | ما تسجّلش. عاود. | Non enregistré. Réessayez. |
 | `automation.title` | الخطة | Le plan |
-| `automation.trigger` | تنطلق كي {trigger} | Se déclenche quand {trigger} |
+| `automation.triggerLine` | تنطلق كي {trigger} | Se déclenche quand {trigger} |
 | `automation.trigger.giftUsed` | يستعمل الهدية | le cadeau est utilisé |
 | `automation.trigger.expired` | تنتهي الهدية | le cadeau expire |
 | `automation.audience` | عدد اللي يستاهلو: {n} | Éligibles : {n} |

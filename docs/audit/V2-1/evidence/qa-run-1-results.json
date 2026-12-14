@@ -1,0 +1,3509 @@
+{
+  "run": "v2.1 QA run 1 (foundation)",
+  "base": "http://127.0.0.1:3000",
+  "startedAt": "2026-12-14T07:59:22.265Z",
+  "finishedAt": "2026-12-14T08:00:52.056Z",
+  "head": "7578df39ca01269d2cff40b47ee14ed8942a438f",
+  "environment": {
+    "note": "Local dev server, dev database (migrations through 0005 per the run request). Read-only: no claim submitted, no WhatsApp/push sent.",
+    "workspace": "D:\\fakarni"
+  },
+  "totals": {
+    "pass": 115,
+    "fail": 25,
+    "info": 2
+  },
+  "checks": [
+    {
+      "id": "H1",
+      "phase": "http",
+      "ok": true,
+      "detail": "/api/health 200 {\"ok\":true,\"service\":\"fakarni\",\"db\":true,\"schema\":true}"
+    },
+    {
+      "id": "H2",
+      "phase": "http",
+      "ok": true,
+      "detail": "/ar/claim -> 200"
+    },
+    {
+      "id": "H3",
+      "phase": "http",
+      "ok": true,
+      "detail": "/fr/claim -> 200"
+    },
+    {
+      "id": "H4",
+      "phase": "http",
+      "ok": true,
+      "detail": "/shop/login -> 200"
+    },
+    {
+      "id": "H5",
+      "phase": "http",
+      "ok": true,
+      "detail": "/shop -> 307 /shop/login"
+    },
+    {
+      "id": "H6",
+      "phase": "http",
+      "ok": true,
+      "detail": "/admin -> 307 /shop"
+    },
+    {
+      "id": "H7",
+      "phase": "http",
+      "ok": true,
+      "detail": "/ar/admin -> 307 /shop"
+    },
+    {
+      "id": "H8",
+      "phase": "http",
+      "ok": true,
+      "detail": "/ar/setup -> 307 /shop/setup"
+    },
+    {
+      "id": "H9",
+      "phase": "http",
+      "ok": true,
+      "detail": "/fr/setup -> 307 /shop/setup"
+    },
+    {
+      "id": "H10",
+      "phase": "http",
+      "ok": true,
+      "detail": "/setup -> 307 /shop/setup"
+    },
+    {
+      "id": "H17",
+      "phase": "http",
+      "ok": true,
+      "detail": "/ar/admin/login -> 307 /shop/login"
+    },
+    {
+      "id": "H18",
+      "phase": "http",
+      "ok": true,
+      "detail": "/fr/admin/insights -> 307 /shop/insights"
+    },
+    {
+      "id": "H11",
+      "phase": "http",
+      "ok": true,
+      "detail": "/start -> 307 /ar/start ; final http://localhost:3000/ar/claim"
+    },
+    {
+      "id": "H12",
+      "phase": "http",
+      "ok": true,
+      "detail": "/fr/start -> 307 http://localhost:3000/fr/claim ; final http://localhost:3000/fr/claim"
+    },
+    {
+      "id": "H22",
+      "phase": "http",
+      "ok": false,
+      "detail": "/ar/start final origin http://localhost:3000/ar/claim (requested http://127.0.0.1:3000)"
+    },
+    {
+      "id": "H20",
+      "phase": "http",
+      "ok": true,
+      "detail": "/ar/claim Set-Cookie: (none)"
+    },
+    {
+      "id": "H21",
+      "phase": "http",
+      "ok": true,
+      "detail": "/shop/login Set-Cookie: (none)"
+    },
+    {
+      "id": "P1",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "status=200 name=MyLife VIP — فكرني start=/start scope=/ shortcuts=0 noShopIcons=true"
+    },
+    {
+      "id": "P2",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "status=200 name=المحل — ماي لايف start=/shop scope=/shop shortcuts=[\"/shop\",\"/shop/scan\"]"
+    },
+    {
+      "id": "P3",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/icons/icon-192.png -> 200 image/png"
+    },
+    {
+      "id": "P3",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/icons/icon-512.png -> 200 image/png"
+    },
+    {
+      "id": "P3",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/icons/maskable-512.png -> 200 image/png"
+    },
+    {
+      "id": "P4",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/shop/icons/icon-192.png -> 200 image/png"
+    },
+    {
+      "id": "P4",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/shop/icons/icon-512.png -> 200 image/png"
+    },
+    {
+      "id": "P4",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/shop/icons/maskable-512.png -> 200 image/png"
+    },
+    {
+      "id": "P4",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/shop/icons/apple-touch-icon.png -> 200 image/png"
+    },
+    {
+      "id": "P5",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/sw.js 200 sw-allowed=\"/\" cache=\"no-cache, no-store, must-revalidate\""
+    },
+    {
+      "id": "P6",
+      "phase": "pwa",
+      "ok": false,
+      "detail": "/shop/sw.js 200 sw-allowed=\"/shop\" cache=\"no-store, max-age=0\""
+    },
+    {
+      "id": "P7",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "customer sw guards /shop, /api and legacy admin; only customer caches are purged"
+    },
+    {
+      "id": "P8",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "shop sw skips login/setup/recover, owns only fakarni-shop-* caches"
+    },
+    {
+      "id": "P6b",
+      "phase": "pwa",
+      "ok": null,
+      "detail": "shop sw Cache-Control is overridden by the generic /shop/:path* rule (no-store,max-age=0 instead of no-cache,no-store,must-revalidate); safety unaffected"
+    },
+    {
+      "id": "P11",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/offline.html -> 200"
+    },
+    {
+      "id": "P11",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "/shop/offline.html -> 200"
+    },
+    {
+      "id": "H13",
+      "phase": "http",
+      "ok": true,
+      "detail": "/ar/claim admin/shop links: []"
+    },
+    {
+      "id": "P9",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "claim manifest=\"/manifest.webmanifest\" theme=\"#1428A1\" appleTitle=\"MyLife VIP\""
+    },
+    {
+      "id": "P10",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "claim does not reference the shop manifest"
+    },
+    {
+      "id": "H15",
+      "phase": "http",
+      "ok": true,
+      "detail": "/shop/login status=200 claim-copy-leaks=[]"
+    },
+    {
+      "id": "H16",
+      "phase": "pwa",
+      "ok": true,
+      "detail": "shop manifest=\"/shop.webmanifest\" appleTitle=\"المحل — ماي لايف\" customerManifestLinks=0"
+    },
+    {
+      "id": "claim-ar-320-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم (اختياري)\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-320-light-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-ar-320-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-320-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-320-light-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-320-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-320-light-chromium",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-320-light-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-320-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-320-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-320-light-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-fr-320-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-320-dark-chromium",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-320-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "claim-ar-320-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-320-dark-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-320-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-320-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-320-dark-chromium",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-320-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-brand\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-320-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-320-dark-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-320-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".mt-7\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "login-fr-320-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-390-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم (اختياري)\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-390-light-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-ar-390-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-390-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-390-light-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-390-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-390-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom (facultatif)\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-390-light-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-390-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-390-light-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-390-light-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-fr-390-light-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-390-dark-chromium",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-390-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "claim-ar-390-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-390-dark-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-390-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-390-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-390-dark-chromium",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-390-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-brand\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-390-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-390-dark-chromium",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-390-dark-chromium-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".mt-7\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "login-fr-390-dark-chromium-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-320-light-webkit",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-320-light-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-ar-320-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-320-light-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-320-light-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-320-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-320-light-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom (facultatif)\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-320-light-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-320-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-320-light-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-320-light-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-fr-320-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-320-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم (اختياري)\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-320-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "claim-ar-320-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-320-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-320-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-320-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-320-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom (facultatif)\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-320-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-brand\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-320-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-320-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-320-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".mt-7\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "login-fr-320-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-390-light-webkit",
+      "phase": "render",
+      "ok": false,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":false,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.a\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-390-light-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-ar-390-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-390-light-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-390-light-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-390-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-390-light-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom (facultatif)\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-390-light-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-muted-foreground\\\\/80\",\"message\":\"Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-390-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-390-light-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-390-light-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-fr-390-light-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-ar-390-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"هديتك محجوزة 48 ساعة\",\"phoneLabel\":\"رقم الهاتف\",\"nameLabel\":\"الاسم (اختياري)\",\"submitText\":\"احجز هديتي\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-ar-390-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "claim-ar-390-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-ar-390-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"دخول الفريق\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-ar-390-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": true,
+      "detail": "critical=0 serious=0 moderate=0"
+    },
+    {
+      "id": "login-ar-390-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "claim-fr-390-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"phoneOk\":true,\"nameOk\":true,\"labelsOk\":true,\"ctaOk\":true,\"consentOk\":true,\"noAdmin\":true,\"manifestOk\":true,\"noShopManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Votre cadeau est réservé 48 h\",\"phoneLabel\":\"Téléphone\",\"nameLabel\":\"Nom (facultatif)\",\"submitText\":\"Réserver mon cadeau\",\"variant\":\"claim_v21.b\",\"errors\":0}"
+    },
+    {
+      "id": "claim-fr-390-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".text-brand\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "claim-fr-390-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "login-fr-390-dark-webkit",
+      "phase": "render",
+      "ok": true,
+      "detail": "{\"status\":200,\"langOk\":true,\"h1Ok\":true,\"pinOk\":true,\"loginCtaOk\":true,\"noClaimCopy\":true,\"shopManifestOk\":true,\"noCustomerManifest\":true,\"schemeOk\":true,\"overflow\":0,\"h1\":\"Accès équipe\",\"digitButtons\":10,\"errors\":0}"
+    },
+    {
+      "id": "login-fr-390-dark-webkit-axe",
+      "phase": "a11y",
+      "ok": false,
+      "detail": "critical=0 serious=1 moderate=0 [{\"id\":\"color-contrast\",\"target\":\".mt-7\",\"message\":\"Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1\"}]"
+    },
+    {
+      "id": "login-fr-390-dark-webkit-errors",
+      "phase": "render",
+      "ok": true,
+      "detail": "no console/page/request errors"
+    },
+    {
+      "id": "C1",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "/shop with fakarni_customer=bogus -> 307 /shop/login"
+    },
+    {
+      "id": "C2",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "/shop with bogus fakarni_shop -> 307 /shop/login"
+    },
+    {
+      "id": "C3",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "/shop with bogus fakarni_admin -> 307 /shop/login"
+    },
+    {
+      "id": "C4",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "/ar/claim with a (bogus) customer cookie -> 200 http://127.0.0.1:3000/ar/claim"
+    },
+    {
+      "id": "C5",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "customer cookie -> /shop lands on http://127.0.0.1:3000/shop/login (status 200), errors=0"
+    },
+    {
+      "id": "C6",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "source: fakarni_customer path=/ Lax, fakarni_shop path=/shop Strict, separate audiences/keys"
+    },
+    {
+      "id": "C7",
+      "phase": "cookies",
+      "ok": true,
+      "detail": "claim route with customer cookie Set-Cookie names: fakarni_att, fakarni_ab (att/ab expected, no session dance)"
+    },
+    {
+      "id": "P12",
+      "phase": "pwa",
+      "ok": null,
+      "detail": "runtime SW registrations on /ar/claim: {\"supported\":true,\"scopes\":[]} — ServiceWorkerRegister is production-only by design, so runtime registration is not expected in dev"
+    }
+  ],
+  "pageRuns": [
+    {
+      "id": "claim-ar-320-light-chromium",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالهدية\n\nبلا دفع اليوم\n\nوسادة نوم\n\nالصلاحية\n48 ساعة من وقت الحجز\n\nورّي هاد الـQR في الكاشير.\n\nرقم الهاتف\nالاسم (اختياري)\n\nالرقم اللي نتواصلو معاك عليه.\n\nوش تحصل\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم (اختياري)",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم (اختياري)",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-320-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">خطوة وحدة، 20 ثانية</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-320-light-chromium",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-320-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-320-light-chromium",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nNom\nTéléphone\n\nLe numéro sur lequel nous vous contactons.\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nCe que vous recevez\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-320-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">Une étape, 20 secondes</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-320-light-chromium",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-320-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-320-dark-chromium",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالاسم\nرقم الهاتف\n\nالرقم اللي نتواصلو معاك عليه.\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nوش تحصل\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-320-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-320-dark-chromium",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-320-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-320-dark-chromium",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nNom\nTéléphone\n\nLe numéro sur lequel nous vous contactons.\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nCe que vous recevez\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-320-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-brand"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<a class=\"font-semibold text-brand\" href=\"/fr/recover\">Retrouver ma carte</a>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-320-dark-chromium",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-320-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".mt-7"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<button type=\"button\" class=\"mt-7 inline-flex min-h-11 items-center px-2 text-callout font-medium text-brand\">Code oublié ?</button>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-390-light-chromium",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالهدية\n\nبلا دفع اليوم\n\nوسادة نوم\n\nالصلاحية\n48 ساعة من وقت الحجز\n\nورّي هاد الـQR في الكاشير.\n\nرقم الهاتف\nالاسم (اختياري)\n\nالرقم اللي نتواصلو معاك عليه.\n\nوش تحصل\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم (اختياري)",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم (اختياري)",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-390-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">خطوة وحدة، 20 ثانية</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-390-light-chromium",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-390-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-390-light-chromium",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nLe cadeau\n\nSans paiement aujourd'hui\n\nOreiller de nuit\n\nValidité\n48 h à partir de la réservation\n\nMontrez ce QR à la caisse.\n\nTéléphone\nNom (facultatif)\n\nLe numéro sur lequel nous vous contactons.\n\nCe que vous recevez\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom (facultatif)",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom (facultatif)",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-390-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">Une étape, 20 secondes</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-390-light-chromium",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-390-light-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-390-dark-chromium",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالاسم\nرقم الهاتف\n\nالرقم اللي نتواصلو معاك عليه.\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nوش تحصل\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-390-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-390-dark-chromium",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-390-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-390-dark-chromium",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nNom\nTéléphone\n\nLe numéro sur lequel nous vous contactons.\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nCe que vous recevez\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-390-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-brand"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<a class=\"font-semibold text-brand\" href=\"/fr/recover\">Retrouver ma carte</a>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-390-dark-chromium",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "chromium",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-390-dark-chromium.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".mt-7"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<button type=\"button\" class=\"mt-7 inline-flex min-h-11 items-center px-2 text-callout font-medium text-brand\">Code oublié ?</button>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-320-light-webkit",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالاسم\nرقم الهاتف\n\nالرقم اللي نتواصلو معاك عليه.\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nوش تحصل\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-320-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">خطوة وحدة، 20 ثانية</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-320-light-webkit",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-320-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-320-light-webkit",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nLe cadeau\n\nSans paiement aujourd'hui\n\nOreiller de nuit\n\nValidité\n48 h à partir de la réservation\n\nMontrez ce QR à la caisse.\n\nTéléphone\nNom (facultatif)\n\nLe numéro sur lequel nous vous contactons.\n\nCe que vous recevez\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom (facultatif)",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom (facultatif)",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-320-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">Une étape, 20 secondes</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-320-light-webkit",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-320-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-320-dark-webkit",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالهدية\n\nبلا دفع اليوم\n\nوسادة نوم\n\nالصلاحية\n48 ساعة من وقت الحجز\n\nورّي هاد الـQR في الكاشير.\n\nرقم الهاتف\nالاسم (اختياري)\n\nالرقم اللي نتواصلو معاك عليه.\n\nوش تحصل\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم (اختياري)",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم (اختياري)",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-320-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-320-dark-webkit",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-320-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-320-dark-webkit",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nLe cadeau\n\nSans paiement aujourd'hui\n\nOreiller de nuit\n\nValidité\n48 h à partir de la réservation\n\nMontrez ce QR à la caisse.\n\nTéléphone\nNom (facultatif)\n\nLe numéro sur lequel nous vous contactons.\n\nCe que vous recevez\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom (facultatif)",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom (facultatif)",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-320-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-brand"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<a class=\"font-semibold text-brand\" href=\"/fr/recover\">Retrouver ma carte</a>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-320-dark-webkit",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "320",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-320-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".mt-7"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<button type=\"button\" class=\"mt-7 inline-flex min-h-11 items-center px-2 text-callout font-medium text-brand\">Code oublié ?</button>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-390-light-webkit",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالاسم\nرقم الهاتف\n\nالرقم اللي نتواصلو معاك عليه.\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nوش تحصل\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.a",
+      "verdict": false,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": false,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.a",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-390-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">خطوة وحدة، 20 ثانية</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-390-light-webkit",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-390-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-390-light-webkit",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nLe cadeau\n\nSans paiement aujourd'hui\n\nOreiller de nuit\n\nValidité\n48 h à partir de la réservation\n\nMontrez ce QR à la caisse.\n\nTéléphone\nNom (facultatif)\n\nLe numéro sur lequel nous vous contactons.\n\nCe que vous recevez\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom (facultatif)",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom (facultatif)",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-390-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-muted-foreground\\/80"
+                ],
+                "message": "Element has insufficient color contrast of 3.7 (foreground color: #7b7d83, background color: #f3f3f1, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<span class=\"shrink-0 text-caption font-medium text-muted-foreground/80\">Une étape, 20 secondes</span>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-390-light-webkit",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "light",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": false,
+      "colorScheme": "light",
+      "bg": "rgb(243, 243, 241)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-390-light-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-ar-390-dark-webkit",
+      "pageType": "claim",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/ar/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/ar/claim",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "هديتك محجوزة 48 ساعة",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "ماي لايف ماتريس\n\nالشريعة، الجزائر العاصمة\nخطوة وحدة، 20 ثانية\n\nهديتك محجوزة 48 ساعة\n\nوسادة نوم ودليل عناية مع أول مرتبة أو سرير. الاسم ورقم الهاتف، وتبقى محجوزة باسمك 48 ساعة.\n\nالهدية\n\nبلا دفع اليوم\n\nوسادة نوم\n\nالصلاحية\n48 ساعة من وقت الحجز\n\nورّي هاد الـQR في الكاشير.\n\nرقم الهاتف\nالاسم (اختياري)\n\nالرقم اللي نتواصلو معاك عليه.\n\nوش تحصل\n\nبلا دفع. الاسم ورقم الهاتف، والبطاقة في هاتفك.\n\nرقمك مخفي في البطاقة.\n\nافتح بطاقتك\n\nنبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.\nاحجز هديتي\nشروط الهدية · الخصوصية\n\nشروط الهدية\n\nواحدة لكل زبون، حسب التوفر. الحجز 48 ساعة. ما تت بدلش بالنقود.",
+      "anchors": [
+        "/ar/recover",
+        "#terms",
+        "/ar/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "رقم الهاتف",
+      "nameLabel": "الاسم (اختياري)",
+      "consentLabel": "نبعثلك تذكير واحد على واتساب قبل ما تنتهي الهدية. تقدر توقفو وقت ما تحب.",
+      "buttonTexts": [
+        "احجز هديتي"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "احجز هديتي",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "هديتك محجوزة 48 ساعة",
+        "phoneLabel": "رقم الهاتف",
+        "nameLabel": "الاسم (اختياري)",
+        "submitText": "احجز هديتي",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-ar-390-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-ar-390-dark-webkit",
+      "pageType": "login",
+      "locale": "ar",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "ar",
+      "dir": "rtl",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "دخول الفريق",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "ماي لايف ماتريس\n\nدخول الفريق\n\nدخول الفريق\n\nالرمز اللي دخلتو في الإعداد.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nدخول\nنسيت الرمز؟",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "دخول",
+        "نسيت الرمز؟"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "دخول الفريق",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-ar-390-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "claim-fr-390-dark-webkit",
+      "pageType": "claim",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/fr/claim",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/fr/claim",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Votre cadeau est réservé 48 h",
+      "manifest": "/manifest.webmanifest",
+      "appleTitle": "MyLife VIP",
+      "text": "MyLifeMattress\n\nChéraga, Alger\nUne étape, 20 secondes\n\nVotre cadeau est réservé 48 h\n\nUn oreiller de nuit et un guide d'entretien avec votre premier matelas ou lit. Votre nom et votre numéro suffisent. Le cadeau reste réservé 48 h.\n\nLe cadeau\n\nSans paiement aujourd'hui\n\nOreiller de nuit\n\nValidité\n48 h à partir de la réservation\n\nMontrez ce QR à la caisse.\n\nTéléphone\nNom (facultatif)\n\nLe numéro sur lequel nous vous contactons.\n\nCe que vous recevez\n\nSans paiement. Votre nom, votre numéro, la carte sur votre téléphone.\n\nVotre numéro est masqué sur la carte.\n\nRetrouver ma carte\n\nUn rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.\nRéserver mon cadeau\nConditions du cadeau · Confidentialité\n\nConditions du cadeau\n\nUne par client, selon disponibilité. Réservation 48 h. Non échangeable contre de l'argent.",
+      "anchors": [
+        "/fr/recover",
+        "#terms",
+        "/fr/privacy"
+      ],
+      "phoneType": "tel",
+      "phoneCount": 1,
+      "phoneLabel": "Téléphone",
+      "nameLabel": "Nom (facultatif)",
+      "consentLabel": "Un rappel WhatsApp avant la fin de votre cadeau. Vous pouvez l'arrêter à tout moment.",
+      "buttonTexts": [
+        "Réserver mon cadeau"
+      ],
+      "nameField": true,
+      "consent": true,
+      "submitText": "Réserver mon cadeau",
+      "pinField": false,
+      "digitButtons": 0,
+      "errors": [],
+      "overflow": 0,
+      "variant": "claim_v21.b",
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "phoneOk": true,
+        "nameOk": true,
+        "labelsOk": true,
+        "ctaOk": true,
+        "consentOk": true,
+        "noAdmin": true,
+        "manifestOk": true,
+        "noShopManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Votre cadeau est réservé 48 h",
+        "phoneLabel": "Téléphone",
+        "nameLabel": "Nom (facultatif)",
+        "submitText": "Réserver mon cadeau",
+        "variant": "claim_v21.b",
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/claim-fr-390-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".text-brand"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<a class=\"font-semibold text-brand\" href=\"/fr/recover\">Retrouver ma carte</a>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    },
+    {
+      "id": "login-fr-390-dark-webkit",
+      "pageType": "login",
+      "locale": "fr",
+      "viewport": "390",
+      "scheme": "dark",
+      "browser": "webkit",
+      "url": "/shop/login",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "lang": "fr",
+      "dir": "ltr",
+      "dark": true,
+      "colorScheme": "dark",
+      "bg": "rgb(10, 11, 14)",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "h1": "Accès équipe",
+      "manifest": "/shop.webmanifest",
+      "appleTitle": "المحل — ماي لايف",
+      "text": "MyLifeMattress\n\nAccès équipe\n\nAccès équipe\n\nLe code défini lors de la configuration.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\nOuvrir\nCode oublié ?",
+      "anchors": [],
+      "phoneType": "",
+      "phoneCount": 0,
+      "phoneLabel": "",
+      "nameLabel": "",
+      "consentLabel": "",
+      "buttonTexts": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "",
+        "0",
+        "Ouvrir",
+        "Code oublié ?"
+      ],
+      "nameField": false,
+      "consent": false,
+      "submitText": "",
+      "pinField": true,
+      "digitButtons": 10,
+      "errors": [],
+      "overflow": 0,
+      "variant": null,
+      "verdict": true,
+      "detail": {
+        "status": 200,
+        "langOk": true,
+        "h1Ok": true,
+        "pinOk": true,
+        "loginCtaOk": true,
+        "noClaimCopy": true,
+        "shopManifestOk": true,
+        "noCustomerManifest": true,
+        "schemeOk": true,
+        "overflow": 0,
+        "h1": "Accès équipe",
+        "digitButtons": 10,
+        "errors": 0
+      },
+      "screenshot": "docs/audit/V2-1/evidence/screenshots/login-fr-390-dark-webkit.jpg",
+      "axe": {
+        "critical": [],
+        "serious": [
+          {
+            "id": "color-contrast",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": [
+              {
+                "target": [
+                  ".mt-7"
+                ],
+                "message": "Element has insufficient color contrast of 3.35 (foreground color: #2f55e8, background color: #0a0b0e, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1",
+                "html": "<button type=\"button\" class=\"mt-7 inline-flex min-h-11 items-center px-2 text-callout font-medium text-brand\">Code oublié ?</button>"
+              }
+            ]
+          }
+        ],
+        "moderate": 0
+      }
+    }
+  ],
+  "cookieResults": {
+    "customerCookieOnShop": {
+      "status": 307,
+      "location": "/shop/login"
+    },
+    "bogusShopCookieOnShop": {
+      "status": 307,
+      "location": "/shop/login"
+    },
+    "legacyAdminCookieOnShop": {
+      "status": 307,
+      "location": "/shop/login"
+    },
+    "customerCookieOnClaim": {
+      "status": 200,
+      "url": "http://127.0.0.1:3000/ar/claim"
+    },
+    "browserCustomerCookie": {
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3000/shop/login",
+      "errors": []
+    },
+    "claimSetCookiesWithCustomerCookie": [
+      "fakarni_att",
+      "fakarni_ab"
+    ]
+  },
+  "gitStatus": [
+    " M .github/workflows/ci.yml",
+    " M .prettierignore",
+    " M app/(customer)/[locale]/(store)/card/[token]/page.tsx",
+    " M app/(customer)/[locale]/(store)/claim/page.tsx",
+    " M app/(customer)/[locale]/(store)/layout.tsx",
+    " M app/(customer)/[locale]/(store)/privacy/page.tsx",
+    " M app/(customer)/[locale]/error.tsx",
+    " M app/(customer)/[locale]/layout.tsx",
+    " M app/(customer)/[locale]/start/route.ts",
+    " M app/(shop)/shop/(protected)/actions.ts",
+    " M app/(shop)/shop/(protected)/error.tsx",
+    " M app/(shop)/shop/(protected)/layout.tsx",
+    " M app/(shop)/shop/(protected)/new/page.tsx",
+    " M app/(shop)/shop/(protected)/page.tsx",
+    " M app/(shop)/shop/(protected)/poster/page.tsx",
+    " M app/(shop)/shop/(protected)/queue/page.tsx",
+    " M app/(shop)/shop/(protected)/scan/page.tsx",
+    " M app/(shop)/shop/(protected)/settings/page.tsx",
+    " M app/(shop)/shop/(protected)/visitors/page.tsx",
+    " M app/(shop)/shop/login/page.tsx",
+    " M app/(shop)/shop/setup/page.tsx",
+    " M app/api/health/route.ts",
+    " M app/api/install/report/route.ts",
+    " M app/api/whatsapp/webhook/route.ts",
+    " M app/global-not-found.tsx",
+    " M app/globals.css",
+    " M app/robots.ts",
+    " M app/start/route.ts",
+    " M components/admin/app-setup-form.tsx",
+    " M components/customer/claim-form.tsx",
+    " M components/customer/install-row.tsx",
+    " M components/customer/reminder-island.tsx",
+    " M components/owner/new-visitor-form.tsx",
+    " M components/owner/outcome-grid.tsx",
+    " M components/owner/owner-nav.tsx",
+    " M components/owner/scan-console.tsx",
+    " M components/owner/visitor-sheet.tsx",
+    " M components/pwa/install-context.tsx",
+    " M components/pwa/install-provider.tsx",
+    " M components/pwa/service-worker-register.tsx",
+    " M components/system/button.tsx",
+    " M components/system/tab-bar.tsx",
+    " M components/system/theme-toggle.tsx",
+    " M components/ui/button.tsx",
+    " M components/ui/input.tsx",
+    " M components/ui/segmented-control.tsx",
+    " M docs/design/v2-1/09-copy.md",
+    " M docs/runbook.md",
+    " M drizzle/meta/_journal.json",
+    " M lib/actions/auth.ts",
+    " M lib/actions/claim.ts",
+    " M lib/actions/outcomes.ts",
+    " M lib/actions/promises.ts",
+    " M lib/actions/reminders.ts",
+    " M lib/actions/settings.ts",
+    " M lib/actions/setup.ts",
+    " M lib/actions/staff-claim.ts",
+    " M lib/auth/guard.ts",
+    " M lib/auth/next.ts",
+    " M lib/auth/pin.ts",
+    " M lib/auth/session.ts",
+    " M lib/automation/cron.ts",
+    " M lib/db/queries/customers.ts",
+    " M lib/db/schema.ts",
+    " M lib/domain/urls.ts",
+    " M lib/env.ts",
+    " M lib/i18n/owner.ts",
+    " M lib/i18n/v2/common.ts",
+    " M lib/i18n/v2/customer.ts",
+    " M lib/i18n/v2/index.ts",
+    " M next.config.ts",
+    " M package.json",
+    " M public/sw.js",
+    " M tests/copy.test.ts",
+    "?? .agents/skills/",
+    "?? .github/workflows/uptime.yml",
+    "?? .tmp-e5-dbcheck.mjs",
+    "?? .tmp-e5-neon.mjs",
+    "?? .tmp-e5-seeded.mjs",
+    "?? app/(customer)/[locale]/(store)/claim/claim-summary.tsx"
+  ]
+}

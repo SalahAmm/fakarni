@@ -7,3 +7,6 @@ test-results
 docs/screenshots/qa-*.png
 .vercel
 pnpm-lock.yaml
+
+# Vendored agent skills, installed with `npx skills`; upstream formatting, not ours.
+.agents/skills

@@ -24,6 +24,7 @@ import type { Locale } from "@/lib/domain/locales";
 import { formatTime, isQuietHour } from "@/lib/domain/time";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 import { acquireCronLock, releaseCronLock, runReminders } from "@/lib/notifications/reminders";
+import { runMessagingLane } from "@/lib/notifications/messaging/cron";
 
 type CronStats = Record<string, number>;
 
@@ -230,6 +231,24 @@ export async function runAutomation(): Promise<{
       console.error("reminder engine failed", message);
       await finishRun(runId, stats, message);
       return { ok: false, error: message, stats };
+    }
+
+    // ── v2.1 Messages lane (ADR 0009) ───────────────────────────────────────
+    // Additive and isolated: the reminder engine above keeps its own tables,
+    // behavior and stats. The lane plans scheduled campaigns and drains one
+    // batch of message_deliveries; its failure never fails the reminder tick.
+    const messaging = await runMessagingLane(new Date());
+    for (const [key, value] of Object.entries(messaging.stats)) {
+      stats[`messaging_${key}`] = value;
+    }
+    if (messaging.started > 0) stats.messaging_started = messaging.started;
+    if (messaging.failedToStart > 0) {
+      stats.messaging_failed_to_start = messaging.failedToStart;
+    }
+    if (messaging.skipped) stats[`messaging_${messaging.skipped}`] = 1;
+    if (!messaging.ok) {
+      stats.messaging_failed = 1;
+      console.error("messaging lane failed", messaging.error);
     }
 
     await finishRun(runId, stats);

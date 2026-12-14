@@ -2,16 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { ThemeScript } from "@/components/system/theme-script";
+import { RootDocument } from "@/components/system/root-document";
 import { defaultLocale, dirFor, isLocale, locales, type Locale } from "@/lib/domain/locales";
 import { getAppUrl } from "@/lib/env";
 import { getDictionary } from "@/lib/i18n";
 import { getCopy } from "@/lib/i18n/v2";
-import { cn } from "@/lib/utils";
 
-import { arabic, latin } from "../fonts";
-import "../globals.css";
-
+/** Root layout of the customer app (`MyLife VIP`) — ADR 0008. */
 export function generateStaticParams(): Array<{ locale: Locale }> {
   return locales.map((locale) => ({ locale }));
 }
@@ -72,7 +69,7 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-export default async function RootLayout({
+export default async function CustomerRootLayout({
   children,
   params,
 }: {
@@ -82,21 +79,10 @@ export default async function RootLayout({
   const { locale: rawLocale } = await params;
   if (!isLocale(rawLocale)) notFound();
   const locale = rawLocale;
-  const dir = dirFor(locale);
 
   return (
-    <html
-      lang={locale}
-      dir={dir}
-      suppressHydrationWarning
-      className={cn("h-full", latin.variable, arabic.variable)}
-    >
-      <head>
-        <ThemeScript />
-      </head>
-      <body className="flex min-h-dvh flex-col bg-background text-foreground">
-        {children}
-      </body>
-    </html>
+    <RootDocument lang={locale} dir={dirFor(locale)}>
+      {children}
+    </RootDocument>
   );
 }

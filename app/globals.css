@@ -13,6 +13,11 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  /* Mapped so `active:bg-primary-pressed` / `bg-primary-disabled` actually
+     emit CSS: the custom properties existed in :root but were never exposed
+     as Tailwind colors, so every primary press state was dead. */
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-disabled: var(--primary-disabled);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -33,6 +38,9 @@
   --color-gift-soft: var(--gift-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  /* Used by the Today arrivals label and the WhatsApp success status. It was
+     never defined, so those two status texts silently fell back to normal ink. */
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-info: var(--info);
@@ -138,6 +146,7 @@
   --gift-soft: #f6eed9;
   --success: #16794a;
   --success-soft: #e6f4ec;
+  --success-foreground: #0f5c38;
   --warning: #9a5b00;
   --warning-soft: #fbefd9;
   --info: #1b3acf;
@@ -196,7 +205,14 @@
   --border: #35373f;
   --input: #6e7078;
   --ring: #7c9bff;
-  --brand: #2f55e8;
+  /* QA-RUN-1 B2. `--brand` is used as small link text (`text-brand`: claim
+   * recover link, shop-login «Code oublié ?», privacy links) on the dark
+   * background/card. #2f55e8 on #0a0b0e measured 3.35:1; AA small text needs
+   * 4.5:1. #7c9bff is 7.49:1 on `--background`, 6.76:1 on `--card`,
+   * 5.71:1 on `--brand-soft`, and matches the existing dark
+   * accent/ring/brand-soft-foreground blue. Filled actions keep
+   * `--primary` #2f55e8 (white on it = 5.87:1). */
+  --brand: #7c9bff;
   --brand-deep: #1428a1;
   --brand-soft: #1a2350;
   --brand-soft-foreground: #7c9bff;
@@ -204,6 +220,7 @@
   --gift-soft: #2a2416;
   --success: #4ecb8b;
   --success-soft: #12291e;
+  --success-foreground: #7ce0ac;
   --warning: #efb35c;
   --warning-soft: #2a2113;
   --info: #7c9bff;
@@ -221,17 +238,52 @@
   --color-scheme: dark;
 }
 
-:where([lang="ar"]) {
-  --text-display--line-height: 2.875rem;
-  --text-title-1--line-height: 2.5rem;
-  --text-title-2--line-height: 2.125rem;
-  --text-headline--line-height: 1.625rem;
-  --text-body--line-height: 1.75rem;
-  --text-callout--line-height: 1.5rem;
-  --text-footnote--line-height: 1.375rem;
-  --text-caption--line-height: 1.25rem;
-  --text-number--line-height: 2.5rem;
-  --text-number-lg--line-height: 2.875rem;
+/* Arabic metrics.
+ *
+ * `@theme inline` inlines the type values into the utilities, so
+ * `.text-body` compiles to `line-height: var(--tw-leading, 1.5rem)` and
+ * `.text-display` to `letter-spacing: var(--tw-tracking, -0.4px)`.
+ * Overriding the `--text-*--line-height` variables alone (the previous
+ * approach) changed variables that no utility ever read, so Arabic kept the
+ * Latin leading and negative tracking. These rules set the two slots the
+ * compiled utilities actually consume. They stay unlayered so they win over
+ * the utilities layer; an explicit `leading-*` / `tracking-*` class still
+ * overrides them because those utilities write `line-height` /
+ * `letter-spacing` directly.
+ *
+ * Values mirror the approved scale in DESIGN.md with the Arabic +4–6px step. */
+[lang="ar"] .text-display {
+  --tw-leading: 2.875rem;
+  --tw-tracking: normal;
+}
+[lang="ar"] .text-title-1 {
+  --tw-leading: 2.5rem;
+  --tw-tracking: normal;
+}
+[lang="ar"] .text-title-2 {
+  --tw-leading: 2.125rem;
+  --tw-tracking: normal;
+}
+[lang="ar"] .text-headline {
+  --tw-leading: 1.625rem;
+}
+[lang="ar"] .text-body {
+  --tw-leading: 1.75rem;
+}
+[lang="ar"] .text-callout {
+  --tw-leading: 1.5rem;
+}
+[lang="ar"] .text-footnote {
+  --tw-leading: 1.375rem;
+}
+[lang="ar"] .text-caption {
+  --tw-leading: 1.25rem;
+}
+[lang="ar"] .text-number {
+  --tw-leading: 2.5rem;
+}
+[lang="ar"] .text-number-lg {
+  --tw-leading: 2.875rem;
 }
 
 @layer base {
@@ -372,6 +424,12 @@
   }
   .native-tap {
     -webkit-tap-highlight-color: transparent;
+  }
+  /* Enforce the 44px floor on a control without hard-coding the size twice.
+     Screens may add it to chips, icon buttons and row actions. */
+  .touch-target {
+    min-height: var(--tap-min);
+    min-inline-size: var(--tap-min);
   }
   .native-touch {
     touch-action: manipulation;

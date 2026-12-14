@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PrintButton } from "@/components/owner/print-button";
-import { requireAdmin } from "@/lib/auth/guard";
+import { requireStaffPage } from "@/lib/auth/guard";
 import { getPublicSettings } from "@/lib/db/queries/public";
-import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { getShopLocale } from "@/lib/shop/locale";
 import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { claimUrl } from "@/lib/domain/urls";
 import { getCopy } from "@/lib/i18n/v2";
@@ -32,16 +32,13 @@ function parseFormat(raw: string | undefined): PaperFormat {
  * error correction Q with a 4-module margin, which the poster relies on.
  */
 export default async function PosterPage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ format?: string }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const locale = await getShopLocale();
   const copy = getCopy(locale);
-  await requireAdmin(locale);
+  await requireStaffPage("manager");
   const settings = await getPublicSettings();
   if (!settings) return null;
 
@@ -257,7 +254,7 @@ export default async function PosterPage({
             {(["a4", "a5"] as const).map((paper) => (
               <Link
                 key={paper}
-                href={`/${locale}/admin/poster?format=${paper}`}
+                href={`/shop/poster?format=${paper}`}
                 aria-current={format === paper ? "true" : undefined}
                 className={`inline-flex h-10 items-center rounded-[10px] px-3 text-footnote font-semibold uppercase ${
                   format === paper
@@ -311,7 +308,7 @@ export default async function PosterPage({
 
       <p className="no-print text-center text-footnote">
         <Link
-          href={`/${locale}/admin`}
+          href={`/shop`}
           className="inline-flex h-11 items-center font-semibold text-brand active:bg-overlay-press"
         >
           {copy.common.back}

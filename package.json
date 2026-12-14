@@ -17,10 +17,12 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "perf:measure": "node scripts/perf/measure.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed-demo.ts",
+    "staff:recover": "tsx scripts/staff-recover.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
