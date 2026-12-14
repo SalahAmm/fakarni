@@ -2,22 +2,12 @@ import "server-only";
 
 import { sql } from "drizzle-orm";
 
-import { createNotification, dispatchNotification, dispatchPendingNotifications } from "@/lib/notifications/deliver";
+import { dispatchPendingNotifications } from "@/lib/notifications/deliver";
+import { runReminderEngine } from "@/lib/notifications/engine";
 import { getWriteDb } from "@/lib/db/write";
 import { getSettingsRow } from "@/lib/db/queries/public";
-import { getDuePromiseReminders } from "@/lib/db/queries/promises";
-import { getTemplate, renderTemplate } from "@/lib/domain/templates";
-import {
-  isPromiseFeatureEnabled,
-  isPromiseReminderDue,
-  promiseReminderSubjectKey,
-  PROMISE_EXPIRY_GRACE_MINUTES,
-  PROMISE_REMINDER_WINDOW_MINUTES,
-} from "@/lib/domain/promises";
-import { cardUrl } from "@/lib/domain/urls";
-import type { Locale } from "@/lib/domain/locales";
-import { formatTime, isQuietHour } from "@/lib/domain/time";
-import { getOwnerCopy } from "@/lib/i18n/owner";
+import { PROMISE_EXPIRY_GRACE_MINUTES } from "@/lib/domain/promises";
+import { isQuietHour } from "@/lib/domain/time";
 
 type CronStats = Record<string, number>;
 
@@ -35,7 +25,12 @@ async function acquireLock(): Promise<boolean> {
 }
 
 async function releaseLock(): Promise<void> {
-  await getWriteDb().execute(sql`UPDATE cron_lock SET locked_until = now() WHERE id = 1`);
+  const db = getWriteDb();
+  await db.execute(sql`
+    UPDATE cron_lock
+    SET locked_until = now(), updated_at = now()
+    WHERE id = 1
+  `);
 }
 
 async function createRun(): Promise<string | null> {
@@ -53,10 +48,19 @@ async function finishRun(id: string | null, stats: CronStats, error?: string): P
         status = ${error ? "failed" : "ok"},
         stats = ${JSON.stringify(stats)}::jsonb,
         error = ${error ?? null}
-    WHERE id = ${id}
+    WHERE id = ${id}::uuid
   `);
 }
 
+/**
+ * One scheduler tick (v3, ADR 0006):
+ * 1. drain legacy pending push notifications (non-quiet),
+ * 2. expire lapsed promises (housekeeping),
+ * 3. glimpse the reminder engine: materialize plans, claim due, dispatch
+ *    push / queue manual WhatsApp tasks (quiet + shop hours clamp inside),
+ * 4. GC rate_limits/events.
+ * The engine replaces the old single-window legacy expiry + promise blocks.
+ */
 export async function runAutomation(): Promise<{
   ok: boolean;
   locked?: boolean;
@@ -80,50 +84,7 @@ export async function runAutomation(): Promise<{
     }
 
     const db = getWriteDb();
-    const rows = await db.execute(sql`
-      SELECT v.id AS voucher_id, v.expires_at,
-             c.id AS customer_id, c.public_token, c.name, c.locale
-      FROM vouchers v
-      JOIN customers c ON c.id = v.customer_id
-      WHERE v.used_at IS NULL
-        AND v.expires_at > now()
-        AND v.expires_at <= now() + interval '24 hours'
-        AND c.deleted_at IS NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM notifications n WHERE n.subject_key = 'expiry:' || v.id
-        )
-      ORDER BY v.expires_at ASC
-      LIMIT 50
-    `);
 
-    for (const row of rows.rows as Array<Record<string, string | Date>>) {
-      const locale: Locale = row.locale === "fr" ? "fr" : "ar";
-      const template = getTemplate(settings.templates, "expiry");
-      const shop = locale === "ar" ? settings.shopNameAr : settings.shopNameFr;
-      const vars = { name: String(row.name), shop };
-      const id = await createNotification({
-        customerId: String(row.customer_id),
-        kind: "expiry",
-        subjectKey: `expiry:${row.voucher_id}`,
-        titleAr: settings.offerTitleAr,
-        titleFr: settings.offerTitleFr,
-        bodyAr: renderTemplate(template.ar, vars),
-        bodyFr: renderTemplate(template.fr, vars),
-        url: cardUrl(locale, String(row.public_token)),
-      });
-      if (id) {
-        if (!quiet) {
-          await dispatchNotification(id);
-          stats.expiries = (stats.expiries ?? 0) + 1;
-        } else {
-          stats.queued = (stats.queued ?? 0) + 1;
-        }
-      }
-    }
-
-    // ── «الوعد» (the Promise) ───────────────────────────────────────────────
-    // 1. Housekeeping: a promise whose hold lapsed is expired, with a grace
-    //    window so the owner can still record the outcome after closing time.
     const expiredPromises = await db.execute(sql`
       UPDATE promises
       SET status = 'expired'
@@ -133,84 +94,9 @@ export async function runAutomation(): Promise<{
     `);
     stats.promises_expired = expiredPromises.rows.length;
 
-    // 2. One reminder push per promise, 55–65 minutes before the slot.
-    //    Idempotent by subject_key + notified_at; quiet hours are respected;
-    //    a customer without a push subscription is skipped (never queued as
-    //    a WhatsApp fallback).
-    if (isPromiseFeatureEnabled(settings)) {
-      const now = new Date();
-      const reminderMinutes = settings.promiseReminderMinutes;
-      const candidates = await getDuePromiseReminders({
-        from: new Date(
-          now.getTime() +
-            (reminderMinutes - PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
-        ),
-        to: new Date(
-          now.getTime() +
-            (reminderMinutes + PROMISE_REMINDER_WINDOW_MINUTES) * 60_000,
-        ),
-      });
-
-      if (candidates.length > 0) {
-        const arCopy = getOwnerCopy("ar").promise;
-        const frCopy = getOwnerCopy("fr").promise;
-        for (const candidate of candidates) {
-          if (quiet) {
-            stats.promise_reminders_quiet =
-              (stats.promise_reminders_quiet ?? 0) + 1;
-            continue;
-          }
-          if (!candidate.hasPushSubscription) {
-            stats.promise_reminders_no_push =
-              (stats.promise_reminders_no_push ?? 0) + 1;
-            continue;
-          }
-
-          const slotAt = new Date(candidate.slotAt);
-          if (!isPromiseReminderDue(slotAt, now, reminderMinutes)) continue;
-
-          const locale: Locale = candidate.locale;
-          const timeAr = formatTime(slotAt, "ar", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-          const timeFr = formatTime(slotAt, "fr", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-          const notificationId = await createNotification({
-            customerId: candidate.customerId,
-            kind: "promise",
-            subjectKey: promiseReminderSubjectKey(candidate.id),
-            titleAr: arCopy.reminderTitle,
-            titleFr: frCopy.reminderTitle,
-            bodyAr: renderTemplate(arCopy.reminderBody, {
-              name: candidate.name,
-              shop: settings.shopNameAr,
-              time: timeAr,
-            }),
-            bodyFr: renderTemplate(frCopy.reminderBody, {
-              name: candidate.name,
-              shop: settings.shopNameFr,
-              time: timeFr,
-            }),
-            url: cardUrl(locale, candidate.publicToken),
-          });
-
-          if (notificationId) {
-            await dispatchNotification(notificationId);
-            stats.promise_reminders = (stats.promise_reminders ?? 0) + 1;
-          }
-          // One reminder per promise: never retried, never duplicated.
-          await db.execute(sql`
-            UPDATE promises
-            SET notified_at = now()
-            WHERE id = ${candidate.id} AND notified_at IS NULL
-          `);
-        }
-      }
+    const reminderStats = await runReminderEngine(settings);
+    for (const [key, value] of Object.entries(reminderStats)) {
+      stats[`reminder_${key}`] = value;
     }
 
     await db.execute(sql`DELETE FROM rate_limits WHERE window_start < now() - interval '2 days'`);

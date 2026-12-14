@@ -45,7 +45,7 @@ export function PassTape({
   const expired = remaining <= 0;
 
   return (
-    <div className="border-t border-foreground/15 px-3 pb-2 pt-3">
+    <div className="mt-5 border-t border-border px-5 pb-3 pt-4">
       <div className="relative h-16">
         <div className="absolute inset-x-0 top-2 h-px bg-foreground/15" />
         <div className="absolute inset-x-0 top-2 flex h-4 justify-between">

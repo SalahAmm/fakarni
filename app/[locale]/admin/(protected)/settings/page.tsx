@@ -90,6 +90,7 @@ export default async function SettingsPage({
           giftNameAr: settings.giftNameAr,
           giftNameFr: settings.giftNameFr,
           voucherHours: String(settings.voucherHours),
+          giftStock: String(settings.giftStock),
           promiseEnabled: settings.promiseEnabled,
           openTime: settings.openTime.slice(0, 5),
           closeTime: settings.closeTime.slice(0, 5),
@@ -103,7 +104,7 @@ export default async function SettingsPage({
       <section
         id="data"
         aria-labelledby="settings-data-title"
-        className="scroll-mt-4 rounded-[4px] border border-border bg-card p-4"
+        className="sheet-shadow scroll-mt-4 rounded-[20px] border border-border bg-card p-4"
       >
         <h2 id="settings-data-title" className="text-[14px] font-semibold text-foreground">
           {t.dataTitle}

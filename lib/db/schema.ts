@@ -56,6 +56,9 @@ export const settings = pgTable(
     giftNameFr: text("gift_name_fr").notNull(),
     giftValueDa: integer("gift_value_da"),
     voucherHours: integer("voucher_hours").notNull().default(48),
+    // Physical gift units in the shop (OFFER.md: stock 30, stop pitching <10).
+    // A plain counter the owner maintains in Settings — not an inventory system.
+    giftStock: integer("gift_stock").notNull().default(30),
     pointsPer100Da: integer("points_per_100_da").notNull().default(1),
     referralPoints: integer("referral_points").notNull().default(500),
     birthdayOfferAr: text("birthday_offer_ar").notNull(),
@@ -90,6 +93,7 @@ export const settings = pgTable(
     check("settings_singleton", sql`${table.id} = 1`),
     check("settings_voucher_hours", sql`${table.voucherHours} > 0`),
     check("settings_points_rate", sql`${table.pointsPer100Da} >= 0`),
+    check("settings_gift_stock", sql`${table.giftStock} >= 0`),
     check(
       "settings_quiet_hours",
       sql`${table.quietStart} >= 0 AND ${table.quietStart} <= 23 AND ${table.quietEnd} >= 0 AND ${table.quietEnd} <= 23`,
@@ -203,7 +207,9 @@ export const customers = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     publicToken: text("public_token").notNull().unique(),
-    name: text("name").notNull(),
+    // v3: phone-only claim (name optional, faster at a busy counter).
+    // Every surface renders via displayCustomerName().
+    name: text("name"),
     phone: text("phone").notNull().unique(),
     locale: text("locale").notNull().default("ar"),
     birthMonth: integer("birth_month"),
@@ -219,6 +225,11 @@ export const customers = pgTable(
     lastPurchaseAt: timestamp("last_purchase_at", { withTimezone: true }),
     whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
     consentAt: timestamp("consent_at", { withTimezone: true }),
+    // v3 consent evidence: live consent = latest opt-in after latest opt-out.
+    pushOptIn: boolean("push_opt_in").notNull().default(false),
+    pushOptInAt: timestamp("push_opt_in_at", { withTimezone: true }),
+    whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),
+    whatsappOptOutAt: timestamp("whatsapp_opt_out_at", { withTimezone: true }),
     notes: text("notes"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     ...timestamps,
@@ -416,6 +427,13 @@ export const outcomes = pgTable(
       .references(() => customers.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(),
     note: text("note"),
+    // v3: cycle identity + reminder attribution + 4s-undo soft revert.
+    voucherId: uuid("voucher_id").references(() => vouchers.id, {
+      onDelete: "set null",
+    }),
+    attribution: text("attribution").notNull().default("none"),
+    revertedAt: timestamp("reverted_at", { withTimezone: true }),
+    idempotencyKey: text("idempotency_key").unique(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -423,9 +441,150 @@ export const outcomes = pgTable(
   (table) => [
     index("outcomes_customer_idx").on(table.customerId, table.createdAt),
     index("outcomes_kind_idx").on(table.kind, table.createdAt),
+    index("outcomes_voucher_idx").on(table.voucherId, table.kind),
+    index("outcomes_reverted_idx").on(table.revertedAt),
+    uniqueIndex("outcomes_cycle_terminal_unique")
+      .on(table.voucherId)
+      .where(
+        sql`${table.voucherId} IS NOT NULL AND ${table.kind} IN ('returned','bought','lost') AND ${table.revertedAt} IS NULL`,
+      ),
     check(
       "outcomes_kind",
       sql`${table.kind} IN ('contacted','returned','bought','lost','gift_used')`,
+    ),
+    check(
+      "outcomes_attribution",
+      sql`${table.attribution} IN ('none','promise','reminder_push','whatsapp_manual','owner_outreach')`,
+    ),
+  ],
+);
+
+/**
+ * Reminder plan — one row per scheduled reminder moment (v3 engine, ADR 0006).
+ * `subject_key` is the idempotency fence: 'voucher:<id>:expiry:v1',
+ * 'voucher:<id>:final:v1', 'promise:<id>:reminder:v1'. Re-running the cron
+ * can never create or send the same reminder twice. `vars` is a frozen
+ * snapshot (name/shop/gift/expiry) taken at creation time.
+ */
+export const reminderPlans = pgTable(
+  "reminder_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    voucherId: uuid("voucher_id").references(() => vouchers.id, {
+      onDelete: "cascade",
+    }),
+    promiseId: uuid("promise_id").references(() => promises.id, {
+      onDelete: "cascade",
+    }),
+    kind: text("kind").notNull(),
+    subjectKey: text("subject_key").notNull().unique(),
+    status: text("status").notNull().default("scheduled"),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    priority: integer("priority").notNull().default(100),
+    vars: jsonb("vars").$type<Record<string, string>>(),
+    cancelledReason: text("cancelled_reason"),
+    ...timestamps,
+  },
+  (table) => [
+    index("reminder_plans_due_idx").on(table.status, table.dueAt),
+    index("reminder_plans_customer_idx").on(table.customerId, table.kind, table.createdAt),
+    index("reminder_plans_voucher_idx").on(table.voucherId),
+    check(
+      "reminder_plans_kind",
+      sql`${table.kind} IN ('voucher_expiry','voucher_final','promise')`,
+    ),
+    check(
+      "reminder_plans_status",
+      sql`${table.status} IN ('scheduled','due','sending','sent','failed','skipped','cancelled')`,
+    ),
+    check("reminder_plans_window", sql`${table.dueAt} <= ${table.expiresAt}`),
+  ],
+);
+
+/**
+ * Per-channel delivery state for a reminder plan. Push and manual WhatsApp
+ * each get one row per plan; a manual delivery becomes `sent` only when the
+ * owner confirms the WhatsApp actually went out.
+ */
+export const reminderDeliveries = pgTable(
+  "reminder_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => reminderPlans.id, { onDelete: "cascade" }),
+    notificationId: uuid("notification_id").references(() => notifications.id, {
+      onDelete: "set null",
+    }),
+    channel: text("channel").notNull(),
+    status: text("status").notNull().default("scheduled"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("reminder_deliveries_plan_channel_unique").on(
+      table.planId,
+      table.channel,
+    ),
+    index("reminder_deliveries_status_idx").on(table.status, table.nextAttemptAt),
+    check(
+      "reminder_deliveries_channel",
+      sql`${table.channel} IN ('push','whatsapp_manual')`,
+    ),
+    check(
+      "reminder_deliveries_status",
+      sql`${table.status} IN ('scheduled','queued','sending','sent','failed','skipped','expired')`,
+    ),
+  ],
+);
+
+/**
+ * Owner WhatsApp queue (manual only — no Cloud in v3, ADR 0006). A row is a
+ * prefilled deep link the owner must claim and confirm; `body_text` is the
+ * exact message prepared so the audit trail shows what was queued.
+ */
+export const whatsappOutbox = pgTable(
+  "whatsapp_outbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    planId: uuid("plan_id").references(() => reminderPlans.id, {
+      onDelete: "cascade",
+    }),
+    deliveryId: uuid("delivery_id").references(() => reminderDeliveries.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").notNull().default("queued"),
+    bodyText: text("body_text").notNull(),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    claimExpiresAt: timestamp("claim_expires_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    ...timestamps,
+  },
+  (table) => [
+    index("whatsapp_outbox_status_idx").on(table.status, table.createdAt),
+    index("whatsapp_outbox_customer_idx").on(table.customerId, table.createdAt),
+    check(
+      "whatsapp_outbox_status",
+      sql`${table.status} IN ('queued','claimed','sent','failed','cancelled','expired')`,
     ),
   ],
 );
@@ -653,3 +812,6 @@ export type Outreach = typeof outreach.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;
 export type CampaignDelivery = typeof campaignDeliveries.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
+export type ReminderPlan = typeof reminderPlans.$inferSelect;
+export type ReminderDelivery = typeof reminderDeliveries.$inferSelect;
+export type WhatsAppOutboxRow = typeof whatsappOutbox.$inferSelect;

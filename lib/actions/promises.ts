@@ -32,6 +32,11 @@ import {
   type PromiseStatus,
 } from "@/lib/domain/promises";
 import { checkRateLimit, clientIpFromHeaders } from "@/lib/security/rate-limit";
+import {
+  cancelPromiseReminderPlan,
+  cancelVoucherReminderPlans,
+  insertPromiseReminderPlan,
+} from "@/lib/notifications/plans";
 
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -195,6 +200,23 @@ export async function createPromiseAction(formData: FormData): Promise<void> {
       const promise = inserted[0];
       if (!promise) throw new Error("promise_not_created");
 
+      if (option.slotAt) {
+        await insertPromiseReminderPlan(tx, {
+          customerId: context.customer.customerId,
+          promiseId: promise.id,
+          voucherId: voucher.voucherId,
+          customerName: context.customer.name,
+          slotAt: new Date(option.slotAt),
+          shop: {
+            shopNameAr: settings.shopNameAr,
+            shopNameFr: settings.shopNameFr,
+            giftNameAr: settings.giftNameAr,
+            giftNameFr: settings.giftNameFr,
+          },
+          reminderMinutes: settings.promiseReminderMinutes,
+        });
+      }
+
       await tx.insert(auditLog).values({
         action: "promise.created",
         entity: "promise",
@@ -290,9 +312,14 @@ export async function markPromiseOutcomeAction(formData: FormData): Promise<void
           customerId: promise.customerId,
           kind: "returned",
           note: "promise",
+          voucherId: promise.voucherId,
+          attribution: "promise",
         });
       }
+      await cancelVoucherReminderPlans(tx, promise.voucherId, "promise_arrived");
     }
+
+    await cancelPromiseReminderPlan(tx, promiseId, outcome === "arrived" ? "promise_arrived" : "promise_no_show");
 
     await tx.insert(auditLog).values({
       action: outcome === "arrived" ? "promise.arrived" : "promise.no_show",
@@ -343,6 +370,8 @@ export async function cancelPromiseAction(formData: FormData): Promise<void> {
       .update(promises)
       .set({ status: "cancelled", outcomeAt: new Date() })
       .where(and(eq(promises.id, promise.id), eq(promises.status, "scheduled")));
+
+    await cancelPromiseReminderPlan(tx, promise.id, "promise_cancelled");
 
     await tx.insert(auditLog).values({
       action: "promise.cancelled",

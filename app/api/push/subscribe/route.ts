@@ -72,5 +72,10 @@ export async function POST(request: Request) {
       },
     });
 
+  await getWriteDb()
+    .update(customers)
+    .set({ pushOptIn: true, pushOptInAt: new Date(), updatedAt: new Date() })
+    .where(eq(customers.id, customer.id));
+
   return Response.json({ ok: true });
 }

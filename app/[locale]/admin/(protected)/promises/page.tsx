@@ -163,7 +163,7 @@ export default async function PromisesPage({
         </div>
         <Link
           href={`/${locale}/admin`}
-          className="inline-flex h-11 shrink-0 items-center border border-foreground/20 bg-card px-3 text-[12px] font-semibold text-foreground active:bg-muted"
+          className="pressable inline-flex h-11 shrink-0 items-center rounded-full border border-border bg-card px-4 text-[12px] font-semibold text-foreground"
         >
           {t.today}
         </Link>
@@ -171,7 +171,7 @@ export default async function PromisesPage({
 
       <section
         aria-label={t.metricNote}
-        className="grid grid-cols-3 border-y border-foreground/15 bg-card"
+        className="grid grid-cols-3 gap-px overflow-hidden rounded-[20px] border border-border bg-border"
       >
         {(
           [
@@ -179,11 +179,8 @@ export default async function PromisesPage({
             { value: day.metrics.arrived, label: t.arrived },
             { value: day.metrics.noShow, label: t.noShow },
           ] as const
-        ).map((metric, index) => (
-          <div
-            key={metric.label}
-            className={`px-3 py-3 text-center ${index > 0 ? "border-s border-foreground/15" : ""}`}
-          >
+        ).map((metric) => (
+          <div key={metric.label} className="bg-card px-3 py-3 text-center">
             <p className="text-[26px] font-semibold leading-7 tabular text-foreground">
               <bdi>{metric.value}</bdi>
             </p>
@@ -208,7 +205,7 @@ export default async function PromisesPage({
       </div>
 
       {visible.length === 0 ? (
-        <section className="border-y border-foreground/15 bg-card px-4 py-10 text-center">
+        <section className="sheet-shadow rounded-[20px] border border-border bg-card px-4 py-10 text-center">
           <CalendarClock
             className="mx-auto size-8 text-muted-foreground/70"
             aria-hidden="true"
@@ -227,13 +224,13 @@ export default async function PromisesPage({
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <Link
               href={`/${locale}/admin/visitors`}
-              className="inline-flex h-11 items-center border border-tape px-3 text-[12px] font-semibold text-tape active:bg-tape/5"
+              className="pressable inline-flex h-11 items-center rounded-full border border-primary px-4 text-[13px] font-semibold text-primary"
             >
               {locale === "ar" ? "شوف الزوار" : "Voir les visiteurs"}
             </Link>
             <Link
               href={`/${locale}/admin/scan`}
-              className="inline-flex h-11 items-center bg-tape px-3 text-[12px] font-semibold text-primary-foreground active:bg-tape/90"
+              className="pressable inline-flex h-11 items-center rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
             >
               {copy.scan.title}
             </Link>
@@ -269,7 +266,7 @@ export default async function PromisesPage({
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <Link
                       href={`/${locale}/admin/visitors?visitor=${promise.customerId}`}
-                      className="inline-flex h-11 items-center gap-1 border border-foreground/20 px-2.5 text-[12px] font-semibold text-foreground active:bg-muted"
+                      className="pressable inline-flex h-11 items-center gap-1 rounded-full border border-border bg-card px-4 text-[12px] font-semibold text-foreground"
                     >
                       {t.openVisitor}
                       <ChevronLeft className="size-3.5 rtl:rotate-180" aria-hidden="true" />
@@ -282,7 +279,7 @@ export default async function PromisesPage({
                           <input type="hidden" name="outcome" value="arrived" />
                           <button
                             type="submit"
-                            className="inline-flex h-11 items-center bg-tape px-2.5 text-[12px] font-semibold text-primary-foreground active:bg-tape/90"
+                            className="pressable inline-flex h-11 items-center rounded-full bg-primary px-4 text-[12px] font-semibold text-primary-foreground"
                           >
                             {copy.promise.markArrived}
                           </button>
@@ -294,7 +291,7 @@ export default async function PromisesPage({
                             <input type="hidden" name="outcome" value="no_show" />
                             <button
                               type="submit"
-                              className="inline-flex h-11 items-center border border-foreground/20 px-2.5 text-[12px] font-semibold text-foreground active:bg-muted"
+                              className="pressable inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-[12px] font-semibold text-foreground"
                             >
                               {copy.promise.markNoShow}
                             </button>

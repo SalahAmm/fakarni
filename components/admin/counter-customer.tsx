@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ExternalLink, Gift, MessageCircle } from "lucide-react";
 
 import { markOutcomeAction, deleteCustomerAction } from "@/lib/actions/outcomes";
@@ -9,6 +9,7 @@ import { formatAlgerianPhoneLocal } from "@/lib/domain/phone";
 import { formatDateTime, remainingHoursLabel } from "@/lib/domain/time";
 import { whatsappHref } from "@/lib/domain/whatsapp";
 import { getOwnerCopy } from "@/lib/i18n/owner";
+import { enqueueOutcome, flushOutbox, type OutboxItem } from "@/lib/outcomes/outbox";
 
 export type CounterVoucher = {
   code: string;
@@ -37,6 +38,17 @@ export function CounterCustomer({
 }) {
   const copy = getOwnerCopy(locale);
   const [pending, startTransition] = useTransition();
+  const [waConfirm, setWaConfirm] = useState(false);
+  const [queuedNotice, setQueuedNotice] = useState(false);
+
+  useEffect(() => {
+    const flush = () => {
+      void flushOutbox();
+    };
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, []);
   const outcomeLabel = (kind: string) =>
     ({
       contacted: copy.scan.contacted,
@@ -62,18 +74,31 @@ export function CounterCustomer({
     ) {
       return;
     }
+    const idempotencyKey = crypto.randomUUID();
+    const payload: OutboxItem = { idempotencyKey, customerId: customer.id, kind, note: "", locale };
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOutcome(payload);
+      setQueuedNotice(true);
+      return;
+    }
     const data = new FormData();
     data.set("locale", locale);
     data.set("customerId", customer.id);
     data.set("kind", kind);
+    data.set("idempotencyKey", idempotencyKey);
     startTransition(async () => {
-      await markOutcomeAction(data);
+      try {
+        await markOutcomeAction(data);
+      } catch {
+        enqueueOutcome(payload);
+        setQueuedNotice(true);
+      }
     });
   };
 
   return (
     <div className="space-y-3">
-      <section className="rounded-[4px] border border-border bg-card p-4">
+      <section className="sheet-shadow rounded-[20px] border border-border bg-card p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -91,17 +116,42 @@ export function CounterCustomer({
             href={whatsappHref(customer.phone, message)}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => send("contacted")}
-            className="inline-flex h-10 items-center gap-1.5 rounded-none bg-tape px-3 text-xs font-semibold text-primary-foreground active:scale-[0.99]"
+            onClick={() => setWaConfirm(true)}
+            className="pressable inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
           >
-            <MessageCircle className="size-3.5" aria-hidden="true" />
+            <MessageCircle className="size-4" aria-hidden="true" />
             {copy.scan.whatsapp}
           </a>
+          {waConfirm ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-medium leading-5 text-foreground">
+                {locale === "ar" ? "بعتّ الرسالة؟" : "Message envoyé ?"}
+              </span>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setWaConfirm(false);
+                  send("contacted");
+                }}
+                className="pressable inline-flex h-11 items-center rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground disabled:opacity-60"
+              >
+                {copy.scan.contacted}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWaConfirm(false)}
+                className="pressable inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-[13px] font-semibold text-foreground"
+              >
+                {locale === "ar" ? "لا بعد" : "Pas encore"}
+              </button>
+            </span>
+          ) : null}
           <a
             href={`/${locale}/card/${customer.token}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-1.5 rounded-none border border-border bg-background px-3 text-xs font-semibold text-foreground active:bg-secondary"
+            className="pressable inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[13px] font-semibold text-foreground"
           >
             <ExternalLink className="size-3.5" aria-hidden="true" />
             {copy.scan.openCard}
@@ -109,13 +159,13 @@ export function CounterCustomer({
         </div>
       </section>
 
-      <section className="rounded-[4px] border border-border bg-card p-4">
+      <section className="sheet-shadow rounded-[20px] border border-border bg-card p-4">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <Gift className="size-4 text-brand" aria-hidden="true" />
           {copy.scan.gift}
         </p>
         {active ? (
-          <div className="mt-2 rounded-none bg-muted/60 p-3">
+          <div className="mt-2 rounded-[14px] bg-muted p-3">
             <p className="text-sm font-semibold text-foreground">{active.title}</p>
             <p className="mt-1 font-mono text-[11px] text-muted-foreground">{active.code}</p>
             <p className="mt-1 text-xs font-medium text-foreground/75">
@@ -127,23 +177,30 @@ export function CounterCustomer({
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">{copy.today.noVoucher}</p>
         )}
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => send("gift_used")} disabled={pending} className="inline-flex h-11 items-center justify-center rounded-none border border-stamp bg-transparent text-xs font-semibold text-stamp active:bg-stamp/5 disabled:opacity-60">
+        {queuedNotice ? (
+          <p role="status" className="mt-3 rounded-[14px] bg-muted px-3.5 py-2.5 text-[12px] leading-5 text-muted-foreground">
+            {locale === "ar"
+              ? "تسجل بلا شبكة — يتبعت وحده كي ترجع الشبكة."
+              : "Enregistré hors ligne — envoyé dès le retour du réseau."}
+          </p>
+        ) : null}
+        <div className="mt-3 flex flex-col divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+          <button type="button" onClick={() => send("gift_used")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-stamp disabled:opacity-60">
             {copy.scan.useGift}
           </button>
-          <button type="button" onClick={() => send("returned")} disabled={pending} className="inline-flex h-11 items-center justify-center rounded-none border border-success/30 bg-success/5 text-xs font-semibold text-success-foreground active:bg-success/10 disabled:opacity-60">
+          <button type="button" onClick={() => send("returned")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-success-foreground disabled:opacity-60">
             {copy.scan.returned}
           </button>
-          <button type="button" onClick={() => send("bought")} disabled={pending} className="inline-flex h-11 items-center justify-center rounded-none bg-tape text-xs font-semibold text-primary-foreground active:scale-[0.99] disabled:opacity-60">
+          <button type="button" onClick={() => send("bought")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-semibold text-primary disabled:opacity-60">
             {copy.scan.bought}
           </button>
-          <button type="button" onClick={() => send("lost")} disabled={pending} className="inline-flex h-11 items-center justify-center rounded-none border border-border text-xs font-medium text-muted-foreground active:bg-secondary disabled:opacity-60">
+          <button type="button" onClick={() => send("lost")} disabled={pending} className="pressable inline-flex h-14 items-center justify-start px-4 text-[15px] font-medium text-muted-foreground disabled:opacity-60">
             {copy.scan.lost}
           </button>
         </div>
       </section>
 
-      <section className="rounded-[4px] border border-border bg-card p-4">
+      <section className="sheet-shadow rounded-[20px] border border-border bg-card p-4">
         <p className="text-xs font-semibold text-foreground">{copy.scan.outcomes}</p>
         {customer.outcomes.length === 0 ? (
           <p className="mt-2 text-xs text-muted-foreground">{copy.scan.noOutcomes}</p>

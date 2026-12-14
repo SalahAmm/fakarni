@@ -23,7 +23,7 @@ export default async function AppLayout({
   const dict = getDictionary(locale);
 
   return (
-    <div className="app-shell flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       <AppTopBar
         settings={settings}
         locale={locale}

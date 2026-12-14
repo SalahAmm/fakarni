@@ -18,7 +18,7 @@ export function AppTopBar({
 }) {
   const copy = getOwnerCopy(locale);
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-chalk">
+    <header className="sticky top-0 z-40 border-b border-border bg-background [padding-top:env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-1 px-4">
         <Link
           href={`/${locale}/claim`}

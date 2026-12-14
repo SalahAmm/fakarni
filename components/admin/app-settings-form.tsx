@@ -5,9 +5,10 @@ import { useActionState } from "react";
 import { saveSettingsAction, type SettingsState } from "@/lib/actions/settings";
 import type { Locale } from "@/lib/domain/locales";
 import { getOwnerCopy } from "@/lib/i18n/owner";
+import { publicPrimaryButtonClass } from "@/lib/ui/public-styles";
 
 const inputClass =
-  "h-12 w-full rounded-none border border-input bg-card px-3 text-base text-foreground outline-none focus:border-tape focus:ring-2 focus:ring-tape/20";
+  "h-14 w-full rounded-[14px] border border-input/40 bg-muted px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/25";
 
 export function AppSettingsForm({
   locale,
@@ -31,6 +32,7 @@ export function AppSettingsForm({
     giftNameAr: string;
     giftNameFr: string;
     voucherHours: string;
+    giftStock: string;
     promiseEnabled: boolean;
     openTime: string;
     closeTime: string;
@@ -49,10 +51,10 @@ export function AppSettingsForm({
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="locale" value={locale} />
-      {error ? <p className="rounded-none border-s-2 border-stamp bg-stamp/5 px-3 py-2 text-sm text-destructive-foreground">{error}</p> : null}
-      {state.success ? <p className="rounded-none border-s-2 border-success/40 bg-success/5 px-3 py-2 text-sm text-success-foreground">{copy.settings.saved}</p> : null}
+      {error ? <p className="rounded-[14px] border border-stamp/30 bg-stamp/5 px-3.5 py-2.5 text-sm text-destructive-foreground">{error}</p> : null}
+      {state.success ? <p className="rounded-[14px] border border-success/40 bg-success/5 px-3.5 py-2.5 text-sm text-success-foreground">{copy.settings.saved}</p> : null}
 
-      <section className="space-y-3 rounded-[4px] border border-border bg-card p-4">
+      <section className="space-y-3 sheet-shadow rounded-[20px] border border-border bg-card p-4">
         <h2 className="text-sm font-semibold text-foreground">{copy.settings.shopSection}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -86,7 +88,7 @@ export function AppSettingsForm({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-[4px] border border-border bg-card p-4">
+      <section className="space-y-3 sheet-shadow rounded-[20px] border border-border bg-card p-4">
         <h2 className="text-sm font-semibold text-foreground">{copy.settings.offerSection}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -125,13 +127,17 @@ export function AppSettingsForm({
             <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.hours}</span>
             <input name="voucherHours" type="number" min={1} max={168} defaultValue={values.voucherHours} className={inputClass} />
           </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-foreground">{copy.settings.giftStock}</span>
+            <input name="giftStock" type="number" min={0} max={100000} defaultValue={values.giftStock} className={inputClass} />
+          </label>
         </div>
       </section>
 
-      <section className="space-y-3 rounded-[4px] border border-border bg-card p-4">
+      <section className="space-y-3 sheet-shadow rounded-[20px] border border-border bg-card p-4">
         <h2 className="text-sm font-semibold text-foreground">{copy.settings.promiseSection}</h2>
         <label className="flex items-center gap-3 text-[13px] font-semibold text-foreground">
-          <input type="checkbox" name="promiseEnabled" defaultChecked={values.promiseEnabled} className="size-4 rounded-none accent-tape" />
+          <input type="checkbox" name="promiseEnabled" defaultChecked={values.promiseEnabled} className="size-6 shrink-0 accent-primary" />
           {copy.settings.promiseEnabled}
         </label>
         <p className="text-[11px] leading-5 text-muted-foreground">{copy.settings.promiseHint}</p>
@@ -155,7 +161,7 @@ export function AppSettingsForm({
         </div>
       </section>
 
-      <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center rounded-none bg-tape text-sm font-semibold text-primary-foreground active:scale-[0.99] disabled:opacity-60">
+      <button type="submit" disabled={pending} className={publicPrimaryButtonClass}>
         {pending ? copy.common.loading : copy.settings.save}
       </button>
     </form>

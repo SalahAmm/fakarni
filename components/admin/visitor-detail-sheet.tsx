@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Gift, HandCoins, X } from "lucide-react";
 
+import { SheetFocusGuard } from "@/components/admin/sheet-focus-guard";
 import { TodayActions } from "@/components/admin/today-actions";
 import { deleteCustomerAction } from "@/lib/actions/outcomes";
 import type { Locale } from "@/lib/domain/locales";
@@ -127,10 +128,11 @@ export function VisitorDetailSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="owner-visitor-sheet-title"
-        className="relative z-10 flex max-h-[90dvh] w-full max-w-[480px] flex-col border-t-2 border-tape bg-card pt-3 text-foreground shadow-[0_-12px_40px_rgba(20,27,26,0.28)] sm:max-h-[85dvh] sm:border"
+        className="sheet-shadow relative z-10 flex max-h-[90dvh] w-full max-w-[480px] flex-col rounded-t-[26px] border border-border bg-card pt-3 text-foreground sm:max-h-[85dvh] sm:rounded-[26px]"
       >
+        <SheetFocusGuard closeHref={closeHref} />
         <div
-          className="absolute start-1/2 top-1.5 h-1 w-10 -translate-x-1/2 bg-foreground/20 sm:hidden rtl:translate-x-1/2"
+          className="grabber absolute start-1/2 top-1.5 -translate-x-1/2 rtl:translate-x-1/2 sm:hidden"
           aria-hidden="true"
         />
         <div className="flex items-start gap-2 border-b border-foreground/15 px-4 pb-3 pt-1.5">
@@ -150,8 +152,9 @@ export function VisitorDetailSheet({
           </div>
           <Link
             href={closeHref}
+            data-sheet-close=""
             aria-label={t.close}
-            className="inline-flex size-11 shrink-0 items-center justify-center border border-foreground/20 text-foreground/70 active:bg-muted"
+            className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70"
           >
             <X className="size-5" aria-hidden="true" strokeWidth={1.8} />
           </Link>
