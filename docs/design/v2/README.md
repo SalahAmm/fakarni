@@ -1,8 +1,8 @@
 # Fakarni v2 — «نهار» product & screen map
 
-- Status: implementation baseline for the v2 rebuild
-- Date: 2026-12-11
-- Related: `DESIGN.md`, `docs/COPY.md`, `docs/adr/0006-reminder-engine.md`, `docs/adr/0007-nahar-design-system.md`, `.agents/product-marketing.md`
+- Status: v2 visual language (current); the owner IA, campaign/role cuts and single-PWA model are superseded by **v2.1** (`docs/design/v2-1/`, ADRs 0008–0011). Keep this file for the design language and the 48h loop vocabulary.
+- Date: 2026-12-11 (v2.1 note 2026-12-14)
+- Related: `DESIGN.md`, `docs/COPY.md`, `docs/adr/0006-reminder-engine.md`, `docs/adr/0007-nahar-design-system.md`, `docs/design/v2-1/README.md`, `.agents/product-marketing.md`
 
 ## One sentence
 
@@ -73,9 +73,9 @@ Hard cap: two automated touches per voucher. No third reminder, no reset, no cam
 4. **Post-visit note chips.** «مقاس 160», «قال غالي», «يرجع مع مراتو», «عندو شك»; stored in `outcomes.note`, prefilled into the next message.
 5. **One comparison line.** Last 30 vs prior 30 counts; percentage only at n≥10; no arrows or colours.
 
-## What is deliberately cut
+## What v2 deliberately cut (now revisited in v2.1)
 
-Catalog, product pages, purchase amounts, points, referrals, birthday, care automation, broadcasts, dashboard charts, native app, Wallet, geofence, SMS/OTP, unofficial WhatsApp automation, mass campaigns, roles, PIN recovery.
+v2 cut catalog, product pages, purchase amounts, points, referrals, birthday, care automation, broadcasts, dashboard charts, native app, Wallet, geofence, SMS/OTP, unofficial WhatsApp automation, mass campaigns, roles, PIN recovery. **v2.1 restores campaigns/automations, staff roles, bulk/filters and the two-app split** (ADRs 0008–0010); the remaining cuts stay out of scope.
 
 ## Success criteria
 

@@ -12,9 +12,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Product
 
-Fakarni is a single-tenant, Arabic-first PWA for MyLifeMattress (Chéraga, Alger). It does **one loop**: a 48-hour walk-in VIP pass, one push + one WhatsApp reminder before expiry, and Owner Today (next-up + Queue + Scan + outcomes). The v2 «نهار» surfaces are iOS-native. Everything else is deliberately cut.
+Fakarni is a single-tenant, Arabic-first PWA for MyLifeMattress (Chéraga, Alger). The loop stays the same: a 48-hour walk-in gift pass, a push at expiry−12 h, a WhatsApp task at expiry−6 h, and an owner console for the counter and outcomes. **v2.1** turns that loop into a production shop OS: two separate apps, staff roles, advanced filters/segments/bulk, honest campaigns + automations, and a checkout-grade customer claim.
 
-Customer surface is **MyLife VIP**; **Fakarni** is the platform name.
+Surfaces are deliberately separate:
+- **MyLife VIP** — customer app at `/{locale}` (claim, pass, gift, recover, privacy), one screen, no admin links.
+- **المحل — ماي لايف** — owner app at **`/shop`**, its own root layout, manifest/PWA, service worker, session cookie and language preference. The owner never sees customer claim copy; the customer never sees the console or staff/PIN screens.
+
+`Fakarni` is the platform name. Read `docs/design/v2-1/` for the program and ADRs 0008–0011 before changing this model.
 
 ## Commands
 
@@ -32,19 +36,20 @@ pnpm db:migrate
 ## Rules
 
 - Read `node_modules/next/dist/docs/` before changing framework behavior. Next 16: async `params`/`cookies`/`headers`, `revalidateTag(tag, profile)` or `updateTag(tag)` from Server Actions, no `next lint`.
-- Server Components by default. Client islands are only: locale switcher, claim-form pending state, pass reminder/install sheets, countdown, scanner, owner action buttons, settings/setup/login/new-visitor forms, theme toggle, service worker registration.
-- All mutations are Server Actions with Zod validation and `requireAdmin`/setup guards. Never trust FormData.
-- Public settings must never include `pin_hash`, `pin_version`, `session_version`, or other secrets.
+- Server Components by default. Client islands are only: claim-form pending/error state, pass reminder/install sheets, countdown, scanner, owner action buttons, filters/bulk bar, campaign composer, settings/setup/login/new-visitor/staff forms, theme/language toggles, service worker registration.
+- All mutations are Server Actions with Zod validation and a role-aware `requireStaff(role)` (or the setup/customer guard). Never trust FormData. Every staff mutation writes an audit row with the actor.
+- Public settings must never include `pin_hash`, `pin_version`, `session_version`, `staff` secrets, or other secrets.
 - Use `updateTag('settings')` from admin Server Actions; use `revalidateTag(tag, 'max')` only in route handlers.
-- Times are UTC timestamps displayed in `Africa/Algiers`. Phones are normalized E.164; display local `05…`.
-- Copy lives in `lib/i18n/v2` (`getCopy(locale)`), with shape-identical AR/FR. `docs/COPY.md` is the approved deck and `.agents/product-marketing.md` is the product context. `tests/copy.test.ts` gates parity, banned terms, claims, lengths and unconfirmed proof. Never hard-code customer or owner copy in components. Use the `copywriting`/`copy-editing` skills before a new surface; no Wallet/geofence/SMS claims, no 4.9/5,000 proof, no automatic WhatsApp claim until the Cloud flag is on.
-- UI is the «نهار» system: `app/globals.css` tokens, `components/system/*`, shadcn `base-nova` on Base UI, coss segmented/OTP, Motion only in owner/pass islands. Do not reintroduce the paper primitives. 44/56/64px targets, logical properties, safe areas, 16px inputs, no gradients, shadows only sheet/toast. The claim route must not import the owner kit or Motion.
-- Reminder engine (ADR 0006): two moments per voucher — push at expiry−12 h, WhatsApp at expiry−6 h; quiet hours 21:00–09:00; owner tasks 09:00–19:00; versioned idempotency keys; the owner queue is the source of truth for manual WhatsApp. Never claim a push was displayed or a WhatsApp was delivered without a provider/owner confirmation.
-- WhatsApp is manual-first. The Cloud adapter is env-gated and off by default; copy must not imply automatic WhatsApp until `whatsappCloudEnabled` is true and a template is approved. ADR 0006.
-- Respect the setup lock, single-owner PIN model, 6-digit new PIN (legacy 4–6 verify), auto-lock (5 min background / 15 min idle), and no-OTP/no-reset trade-off. Never add a PIN reset backdoor.
-- Customer data must be exportable (CSV in Settings) and deletable (scan customer sheet). Production data must never be reset by an agent.
+- Times are UTC timestamps displayed in `Africa/Algiers`. Phones are normalized E.164; display local `05…`. Use `<bdi dir="ltr">` for phones/times in RTL prose; never a `dir="ltr"` block inside a right-aligned sentence.
+- Copy lives in `lib/i18n/v2` (`getCopy(locale)`), with shape-identical AR/FR. `docs/COPY.md` is the approved deck and `.agents/product-marketing.md` is the product context. `tests/copy.test.ts` gates parity, banned terms, claims, lengths and unconfirmed proof. Never hard-code customer or owner copy in components. Use the `copywriting`/`copy-editing` skills before a new surface. No Wallet/geofence/SMS claims, no invented proof, no “one tap to 300”, no guaranteed delivery. Automatic WhatsApp wording is allowed only when Cloud is enabled + template approved.
+- UI is the «نهار» system: `app/globals.css` tokens, `components/system/*`, shadcn `base-nova` on Base UI, coss segmented/OTP, Motion only in owner/pass islands. The claim route must not import the owner kit or Motion. 44/56/64px targets, logical properties, safe areas, 16px inputs, no gradients, shadows only sheet/toast. Arabic line-height/tracking must be verified in compiled CSS.
+- **Two apps, one boundary:** no `(customer)` import of owner components/admin sessions; no shop mount of customer install/provider; no cross-app redirects except the documented 307s. `/start` is customer-only; `/shop` is owner-only; old `/{locale}/admin` and `/admin` 307 to `/shop`.
+- **Reminder engine (ADR 0006):** two moments per voucher — push at expiry−12 h, WhatsApp at expiry−6 h; quiet hours 21:00–09:00; owner tasks 09:00–19:00; versioned idempotency keys. Never claim a push was displayed or a WhatsApp delivered without a provider/owner confirmation.
+- **Messaging (ADR 0009):** manual WhatsApp is the default fallback; Cloud is off until `whatsappCloudEnabled` + an approved template + marketing consent + spend cap. Marketing consent is separate from transactional consent. Campaigns require an audience snapshot, exclusion preview, quiet hours, a frequency cap (one marketing message/customer/14 days), a kill switch, and honest delivery states. Manual batch ≤20 and is never presented as automatic bulk. The 48h loop remains on the proven engine.
+- **Staff (ADR 0010):** owner/manager/counter roles, per-user PIN, single-use invite, revocable devices, owner recovery code + operator key. Never add a UI PIN-reset backdoor. Auto-lock 5 min background/15 min idle; suspend it only while a WhatsApp handoff is pending.
+- **Production (ADR 0011):** additive/backward-compatible migrations only; no production reset by an agent; a production migration needs a backup, a copy rehearsal and a rollback. Hidden secrets never in client code. No client third-party analytics; first-party funnel only. `/api/health` checks the schema.
+- Customer data must be exportable and deletable; test customers/rows stay out of live queues and metrics.
 - Offline: pass and owner last snapshot are cached; do not cache secrets. Offline writes are disabled with a visible reason; the pass remains read-only.
-- No native Wallet, no background geofence, no SMS/OTP, no unofficial WhatsApp automation, no automated campaigns. Copy must not imply them.
 
 ## Performance budgets
 
@@ -58,21 +63,21 @@ pnpm db:migrate
 - `GLOSSARY.md` — canonical product vocabulary.
 - `docs/agents/` — issue tracker and domain-doc consumer rules.
 - `docs/adr/` — hard-to-reverse decisions.
-- `docs/design/` — v1 flows and history; `docs/design/v2/` — the «نهار» system, IA and screens.
-- `docs/COPY.md` — the approved v2 copy deck and claims register.
+- `docs/design/v2/` — the «نهار» design language (still current); `docs/design/v2-1/` — the production program, app split, campaigns/automations, filters, QA gates. ADRs 0008–0011 supersede v2’s owner IA/campaign/role cuts.
+- `docs/COPY.md` — the approved v2 copy deck and claims register; v2.1 additions update it before UI.
 - `docs/business/` — the Algerian cash-shop business case, metric, gift economics.
-- `docs/runbook.md` — owner operations, reminders, WhatsApp Cloud setup, cron/Neon monitoring.
+- `docs/runbook.md` — owner operations, staff/roles, reminders, campaigns/Cloud, cron/Neon monitoring, backups/restore.
 
 ## Matt Pocock skills
 
-The full Matt Pocock engineering skill set is installed globally at `C:\Users\Fool\.agents\skills` (including `setup-matt-pocock-skills`, `grill-with-docs`, `grilling`, `domain-modeling`, `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `writing-for-agents`, `wizard`). DSH exposes the `mp-*` subset in the active catalog.
+The set is vendored in this repo at `.agents/skills/` — 40 skills, pinned by `skills-lock.json`, installed with `npx skills@latest add mattpocock/skills -p -a universal --copy`. Agents load them by bare name (`tdd`, not `mp-tdd`); a same-named global `mp-*` copy exists on this machine and is not the reference for this repo. Refresh with `npx skills@latest update -p`.
 
 Use:
 - `grill-with-docs` before a fuzzy change; write terms into `GLOSSARY.md` and only qualifying decisions into ADRs.
-- `mp-tdd` for domain logic (phone, points, vouchers, referrals, exports, automation idempotency).
-- `mp-code-review` before a deploy; review standards and spec separately.
-- `mp-codebase-design` when changing module seams.
-- `mp-writing-for-agents` when editing this file or a skill.
+- `tdd` for domain logic (phone, points, vouchers, referrals, exports, automation idempotency).
+- `code-review` before a deploy; review standards and spec separately.
+- `codebase-design` when changing module seams.
+- `writing-for-agents` when editing this file or a skill.
 - UI: `impeccable`, `mobile-native`, `apple-design`, `coss`, `ui-ux-pro-max`, `frontend-design`, `emil-design-eng`, `fix-layout-shift`.
 - Copy: `copywriting`, `copy-editing`, `product-marketing`, `offers` (installed globally; use before a new surface or a copy rewrite).
 

@@ -2,45 +2,56 @@
 
 The project's own words. No implementation detail, no spec prose.
 
-- **Visitor** — a person who has claimed a VIP card online and has not yet made their first purchase.
-- **Buyer** — a customer who has made at least one logged purchase and is now a repeat-accessory target.
-- **VIP card** — the customer's persistent digital identity: card token, QR, gift state, visit outcomes. (v1 points/referral fields remain in the schema but are not part of the v2 product.)
+- **Visitor** — a person who has claimed a VIP card and has not yet made their first purchase.
+- **Buyer** — a customer with at least one logged purchase; repeat-care target.
+- **Customer app (MyLife VIP)** — the customer-only PWA at `/{locale}`: claim, pass, gift, recover, privacy. No admin links.
+- **Shop app (المحل — ماي لايف)** — the owner-only PWA at `/shop`, with its own manifest, service worker, session and language preference.
+- **VIP card** — the customer's persistent digital identity: card token, QR, gift state, visit outcomes. v1 points/referral fields remain in schema but are not part of the product.
 - **Card token** — the opaque 80-bit identifier in the customer's QR; it is not the phone number.
-- **Claim** — the 10-second act of creating a customer card from name + phone, optionally with birthday and referral code.
-- **Auto-recovery** — entering an existing phone number and returning to the same card instead of creating a duplicate.
+- **Claim** — the one-screen checkout: phone required, name optional, optional transactional reminder consent, then the pass.
+- **Auto-recovery** — entering an existing phone and returning to the same card instead of creating a duplicate.
+- **Re-issue** — creating a fresh 48h voucher for an existing customer with no active voucher, without creating a duplicate customer.
 - **Visitor voucher** — the one-time 48-hour gift reserved for a new visitor; it expires, it is not a discount.
 - **VIP offer** — the owner-editable bundle behind the visitor voucher (gift + care guide + reservation), never a price cut.
-- **Purchase** — a logged order with a total value and an optional advance; it is what makes a customer a Buyer and earns points.
-- **Points** — integer loyalty units earned per 100 DA of logged order value; they are redeemed manually for a gift.
-- **Redeem points** — staff deducting points for a gift; the balance must never go below zero.
-- **Referral code** — a customer's short shareable code; it must be unique and cannot refer the same phone.
-- **Referral reward** — points credited to the referrer once, after the referred customer's first logged purchase.
-- **Nudge** — the 3–24 hour reminder to an undecided Visitor.
-- **Expiry reminder** — the reminder sent within 24 hours of a voucher expiring.
-- **Care reminder** — the ~180-day mattress care/accessory message after a purchase.
-- **Birthday perk** — the annual birthday voucher and message issued on the customer's birth month/day.
-- **Outreach** — a manual WhatsApp contact logged by the owner from the follow-up queue.
-- **Follow-up queue** — the prioritized daily list of customers needing manual contact because push is unavailable or ignored.
-- **Push subscription** — the browser/device endpoint that lets the shop send free Web Push notifications.
-- **Quiet hours** — the local window (21:00–09:00 Africa/Algiers by default) in which automated sends are deferred.
-- **Idempotency key** — the stable key that guarantees one purchase, notification, or campaign delivery is recorded or sent once.
-- **Setup lock** — the irreversible server-side state after the owner creates the shop; external visitors cannot reconfigure or reset the PIN.
-- **Owner PIN** — the 4–6 digit owner/staff secret, stored only as a scrypt hash.
-- **Poster studio** — the owner-only print pages for shop A4/A5 posters and product QR tags.
-- **Broadcast** — an owner-composed push campaign sent only to opted-in push subscribers, in a queue. **Not in v2.**
-- **Counter pass** — the customer's v2 screen: the card, QR, gift state, absolute expiry, reminder and install rows.
-- **Reminder plan** — one scheduled reminder moment for a voucher or promise (`voucher_expiry`, `voucher_final`, `promise`), with a versioned idempotency key.
-- **Reminder delivery** — one channel attempt for a plan (push, manual WhatsApp, Cloud WhatsApp); its status is the honest record, never a guess.
-- **WhatsApp outbox** — the owner-visible queue of prefilled WhatsApp tasks. Manual by default; Cloud only when the adapter and template are configured.
-- **Owner queue** — the follow-up screen where the owner sends one WhatsApp task at a time and confirms it; the source of truth for manual outreach.
-- **Owner Today** — the command screen: next-up card, at-stake counts, today's arrivals.
-- **Sign plate** — the deep-brand header that carries the status bar and screen actions in the «نهار» design.
-- **«نهار» (Nahar)** — the v2 design language: iOS grouped surfaces, ink sign plate, brand blue, Inter + Noto Sans Arabic, one moving number.
-- **Attribution** — the link from an outcome to the reminder or promise that preceded it; an observation, not a causal claim.
-- **Undo** — the owner's short window to mark an outcome as reverted; reverted outcomes are excluded from every read and the return rate.
-- **Cloud WhatsApp** — the optional Meta Cloud API adapter, env-gated and off by default; automated WhatsApp is never claimed while it is off.
-- **Manual WhatsApp** — the owner taps a prefilled `wa.me` message and confirms it was sent; the default channel.
+- **Purchase** — a logged order with a total value and optional advance; legacy v1 field, not part of v2.1.
+- **Points / Referral / Birthday perk** — legacy v1 mechanics retained in schema but out of the v2.1 product.
+- **Nudge** — the 3–24h reminder to an undecided visitor.
+- **Expiry reminder** — push at expiry−12h and WhatsApp at expiry−6h for an active voucher.
+- **Outreach** — a manual WhatsApp contact logged by staff from the queue.
+- **Follow-up queue** — the prioritized list of customers needing manual contact.
+- **Push subscription** — the customer device endpoint for free Web Push notifications; separate from staff push.
+- **Quiet hours** — 21:00–09:00 Africa/Algiers by default; automated sends defer, campaign send window is 09:00–19:00.
+- **Idempotency key** — the stable key guaranteeing one delivery/action per intended target.
+- **Setup lock** — the irreversible state after the owner creates the shop; external visitors cannot reconfigure or reset.
+- **Staff** — a person with a shop account: Owner, Manager or Counter. **Owner PIN** is now a per-staff 6-digit secret, scrypt-hashed.
+- **Invite** — a single-use 24h code that lets a staff member set their own PIN and role.
+- **Device** — a staff session tied to a revocable device row; owner can revoke one or all.
+- **Recovery code** — a one-time printed owner code (hashed) plus an operator key; there is no UI PIN-reset backdoor.
+- **Counter** — the role limited to Home/Scan/People outcomes and manual WhatsApp.
+- **Manager** — Counter plus queue/bulk/campaigns/export/poster/new.
+- **Owner** — Manager plus shop settings, team, security, Cloud/spend, data delete and kill switch.
+- **Campaign** — an approved, audited send to a snapshot audience; push, WhatsApp Cloud or both; never a direct “send to all” loop.
+- **Playbook / Automation** — a prebuilt rule (expiry, post-visit care, win-back, news) that creates campaigns; owner toggles, previews and tests it.
+- **Template** — an AR/FR message with variables and a provider approval status, required for Cloud WhatsApp.
+- **Marketing consent** — a separate opt-in for offers/news; never inferred from transactional reminder consent.
+- **Message delivery** — one honest channel attempt: queued, claimed, sent/accepted, delivered (webhook), read, failed, skipped.
+- **Manual batch** — a ≤20 WhatsApp handoff runner; slower and explicitly not automatic bulk.
+- **Kill switch** — owner control that stops/pauses all sends and blocks new cloud sends.
+- **Spend cap** — owner-set ceiling for Cloud message cost; reaching it pauses the campaign.
+- **Cloud gate** — the four conditions required before Cloud: env, approved template, marketing consent, spend cap.
+- **Segment** — a saved filter definition over customers (gift, outcome, consent, tags, dates…), not a static list.
+- **Bulk action** — tag/export/delete/message over the filtered set, with preview/exclusions/undo.
+- **Owner queue** — the follow-up screen for one-at-a-time tasks; the source of truth for manual outreach.
+- **Owner Today / Home** — the command screen: next action, at-stake counters, today's arrivals.
+- **Sign plate** — the deep-brand header in «نهار».
+- **«نهار» (Nahar)** — the v2 design language: iOS grouped surfaces, ink/brand plate, Inter + Noto Sans Arabic, one moving number.
+- **Attribution** — link from an outcome to a reminder/campaign; an observation, not a causal claim.
+- **Undo** — a short window to revert an outcome/delete/tag; reverted outcomes are excluded from reads and return rate.
+- **Funnel event** — a first-party `events` row (claim_view/start/submit/success/error, pass_view, install, reminder_opt_in, recover).
+- **Feature flag** — server-side switch for claim V2, auto-lock, experiments and canary rollout.
+- **Handoff** — handing the counter phone to the customer; one-tap “lock for customer”, auto-lock suspended while a WhatsApp task is pending.
+- **Test row** — a customer/staff row marked as test; excluded from live queues, campaigns, metrics and exports.
 
-## Cut in v2
+## Out of scope (v2.1)
 
-- **Points**, **Referral code**, **Referral reward**, **Birthday perk**, **Care reminder**, **Broadcast**, catalog/product pages, purchase amounts: schema or actions may remain, but no v2 surface shows them and no copy promises them.
+Payments/online checkout, POS/inventory/accounting, native apps, SMS/email, multi-tenant/SaaS, catalog, points/referrals/birthday, Wallet/geofence, AI copy, subdomain (deferred; seam reserved).
