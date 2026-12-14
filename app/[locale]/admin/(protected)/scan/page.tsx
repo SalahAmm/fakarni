@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/guard";
 import { getCustomerByPhone, getCustomerByToken } from "@/lib/db/queries/customers";
 import { getCustomerOutcomes } from "@/lib/db/queries/today";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { displayCustomerName } from "@/lib/domain/customer-name";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 
@@ -34,7 +35,7 @@ export default async function ScanPage({
       const outcomes = await getCustomerOutcomes(found.id);
       customer = {
         id: found.id,
-        name: found.name,
+        name: displayCustomerName(found.name, locale),
         phone: found.phone,
         token: found.publicToken,
         stage: found.stage,
@@ -63,7 +64,7 @@ export default async function ScanPage({
         const outcomes = await getCustomerOutcomes(found.id);
         customer = {
           id: found.id,
-          name: found.name,
+          name: displayCustomerName(found.name, locale),
           phone: found.phone,
           token: found.publicToken,
           stage: found.stage === "buyer" ? "buyer" : "visitor",

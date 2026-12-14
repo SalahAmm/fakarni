@@ -295,6 +295,24 @@ export function isPromiseReminderDue(
 }
 
 /**
+ * Late catch-up window: a reminder deferred by quiet hours still fires
+ * afterwards, until 10 minutes before the slot. Without this a promise
+ * whose 55–65 minute window falls inside quiet hours loses its reminder
+ * forever (the cron never revisits it).
+ */
+export function isPromiseReminderDueLate(
+  slotAt: Date | string,
+  now: Date = new Date(),
+  reminderMinutes: number = PROMISE_REMINDER_KEY_MINUTES,
+): boolean {
+  const minutesUntilSlot = (asDate(slotAt).getTime() - now.getTime()) / 60_000;
+  return (
+    minutesUntilSlot >= 10 &&
+    minutesUntilSlot <= reminderMinutes + PROMISE_REMINDER_WINDOW_MINUTES
+  );
+}
+
+/**
  * Stable dedupe key for the single reminder push. The `:60` suffix is the
  * canonical 60-minute reminder slot; keeping it constant means changing the
  * lead-time setting can never produce a second reminder row for a promise.

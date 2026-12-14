@@ -48,5 +48,10 @@ export async function POST(request: Request) {
         eq(pushSubscriptions.endpoint, parsed.data.endpoint),
       ),
     );
+  await getWriteDb()
+    .update(customers)
+    .set({ pushOptIn: false, updatedAt: new Date() })
+    .where(eq(customers.id, customer.id));
+
   return Response.json({ ok: true });
 }

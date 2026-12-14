@@ -23,6 +23,8 @@ import {
   createVoucherCode,
 } from "@/lib/domain/codes";
 import { defaultLocale, isLocale, type Locale } from "@/lib/domain/locales";
+import { normalizeClaimName } from "@/lib/domain/customer-name";
+import { insertVoucherReminderPlans } from "@/lib/notifications/plans";
 import { normalizeAlgerianPhone } from "@/lib/domain/phone";
 import { addHours } from "@/lib/domain/time";
 
@@ -33,7 +35,8 @@ export type ClaimState = {
 
 const claimSchema = z.object({
   locale: z.enum(["ar", "fr"]),
-  name: z.string().trim().min(2).max(80),
+  // v3 phone-first claim: name optional (stored null, rendered «زائر»).
+  name: z.string().trim().max(80).optional().default(""),
   phone: z.string().trim().min(6).max(30),
   consent: z.literal(true),
   source: z.string().trim().max(24).optional(),
@@ -73,6 +76,7 @@ export async function claimAction(
   }
 
   const data = parsed.data;
+  const customerName = normalizeClaimName(data.name);
   const phone = normalizeAlgerianPhone(data.phone);
   if (!phone) {
     return { error: "invalid_phone", fieldErrors: { phone: "invalid_phone" } };
@@ -101,15 +105,17 @@ export async function claimAction(
             .update(customers)
             .set({
               publicToken,
-              name: data.name,
+              ...(customerName ? { name: customerName } : {}),
               locale,
               deletedAt: null,
               whatsappOptIn: data.consent,
               consentAt: data.consent ? now : null,
+              whatsappOptInAt: data.consent ? now : null,
+              whatsappOptOutAt: null,
               updatedAt: now,
             })
             .where(eq(customers.id, existing.id));
-          await tx.insert(vouchers).values({
+          const revivedVoucher = await tx.insert(vouchers).values({
             code: createVoucherCode(),
             customerId: existing.id,
             kind: "visitor",
@@ -119,6 +125,20 @@ export async function claimAction(
             descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
             issuedAt: now,
             expiresAt: addHours(now, settings.voucherHours),
+          }).returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
+          if (!revivedVoucher[0]) throw new Error("voucher_not_created");
+          await insertVoucherReminderPlans(tx, {
+            customerId: existing.id,
+            voucherId: revivedVoucher[0].id,
+            customerName: customerName ?? existing.name,
+            expiresAt: revivedVoucher[0].expiresAt,
+            shop: {
+              shopNameAr: settings.shopNameAr,
+              shopNameFr: settings.shopNameFr,
+              giftNameAr: settings.giftNameAr,
+              giftNameFr: settings.giftNameFr,
+            },
+            now,
           });
           return { id: existing.id, publicToken };
         }
@@ -127,6 +147,8 @@ export async function claimAction(
           .set({
             whatsappOptIn: data.consent,
             consentAt: data.consent ? now : null,
+            whatsappOptInAt: data.consent ? now : null,
+            whatsappOptOutAt: null,
             updatedAt: now,
           })
           .where(eq(customers.id, existing.id));
@@ -139,19 +161,20 @@ export async function claimAction(
         .insert(customers)
         .values({
           publicToken,
-          name: data.name,
+          name: customerName,
           phone,
           locale,
           referralCode: createReferralCode(),
           stage: "visitor",
           whatsappOptIn: data.consent,
           consentAt: data.consent ? now : null,
+          whatsappOptInAt: data.consent ? now : null,
         })
         .returning({ id: customers.id, publicToken: customers.publicToken });
       const inserted = insertedRows[0];
       if (!inserted) throw new Error("customer_not_created");
 
-      await tx.insert(vouchers).values({
+      const newVoucher = await tx.insert(vouchers).values({
         code: createVoucherCode(),
         customerId: inserted.id,
         kind: "visitor",
@@ -161,6 +184,20 @@ export async function claimAction(
         descriptionFr: `${settings.giftNameFr} — ${settings.offerTermsFr}`,
         issuedAt: now,
         expiresAt: addHours(now, settings.voucherHours),
+      }).returning({ id: vouchers.id, expiresAt: vouchers.expiresAt });
+      if (!newVoucher[0]) throw new Error("voucher_not_created");
+      await insertVoucherReminderPlans(tx, {
+        customerId: inserted.id,
+        voucherId: newVoucher[0].id,
+        customerName,
+        expiresAt: newVoucher[0].expiresAt,
+        shop: {
+          shopNameAr: settings.shopNameAr,
+          shopNameFr: settings.shopNameFr,
+          giftNameAr: settings.giftNameAr,
+          giftNameFr: settings.giftNameFr,
+        },
+        now,
       });
 
       await tx.insert(events).values({
@@ -189,7 +226,7 @@ export async function claimAction(
   if (!card) return { error: "claim_failed" };
 
   await createCustomerSession(card.id, card.publicToken);
-  redirect(`/${locale}/card/${card.publicToken}?install=1`);
+  redirect(`/${locale}/card/${card.publicToken}`);
 }
 
 export async function claimFormAction(formData: FormData): Promise<void> {

@@ -57,9 +57,10 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
   return (
     <nav
       aria-label={copy.teamAccess}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-rail/50 bg-card pb-[env(safe-area-inset-bottom)] print:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] print:hidden"
     >
-      <div className="mx-auto grid h-[72px] w-full max-w-[480px] grid-cols-5">
+      <div className="mx-auto w-full max-w-[480px] px-3 pb-2">
+        <div className="sheet-shadow grid h-16 grid-cols-5 rounded-[26px] border border-border bg-card">
         {items.map((item) => {
           const active = isActive(item);
           const Icon = item.icon;
@@ -75,13 +76,13 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
                 className="flex flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
               >
                 <span
-                  className={`flex size-14 items-center justify-center rounded-[14px] bg-tape text-primary-foreground shadow-[0_2px_0_rgba(20,40,161,0.35)] transition-transform active:scale-[0.97] ${
-                    active ? "ring-2 ring-tape/30 ring-offset-2 ring-offset-card" : ""
+                  className={`flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 ${
+                    active ? "ring-2 ring-primary/30 ring-offset-2 ring-offset-card" : ""
                   }`}
                 >
                   <Icon className="size-6" aria-hidden="true" strokeWidth={1.8} />
                 </span>
-                <span className="text-[10px] font-semibold leading-3 text-tape">
+                <span className="text-[10px] font-semibold leading-3 text-primary">
                   {item.label}
                 </span>
               </Link>
@@ -94,16 +95,10 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
               href={item.href}
               prefetch={false}
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
-                active ? "text-tape" : "text-muted-foreground"
+              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+                active ? "text-primary" : "text-muted-foreground"
               }`}
             >
-              {active ? (
-                <span
-                  className="absolute inset-x-4 top-0 h-0.5 bg-tape"
-                  aria-hidden="true"
-                />
-              ) : null}
               <Icon
                 className="size-[22px]"
                 aria-hidden="true"
@@ -113,6 +108,7 @@ export function AdminBottomNav({ locale }: { locale: Locale }) {
             </Link>
           );
         })}
+        </div>
       </div>
     </nav>
   );

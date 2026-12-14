@@ -10,6 +10,7 @@ import type {
   PromiseSource,
   PromiseStatus,
 } from "@/lib/domain/promises";
+import { displayCustomerName } from "@/lib/domain/customer-name";
 import { promiseOptionKindForSlot } from "@/lib/domain/promises";
 import { localDateKey } from "@/lib/domain/time";
 import type { Locale } from "@/lib/domain/locales";
@@ -159,7 +160,7 @@ export async function getPromiseContextByToken(token: string): Promise<PromiseCo
     customer: {
       customerId: String(row.customer_id),
       publicToken: String(row.public_token),
-      name: String(row.name),
+      name: displayCustomerName(row.name ? String(row.name) : null, row.locale === "fr" ? "fr" : "ar"),
       locale: row.locale === "fr" ? "fr" : "ar",
     },
     voucher: row.voucher_id
@@ -270,7 +271,7 @@ export async function getPromisesForDay(
   return (result.rows as Array<Record<string, unknown>>).map((row) => ({
     id: String(row.id),
     customerId: String(row.customer_id),
-    customerName: String(row.customer_name),
+    customerName: displayCustomerName(row.customer_name ? String(row.customer_name) : null, row.locale === "fr" ? "fr" : "ar"),
     phone: String(row.phone),
     publicToken: String(row.public_token),
     locale: row.locale === "fr" ? "fr" : "ar",
@@ -382,7 +383,7 @@ export async function getDuePromiseReminders(
     slotAt: isoRequired(row.slot_at),
     customerId: String(row.customer_id),
     publicToken: String(row.public_token),
-    name: String(row.name),
+    name: displayCustomerName(row.name ? String(row.name) : null, row.locale === "fr" ? "fr" : "ar"),
     locale: row.locale === "fr" ? "fr" : "ar",
     hasPushSubscription: Boolean(row.has_push_subscription),
   }));

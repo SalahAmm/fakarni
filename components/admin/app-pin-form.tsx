@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/domain/locales";
 import { getOwnerCopy } from "@/lib/i18n/owner";
 
 const inputClass =
-  "h-12 w-full rounded-none border border-input bg-card px-3 text-center text-base text-foreground outline-none focus:border-tape focus:ring-2 focus:ring-tape/20";
+  "h-14 w-full rounded-[14px] border border-input/40 bg-muted px-3 text-center text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/25";
 
 export function AppPinForm({ locale }: { locale: Locale }) {
   const copy = getOwnerCopy(locale);
@@ -19,7 +19,7 @@ export function AppPinForm({ locale }: { locale: Locale }) {
   const error = state.error ? errors[state.error] ?? state.error : null;
 
   return (
-    <form action={action} className="space-y-3 rounded-[4px] border border-border bg-card p-4">
+    <form action={action} className="sheet-shadow space-y-3 rounded-[20px] border border-border bg-card p-4">
       <input type="hidden" name="locale" value={locale} />
       <h2 className="text-sm font-semibold text-foreground">{copy.settings.security}</h2>
       {error ? <p className="text-xs font-medium text-destructive-foreground">{error}</p> : null}
@@ -37,7 +37,7 @@ export function AppPinForm({ locale }: { locale: Locale }) {
           <input name="confirmPin" type="password" inputMode="numeric" minLength={6} maxLength={6} dir="ltr" className={inputClass} />
         </label>
       </div>
-      <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-none border border-border bg-background px-3 text-xs font-semibold text-foreground active:bg-secondary disabled:opacity-60">
+      <button type="submit" disabled={pending} className="pressable inline-flex h-12 items-center rounded-full border border-border bg-card px-5 text-[13px] font-semibold text-foreground disabled:opacity-60">
         {copy.settings.changePin}
       </button>
     </form>
